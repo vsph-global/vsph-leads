@@ -1,0 +1,4 @@
+business_name,website_url,industry,city,region,country,source_url,observed_at
+Deccan Pumps,https://deccan-pumps.example,pumps,Pune,Maharashtra,IN,https://example.org/seed-list-1,2026-12-04T10:00:00Z
+Kothrud Motors,,auto,Pune,Maharashtra,IN,https://example.org/seed-list-1,2026-12-04T10:00:00Z
+"=HYPERLINK(""https://example.test"",""Suspicious"")",https://suspicious.example,,Pune,Maharashtra,IN,,2026-12-04T10:00:00Z

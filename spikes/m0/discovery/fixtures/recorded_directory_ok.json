@@ -1,0 +1,29 @@
+{
+  "source_id": "synthetic_directory_v1",
+  "attribution": "Synthetic fixture for replay only; not a real directory, license or business record.",
+  "query": "precision manufacturers in Pune",
+  "status": "ok",
+  "records": [
+    {
+      "record_id": "rec-001",
+      "name": "Acme Precision Works",
+      "website": "HTTPS://www.Acme-Precision.example/products?utm_source=directory&b=2#top",
+      "record_url": "https://directory.example/records/rec-001",
+      "observed_at": "2026-12-04T09:15:00Z"
+    },
+    {
+      "record_id": "rec-002",
+      "name": "Bharat Tooling",
+      "website": "",
+      "record_url": "https://directory.example/records/rec-002",
+      "observed_at": "2026-12-04T09:15:00Z"
+    },
+    {
+      "record_id": "rec-003",
+      "name": "Chakan Components",
+      "website": "chakan-components.example",
+      "record_url": "https://directory.example/records/rec-003",
+      "observed_at": "2026-12-04T09:15:00Z"
+    }
+  ]
+}

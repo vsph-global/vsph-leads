@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "mode": "recorded_source_query",
+  "source_id": "synthetic_directory_v1",
+  "query": "precision manufacturers in Pune",
+  "result_status": "ok",
+  "candidates": [
+    {
+      "candidate_id": "cand_daff6a7d8125c876",
+      "name": "Acme Precision Works",
+      "website_url": "https://www.acme-precision.example/products?b=2",
+      "source_url": "https://directory.example/records/rec-001",
+      "observed_at": "2026-12-04T09:15:00Z",
+      "attribution": "Synthetic fixture for replay only; not a real directory, license or business record.",
+      "result_status": "found"
+    },
+    {
+      "candidate_id": "cand_65285470f3bd0e31",
+      "name": "Bharat Tooling",
+      "website_url": null,
+      "source_url": "https://directory.example/records/rec-002",
+      "observed_at": "2026-12-04T09:15:00Z",
+      "attribution": "Synthetic fixture for replay only; not a real directory, license or business record.",
+      "result_status": "not_discovered"
+    },
+    {
+      "candidate_id": "cand_197a7aa32bb05001",
+      "name": "Chakan Components",
+      "website_url": "https://chakan-components.example",
+      "source_url": "https://directory.example/records/rec-003",
+      "observed_at": "2026-12-04T09:15:00Z",
+      "attribution": "Synthetic fixture for replay only; not a real directory, license or business record.",
+      "result_status": "found"
+    }
+  ],
+  "invalid_rows": [],
+  "duplicates_removed": [],
+  "limitations": "Replay of a synthetic recorded response; no live source request was made. not_discovered does not prove a website is absent."
+}
