@@ -2,8 +2,10 @@
 
 - Milestone: M0
 - Track: Optional / feasibility-gated
-- Status: OPEN (dependency-gated)
-- Owner: Unassigned
+- Status: IN_REVIEW (partial feasibility evidence; official integration verification blocked)
+- Owner: @ThunderKhan
+- Branch: `tct/TCT-004-a2ui-feasibility`
+- Base: `15fa8de3a3527906f7ef77348000b96741ac5678`
 - Blocked by: [TCT-002](TCT-002-discovery-ux-prototype.md)
 - Suggested parallel partner: [TCT-003](TCT-003-seeded-discovery.md)
 - Shared-file writer: No; consume accepted interfaces. Coordinate/serialize any unavoidable shared edit.
@@ -32,4 +34,10 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [17_GENERATIVE_UI.md]
 
 ## Evidence and handoff
 
-Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
+TCT-002 accepted and merged in PR #14. Isolated candidate renderer, Python SDK probe, semantic gate, host-owned draft confirmation and static fallback implemented. See [feasibility report](../feasibility/a2ui-report.md) and [Windows reproduction](../../prototypes/a2ui/README.md).
+
+- Tested source revision: `ba97c47072157daffc4c3073aaef22f402a9477e`; exact tested file blobs recorded in report.
+- PASS: Node syntax checks, 32 semantic/authorization checks, loopback API checks including 14 fallback combinations, reduced gate benchmark.
+- BLOCKED: npm registry resolution and Python SDK install. NOT RUN: official schema/renderer execution, frontend build/browser, bundle and rendering performance, provider inference, Windows resource measurements, independent review.
+- Recommendation: defer production integration; no TCT-023 authorization. No production dependencies or research execution.
+- Human acceptance pending; keep acceptance checkboxes open until outstanding evidence is verified or limitations explicitly accepted. One draft implementation PR; no automatic merge.
