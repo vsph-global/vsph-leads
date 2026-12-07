@@ -1,16 +1,16 @@
 # LEADS-034 — Independent business contact research feasibility
 
 - Milestone: M0
-- Status: DRAFT
-- Proposed lane: B — colleague (login pending)
-- Owner: Unassigned
-- Reviewer: Unassigned (other developer)
-- Approval: Pending shared scope/claim confirmation
+- Status: IN_PROGRESS (reservation effective only upon integration of this claim metadata; implementation not started)
+- Lane: A — reassigned from proposed Lane B by coordinator on 2026-12-07
+- Owner: @ThunderKhan
+- Reviewer: Pending nomination of a distinct human; independent approval required before substantive integration/DONE
+- Approval: On 2026-12-07, verified coordinator @ThunderKhan explicitly authorized existing ticket scope, reassignment to Lane A, claim, implementation and scoped fork publication. DRAFT → READY → IN_PROGRESS in one metadata change; no implementation before effective canonical claim.
 - Blocked by: None
-- Branch/base: Not assigned
+- Branch/base: `leads/LEADS-034-contact-research-probe` on ThunderKhan/vsph-leads; base is canonical main containing the effective claim, exact SHA to be verified and recorded before code edits.
 - Risk: Standard
-- Proposed writable scope: `spikes/m0/contacts/**` and this ticket file only
-- Shared contract: existing read-only M0 fixture conventions in [OWNERSHIP.md](OWNERSHIP.md); no changes to shared contracts.
+- Exclusive writable scope: `spikes/m0/contacts/**` and this ticket file only
+- Shared contract: read-only M0 fixture-only interchange v1 in [OWNERSHIP.md](OWNERSHIP.md); no changes to shared contracts.
 - Suggested branch: `leads/LEADS-034-contact-research-probe`
 
 ## Objective / independently verifiable outcome
@@ -43,4 +43,6 @@ Test controlled contact/about fixtures with relevant roles, duplicates, unrelate
 
 - Revision, checks, skills actually read: Pending (NOT RUN).
 - Independent review and integration: Pending.
-- Next authorized action: confirm scope, owner, reviewer, shared base and exact claim. No other implementation prerequisite. LEADS-006 performs the later integration; this ticket does not.
+- Claim preparation: canonical and fork main both `0212aea81f93c29cd3ccd66c4ac6918a3ca9a9d6`; no open upstream PR or matching LEADS-034 fork branch found at inspection; no blocking implementation dependency. Local Windows worktree not accessible to cloud agent.
+- Public verification seams: standalone fixture extractor and CLI JSON, positive/duplicate/unrelated/unknown/malformed synthetic fixtures, provenance/UTC, deterministic normalization and resource bounds, independent execution and M0 v1 shape. Exact test commands and implementation base to be recorded after claim becomes effective.
+- Next authorized action: integrate this single metadata PR, verify canonical claim, synchronize fork and branch from exact effective base; then implement, cloud-test, publish and obtain coordinator Windows verification. LEADS-006 performs later integration; this ticket does not.

@@ -4,7 +4,7 @@
 
 [Ownership and parallel work](OWNERSHIP.md) · [Template](TEMPLATE.md) · [State](../../STATE.md)
 
-Old 001–003 and 005 retired, never reuse. This is the proposed plan requested by owner, not individual implementation approval. A = coordinator; B = colleague. 004 (A) is reserved through the coordinator-authorized claim recorded in its ticket when this governance change lands. Approve and claim any of 032, 033, 034 (B) on the shared baseline; all four have zero implementation dependencies and separate writable directories. Assign the three B tickets as a queue for one colleague, or separately to named colleagues if the team expands. 006 integrates all four and gates production work.
+Old 001–003 and 005 retired, never reuse. This is the proposed plan requested by owner, not individual implementation approval. A = coordinator; B = colleague. 004 (A) and 032 (B) are integrated with canonical DONE status; 033 (A) is integrated and its closure is reconciled by this change. 034 is reassigned to A by the coordinator and reserved when this metadata integrates. All four have zero implementation dependencies and separate writable directories. 006 integrates all four and gates production work.
 
 ## M0 — Feasibility
 
@@ -12,8 +12,8 @@ Old 001–003 and 005 retired, never reuse. This is the proposed plan requested 
 | --- | --- | --- |
 | [LEADS-004 — Bounded model/tool experiment](LEADS-004-bounded-research-spike.md) | A | None |
 | [LEADS-032 — Independent business discovery feasibility](LEADS-032-business-discovery-probe.md) | B | None |
-| [LEADS-033 — Independent website audit feasibility](LEADS-033-website-audit-probe.md) | B | None |
-| [LEADS-034 — Independent business contact research feasibility](LEADS-034-contact-research-probe.md) | B | None |
+| [LEADS-033 — Independent website audit feasibility](LEADS-033-website-audit-probe.md) | A | None |
+| [LEADS-034 — Independent business contact research feasibility](LEADS-034-contact-research-probe.md) | A | None |
 | [LEADS-006 — Integrate and evaluate feasibility](LEADS-006-feasibility-gate.md) | A | LEADS-004, LEADS-032, LEADS-033, LEADS-034 |
 
 ## M1 — Discovery and identity
@@ -119,6 +119,14 @@ Transitions: DRAFT → READY/BLOCKED after approval; READY → IN_PROGRESS after
 ### LEADS-004 one-time closure exception
 
 Coordinator @ThunderKhan explicitly accepted the already-integrated LEADS-004 standalone synthetic runtime and directed closure on 2026-12-07. For this exact integrated revision (`83dfc5d481b8f3ff40d5abc476da34bc212683c0`, PR #5) only, coordinator acceptance plus the recorded historical Linux/Windows verification replaces the distinct-human-review gate for retrospective DONE reconciliation. No independent human review occurred or is credited. This exception becomes effective only when this governance change is integrated by the coordinator. Rationale: reconcile an already merged, personally verified fixture-only spike without misrepresenting review; residual risk is absence of a second human assessment. This does not waive independent review for LEADS-032, LEADS-033, LEADS-034, LEADS-006, later changes to LEADS-004, or production work, and does not authorize live/paid requests or alter the M0 go/no-go gate.
+
+### LEADS-033 one-time closure exception
+
+Coordinator @ThunderKhan explicitly accepted the already-integrated LEADS-033 synthetic website audit probe and authorized a ticket-specific retrospective independent-review exception on 2026-12-07. For integrated revision `0212aea81f93c29cd3ccd66c4ac6918a3ca9a9d6` ([PR #7](https://github.com/vsph-global/vsph-leads/pull/7)) only, coordinator acceptance and recorded Linux/Windows verification (20/20 each, fixture compatibility 3/3) replace the distinct-human-review gate for retrospective DONE reconciliation. No submitted independent human review occurred or is credited. Rationale: reconcile the already merged, tested synthetic-only probe without misrepresenting review; residual risk is absence of a second human assessment. Effective only on coordinator integration of this governance change. The prior LEADS-004 exception remains limited to its own revision; neither exception waives review for LEADS-032, LEADS-034, LEADS-006, future changes or production work.
+
+### Consolidated ticket transitions
+
+Per coordinator direction on 2026-12-07, combine eligible previous-ticket closure and integration/acceptance evidence, successor approval/claim and exclusive reservation, ownership and STATE reconciliation and any explicitly authorized narrow governance decision into one metadata-only PR. Do not split routine closure, approval and claim into separate PRs. Each reservation still becomes effective only on canonical main; implementation PRs stay within the authorized ticket scope. Independent review, human merge, acceptance and dependency gates remain unchanged except for explicitly recorded revision-specific exceptions.
 
 ## 4. Two-developer execution model
 

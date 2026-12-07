@@ -1,10 +1,10 @@
 # LEADS-033 — Independent website audit feasibility
 
 - Milestone: M0
-- Status: IN_REVIEW (standalone implementation and Linux and Windows verification recorded; distinct human review, coordinator acceptance and upstream integration pending)
+- Status: DONE (effective upon integration of this closure metadata; implementation already integrated and coordinator explicitly accepted with a ticket-specific retrospective review exception)
 - Lane: A — reassigned from proposed Lane B by coordinator
 - Owner: @ThunderKhan
-- Reviewer: Pending nomination of a distinct human; required before review/integration
+- Reviewer: No independent human review submitted; coordinator-authorized retrospective exception for PR #7 only, effective upon integration of this metadata. See [tracker](README.md#leads-033-one-time-closure-exception).
 - Approval: Coordinator @ThunderKhan explicitly authorized reassignment, existing ticket scope and implementation on 2026-12-07; combined approval/reservation effective in canonical main.
 - Blocked by: None
 - Branch/base: `leads/LEADS-033-website-audit-probe` on ThunderKhan/vsph-leads; exact base `9bb626b3125117a4ebf135f88cfebdc12852e203`. PR #6 integrated the shared claim; fork main fast-forward verified before branching.
@@ -33,7 +33,7 @@ Create all implementation, local manifests (if needed), fixtures, tests, README 
 - [x] Blocked/rate-limited or unavailable pages remain distinct from measured defects; bounded redirects/time/bytes and private IPv4/IPv6 destination denial tested using controlled transport. No live crawling merely to pass tests.
 - [x] Output conforms to pre-existing audit fixture contract used by 004; include captured_at UTC, source_url, excerpt/measurement, check_id, status, limitations. Record tool version, latency/resource observations and optional browser checks NOT RUN if unavailable.
 - [x] Standalone fixture run and tests pass on a clean checkout without any other M0 implementation; exact commands and environment recorded.
-- [ ] Scoped diff contains only reserved directory and this ticket (verified on Windows and GitHub). Independent human reviewer confirmation of behavior, safety, evidence and write scope remains pending.
+- [x] Scoped diff contains only reserved directory and this ticket (verified on Windows and GitHub). Independent human reviewer confirmation was not performed; the coordinator explicitly authorized the narrow retrospective exception described below.
 
 ## Verification and rollback
 
@@ -88,8 +88,15 @@ Coordinator @ThunderKhan supplied PowerShell output from `D:\Projects\vsph-leads
 
 All three CLI runs reported zero live requests. Replay wall time is a single local observation, not website/network latency. Linux evidence above is historical and was not rerun for this documentation-only update. Standalone isolation was exercised in Linux and the full clean checkout was exercised on Windows. The optional compatibility script demonstrates actual existing runtime fixture-loader acceptance, not the full LEADS-006 integration.
 
-No independent human review or explicit coordinator acceptance of this ticket has yet been recorded. Browser rendering, real network egress enforcement, DNS/TLS, live requests, production latency, representative RAM measurement and lint/type/format tooling remain NOT RUN.
+At the Windows verification checkpoint, no independent human review or explicit coordinator acceptance had been recorded. Browser rendering, real network egress enforcement, DNS/TLS, live requests, production latency, representative RAM measurement and lint/type/format tooling remain NOT RUN.
+
+## Integration and acceptance — 2026-12-07
+
+- Upstream [PR #7](https://github.com/vsph-global/vsph-leads/pull/7) merged on 2026-12-07 at `0212aea81f93c29cd3ccd66c4ac6918a3ca9a9d6`; final PR head `d9d67d637171aa37f975f8126b990c3676d55b2a`. The integrated change contains exactly nine reserved paths; the evidence commit changed only this ticket. Prior verification recorded identical final PR and squash-merge trees (`b4def6bfa4570b84a0e093a0e1ae9c60c3cc508a`).
+- Historical Linux and coordinator-supplied Windows verification: 20/20 tests on each platform; compilation, three fixture runs, expected broken fixture comparison and Windows runtime Fixture.load compatibility (3/3) passed. Zero live requests. These results are not rerun for metadata-only closure.
+- Coordinator @ThunderKhan explicitly accepted the integrated revision and authorized a ticket-specific retrospective independent-review exception on 2026-12-07. Authenticated GitHub login confirmed; PR #7 has no submitted independent human reviews. Neither the merge nor Windows testing is credited as independent review.
+- Closure and release of the active reservation take effect only when this consolidated governance metadata is integrated. The exception does not authorize future review waivers, live source use, production readiness or M0 go/no-go. Remaining limitations above carry forward.
 
 ## Next action
 
-Prepare the implementation PR against canonical main; obtain distinct human review (or an explicitly authorized valid governance resolution) and coordinator acceptance before integration. The coordinator handles final approval and merge; do not auto-merge. Once integrated, verify the exact merge and reconcile LEADS-033 closure and the next authorized LEADS-034 claim in one narrow metadata PR, including STATE and ownership as necessary. LEADS-034 is not implemented in this session; LEADS-006 alone joins probes. No paid/live calls, outreach or deployment.
+LEADS-034 is the next coordinator-authorized independent probe, subject to its effective shared claim. LEADS-006 alone joins probes and remains gated on all required acceptance and integration evidence, including resolution of the LEADS-032 review discrepancy. No live/paid calls, outreach or deployment.
