@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vsph.example.invalid/catalogs/fixture/v1",
+  "protocolVersion": "1.0",
+  "catalogId": "https://vsph.example.invalid/catalogs/fixture/v1",
+  "title": "VSPH isolated fixture catalog",
+  "description": "Presentation only; no execution or external resources.",
+  "instructions": "Use exactly one root component. ResearchPlan accepts draft-1 only. LeadComparison accepts the two company references aster and dune and their matching evidence references E-01 and E-04. Do not emit facts, permissions, bindings, functions, external resources, updates or actions. Confirmation is a host-owned control.",
+  "components": {
+    "ResearchPlan": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ResearchPlan"
+        },
+        "draftRef": {
+          "const": "draft-1"
+        }
+      },
+      "required": [
+        "component",
+        "draftRef"
+      ]
+    },
+    "LeadComparison": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "LeadComparison"
+        },
+        "companyRefs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "aster",
+              "dune"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "E-01",
+              "E-04"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "component",
+        "companyRefs",
+        "evidenceRefs"
+      ]
+    }
+  },
+  "functions": {}
+}
