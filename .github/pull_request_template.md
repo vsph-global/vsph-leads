@@ -1,30 +1,22 @@
-## Ticket and scope
+## Ticket and changes
 
-- Ticket: LEADS-NNN / linked Markdown record
-- Approved scope and non-goals:
-- Base revision / integration target:
-- Summary of behavior delivered:
+- Ticket / owner:
+- Scope and behavior delivered:
+- Branch/base and tested revision:
+- Contracts or risks:
 
-## Acceptance and verification
+## Verification
 
-| Check / criterion | PASS / FAIL / BLOCKED / NOT RUN | Evidence / revision |
-| --- | --- | --- |
-| | | |
+- Commands and actual PASS / FAIL / BLOCKED / NOT RUN:
+- Windows/runtime evidence if applicable:
+- Remaining limitations:
+- Human acceptance / independent review where required:
 
-- Negative / failure cases:
-- Runtime/browser evidence, if applicable:
-- AI assistance and skills actually used:
-- Remaining risks, skipped checks and reason:
+## Merge checklist
 
-## Review and integration
+- [ ] Scoped implementation and tests; no overlap, secrets or unrelated changes.
+- [ ] Required checks and human acceptance recorded; ticket marked DONE (on merge) in this PR.
+- [ ] No unauthorized external actions or unresolved required checks.
+- Next eligible task / handoff (if applicable):
 
-- Owner:
-- Independent human reviewer:
-- Contract / migration / compatibility changes:
-- Rollback / recovery:
-- Handoff and next authorized action:
-
-- [ ] Scoped diff reviewed; no secrets, real prospect data or unrelated changes.
-- [ ] Ticket evidence updated; required checks and review recorded honestly.
-- [ ] No unapproved live calls, paid usage, data transfers or deployment.
-- [ ] Integration requires explicit authorization; no automatic completion claim.
+One PR includes implementation, evidence and closure. Human maintainer merges; no follow-up status PR.

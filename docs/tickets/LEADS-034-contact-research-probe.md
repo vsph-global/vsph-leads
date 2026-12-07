@@ -1,7 +1,7 @@
 # LEADS-034 — Independent business contact research feasibility
 
 - Milestone: M0
-- Status: IN_PROGRESS (reservation effective only upon integration of this claim metadata; implementation not started)
+- Status: IN_PROGRESS (assigned to @ThunderKhan; implementation not started at the governance baseline)
 - Lane: A — reassigned from proposed Lane B by coordinator on 2026-12-07
 - Owner: @ThunderKhan
 - Reviewer: Pending nomination of a distinct human; independent approval required before substantive integration/DONE
@@ -41,8 +41,10 @@ Test controlled contact/about fixtures with relevant roles, duplicates, unrelate
 
 ## Evidence / handoff
 
+Historical claim metadata below is retained for provenance; the current single-PR workflow supersedes its administrative prerequisites.
+
 - Revision, checks, skills actually read: Pending (NOT RUN).
 - Independent review and integration: Pending.
 - Claim preparation: canonical and fork main both `0212aea81f93c29cd3ccd66c4ac6918a3ca9a9d6`; no open upstream PR or matching LEADS-034 fork branch found at inspection; no blocking implementation dependency. Local Windows worktree not accessible to cloud agent.
 - Public verification seams: standalone fixture extractor and CLI JSON, positive/duplicate/unrelated/unknown/malformed synthetic fixtures, provenance/UTC, deterministic normalization and resource bounds, independent execution and M0 v1 shape. Exact test commands and implementation base to be recorded after claim becomes effective.
-- Next authorized action: integrate this single metadata PR, verify canonical claim, synchronize fork and branch from exact effective base; then implement, cloud-test, publish and obtain coordinator Windows verification. LEADS-006 performs later integration; this ticket does not.
+- Next authorized action: sync upstream and implement on the assigned branch after path/dependency checks. Publish for Windows verification and record acceptance and DONE (on merge) in the same implementation PR under the [single-PR workflow](README.md#single-pr-workflow). No additional claim or closure PR. LEADS-006 performs later integration; this ticket does not.

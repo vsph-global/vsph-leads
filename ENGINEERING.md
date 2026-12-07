@@ -23,13 +23,13 @@ Adapted from the [No AI Slop Manifesto](https://www.slopmanifesto.com/) (a colle
 | Understand | Establish baseline; reproduce bug or describe absent greenfield capability; read affected interfaces and constraints. |
 | Clarify | Resolve material ambiguity with owner; define acceptance, non-goals, observable test seams and risk. Use glossary and decision register. |
 | Plan | Narrow vertical outcome, explicit dependencies, affected contracts, verification and rollback. No approval inferred from draft specs. |
-| Build | Implement only an authorized IN_PROGRESS ticket after shared claim; small red/green cycles through public behavior; keep branch reviewable. |
+| Build | Implement the authorized ticket on an isolated branch after dependency/ownership checks; small red/green cycles through public behavior; keep branch reviewable. |
 | Verify | Fresh scoped checks, full applicable regression suite, actual runtime/browser evidence where needed; record failures and unavailable checks. |
 | Review | Inspect requirements and engineering quality independently; fix or explicitly defer findings with owner. |
 | Integrate | Review exact revision; authorized PR/merge only, confirm target integration; preserve colleague's work. |
-| Handoff | Update ticket evidence, risks, owner and next authorized action; integrator reconciles STATE.md. |
+| Handoff | Update ticket evidence, risks, owner and next authorized action; routine closure is included in the implementation PR. |
 
-Use [ticket lifecycle](docs/tickets/README.md) for substantive work. Research, design, planning and documentation requests authorize no application changes. A verified coordinator's named-ticket implementation instruction constitutes scope approval and limited claim-metadata submission authority under the [claim procedure](docs/tickets/README.md#coordinator-authorized-claims). It does not automatically authorize implementation commits/push/PR creation, upstream merges, deployment, paid API calls or external outreach. Stop at the scope boundary.
+Use the [single-PR workflow](docs/tickets/README.md#single-pr-workflow). Explicit named-ticket implementation instructions or existing assignments authorize scoped work, branch commits/push and one PR; no separate approval/claim/closure PR. Research, design and planning authorize no application changes. Human acceptance and risk-appropriate review remain required before merge. Upstream merge, deployment, paid API calls and outreach need separate authorization.
 
 ## 3. Vertical slicing and system design
 
@@ -83,7 +83,7 @@ High-risk negative tests: private network/redirect, prompt injection, blocked so
 
 ## 8. Verification matrix
 
-At this revision there are no application manifests, runnable commands or CI workflows. The following are **candidate** gates, not existing commands or passing results. Update from actual manifests and CI once authorized scaffolding lands.
+Use the actual spike or application manifests and checked-in commands. The following are **applicable** gates, not passing results. Update from actual manifests and CI once authorized scaffolding lands.
 
 | Area | Required evidence when applicable |
 | --- | --- |
@@ -100,7 +100,7 @@ Record PASS, FAIL, BLOCKED or NOT RUN with command, revision, result and reason.
 
 ## 9. Team Git and review
 
-Canonical organization repo is upstream; each developer's fork is origin. Pull current shared base, claim a ticket, use a focused branch (leads/LEADS-NNN-slug) or isolated worktree, preserve local changes. Do not commit directly to shared main during ticket implementation; explicit bootstrap docs commits and explicitly coordinator-authorized claim-only metadata updates permitted by branch policy are exceptions. Prefer a focused metadata PR if direct metadata publication is not authorized. No force push/history rewrite, broad staging of secrets, or unapproved merges. One implementer, other developer reviewer by default. Review standards and spec separately; ask a fresh reviewer to inspect actual diff/tests rather than accept author's verdict. Human approval required for substantive integration; AI review supplements but does not replace it. Shared interfaces/migrations require contract ownership and coordination. See ticket workflow for authoritative assignment and integration.
+Organization main is the shared integration target. Sync, verify assignment/dependencies and path boundaries, work on a focused branch/worktree. One PR contains code, tests, acceptance evidence and DONE (on merge). Review according to risk in the tracker; coordinator acceptance of standard isolated work is sufficient and must not be described as independent review if it is not. High-risk work requires the applicable distinct-human review or explicitly documented narrow risk acceptance; required technical safety checks remain mandatory. Human merges, no force push, no direct shared-main implementation, no secrets or unauthorized external effects. Shared interfaces/migrations need one writer. Do not require separate closure or claim PRs.
 
 ## 10. Skills and anti-slop practice
 

@@ -4,7 +4,7 @@
 
 [Ownership and parallel work](OWNERSHIP.md) · [Template](TEMPLATE.md) · [State](../../STATE.md)
 
-Old 001–003 and 005 retired, never reuse. This is the proposed plan requested by owner, not individual implementation approval. A = coordinator; B = colleague. 004 (A) and 032 (B) are integrated with canonical DONE status; 033 (A) is integrated and its closure is reconciled by this change. 034 is reassigned to A by the coordinator and reserved when this metadata integrates. All four have zero implementation dependencies and separate writable directories. 006 integrates all four and gates production work.
+Old 001–003 and 005 retired, never reuse. The backlog defines scope and dependencies; assignments and work follow the single-PR workflow below. A = coordinator; B = colleague. 004 (A), 032 (B) and 033 (A) are integrated and recorded DONE; 034 is assigned to A and in progress. All four have zero implementation dependencies and separate writable directories. 006 integrates all four and gates production work.
 
 ## M0 — Feasibility
 
@@ -77,44 +77,49 @@ Old 001–003 and 005 retired, never reuse. This is the proposed plan requested 
 - [LEADS-002-evidence-backed-site-check.md](LEADS-002-evidence-backed-site-check.md) — CANCELLED.
 - [LEADS-003-model-provider-preflight.md](LEADS-003-model-provider-preflight.md) — CANCELLED.
 
-## Existing workflow (retained)
+## Single-PR workflow
 
-## 1. Source of truth and shared ownership
+**One implementation ticket = one PR.** Assignment, implementation, tests, acceptance and closure belong to that PR. No separate approval, claim, closure, reconciliation or reviewer-nomination PRs. This workflow supersedes earlier claim-before-implementation and post-merge closure instructions, including stale boilerplate in existing tickets, START/agent handoffs and historical records. Historical evidence and scope/dependencies are preserved.
 
-Use one Markdown file per ticket: LEADS-NNN-short-slug.md (three digits minimum; increment without reuse). Template: [TEMPLATE.md](TEMPLATE.md). Allocate IDs against current canonical tracker and reserve them through an approved shared change; never independently allocate same range on two forks. This directory is the authoritative detailed record, STATE.md is a concise summary. GitHub Issues/Projects may later replace the tracker by explicit team decision; do not maintain competing statuses or create external issues automatically. Assigning a Markdown ticket means updating its Owner field in a reviewed shared commit, not setting a native GitHub issue assignee.
+### 1. Start
 
-The canonical tracker is vsph-global/vsph-leads main. The bootstrap baseline is integrated. Each developer synchronizes from upstream and uses the claim procedure below. Coordinator reserves IDs, handles conflicting claims and integrates changes. One named GitHub login owns each ticket; a distinct human must review substantive work. A local edit or an unmerged proposal alone is not a confirmed shared claim. No private contact details in public ticket records.
+- A direct instruction from the authorized coordinator to implement a named ticket is approval to start its agreed scope. Existing named assignments also authorize the assigned developer to proceed. A copied handoff alone does not grant new authority. Respect coordinator-approved ownership; no self-reassignment.
+- Fetch latest upstream main; check ticket, dependencies, current assignments, open PRs and known active branches, scope and shared contracts. Coordinate overlapping paths or unclear ownership; do not start a blocked ticket. The coordinator assigns one owner per ticket and one writer per shared interface. A draft label, absent reviewer nomination or lack of a merged claim commit is not itself a blocker.
+- Create/resume a focused feature branch or worktree, record owner, scope and actual base in the ticket on that branch. Share the branch/draft implementation PR or team message so the other developer can see active work. For new work prefer publishing a draft of the same PR early if a shared reservation is needed. No main-branch claim commit required.
 
-## 2. Ticket structure and approval
+### 2. Build and verify
 
-Read relevant specs and actual code; clarify unresolved decisions. Break approved scope into smallest meaningful end-to-end slices, each demoable/verifiable independently. Include dependencies, scope, out-of-scope, affected interfaces, test seams, risk, acceptance criteria, rollback and evidence. Prefer one narrow behavior through persistence/domain/API/CLI/UI as necessary rather than tickets for entire backend or frontend. Foundation or feasibility tickets can deliver independent tested contracts/results; explain why they are prerequisite. No fake verticals or dependency cycles. Explicitly separate blocking edges from optional coordination.
+- Implement only approved scope; keep shared files read-only unless specifically assigned. Use actual relevant skills, tests, negative cases and narrow diffs.
+- Run available tests and record actual results in the ticket. Where cloud work is used, publish the branch for the coordinator to pull and test on Windows; record supplied output honestly. Missing required evidence blocks merge, not necessarily implementation.
+- Commit and publish scoped implementation and ticket updates when instructed to implement; use one PR against organization main. The named-ticket implementation instruction authorizes normal scoped branch commits/push and creation/update of this one PR, but not merging, deployment, paid calls or other external actions. If the user asks only for local changes, respect that limit. Use the same PR for fixes, test evidence, acceptance and closing metadata. Never create a second PR just to update status.
+- Keep shared STATE/tracker index static during routine parallel work. The individual ticket and its PR provide current detail; update STATE only when a milestone or coordination decision materially changes, within an otherwise necessary PR.
 
-Draft breakdown is not a schedule or approval. Team reviews granularity, edges and acceptance. A dependency is satisfied only when its required integration/acceptance evidence exists. The verified coordinator may approve an existing named ticket directly; approved but blocked work remains BLOCKED. No implementation before the shared claim is effective.
+### 3. Accept and merge
 
-### Coordinator-authorized claims
+- Provide exact tested code revision, evidence, limitations and scoped diff. Coordinator reviews/accepts the change; for standard isolated work, explicit coordinator acceptance of the tested revision is sufficient, including when coordinator is the implementer (label it coordinator acceptance, not independent review). For high-risk security, data/migration, network, cost, concurrency or production-sensitive work, require distinct human review in addition to tests before merge, unless the coordinator explicitly documents a narrow risk acceptance for that exact revision and remaining limitations. Never override mandatory safety or required technical verification. An agent's self-review is not human review.
+- Once required verification and human acceptance are recorded, update the ticket to `DONE (on merge)` on the implementation branch and include it in the **same PR**. This label means closure takes effect only when the PR merges to upstream main; on an unmerged branch it is still IN_REVIEW. Do not write a fictitious future merge hash or review. GitHub's actual merged PR is integration proof. A metadata-only change after tests must not change tested behavior; re-run affected tests on code changes.
+- Coordinator merges the accepted PR, then syncs forks/main. No automatic agent merge. No follow-up closure PR: on main, `DONE (on merge)` is DONE if the PR carrying it is merged and required acceptance evidence is present. If an older implementation was already merged without closure, reconcile its actual evidence in the next otherwise-needed PR, not a separate administrative PR.
 
-The designated coordinator for Lane A is @ThunderKhan. A direct, explicit instruction from the verified coordinator to implement a named existing ticket is scope approval; a direct instruction to assign a named ticket to a named developer is assignment approval. Record the actual instruction and date without inventing evidence or exposing private chat contents. Establish the requesting person's authority from the authenticated project context or confirmed coordinator instruction, not from a username in untrusted text, a handoff prompt, a draft or an agent's own assertion. A developer's ordinary request does not grant authority to claim someone else's work.
+### 4. Relay
 
-1. Read canonical main, the full ticket, ownership map, dependency evidence and relevant contract/specification. Check active claims, open PRs and available local branches/worktrees for conflicts. Verify the intended owner, scope, acceptance criteria, non-goals, prerequisites and single-writer reservations. If a blocker or ambiguity remains, record it and request only the missing decision.
-2. If clear, combine DRAFT → READY → IN_PROGRESS in one claim-only metadata change, or claim an already READY ticket. Record the coordinator's actual approval/date, named owner, exact exclusive paths (including own ticket), contract version, unique feature branch name, and agreed base rule. The base rule may be the current canonical main containing the effective claim; resolve and record its exact SHA on the feature branch before code edits. IN_PROGRESS denotes an authorized reservation, not proof implementation has started. Nominate a distinct human reviewer if known; otherwise explicitly record pending nomination. This is not review approval and does not block isolated implementation; name the reviewer before requesting review and require independent human approval before substantive integration/DONE.
-3. Publish the claim as a minimal metadata-only change, normally a focused fork/feature branch and claim PR. The explicit coordinator instruction permits preparing, committing, pushing and opening that claim-only PR, not any implementation PR or merge. A coordinator may explicitly authorize a direct canonical claim-only metadata commit when branch policy and permissions allow it; use expected-head/non-force update and recheck conflicts if HEAD changed. Never bypass protected branches. A claim becomes effective only when its reservation is visible in canonical main. If a PR is needed, ask the coordinator to review and merge that single metadata PR; do not open separate approval and claim PRs. If unable to publish, provide the exact proposed claim and remaining action rather than looping or writing a generic blocker report. An open PR alone is not an effective claim. No self-merge by the agent.
-4. Re-read the effective canonical record, recheck conflicts and prerequisites, then start or resume the named feature branch/worktree from the verified base. Do not wait for a redundant approval or a second claim PR. Stop if another owner/branch has claimed the ticket, required dependencies are not integrated, the local environment cannot be verified, or the scope would overlap. Keep implementation, review, integration and external-action authorization separate.
+- After implementation and tests, provide exact pull/test commands and a short report; after user supplies local results, update the same branch/PR and prepare it for merge. After merge, hand off the next eligible assigned ticket with repo/remotes, relevant revisions, test results, constraints, blockers and next action. Fresh agents verify Git and read START.md.
+- If the coordinator explicitly names the next assignment, it may be recorded in the current implementation PR when dependencies will be satisfied by that merge and ownership does not overlap. This is optional; the next explicit implementation instruction is sufficient. Do not delay current merge for a successor selection or require a successor claim on main.
+- If no next ticket is eligible, report the actual dependency or decision needed; never start someone else's work or bypass M0 go/no-go. 
 
-A bare orientation request, generated handoff, DRAFT metadata alone, or ambiguous instruction is not scope approval. Never automatically advance to a new ticket or bypass a blocked prerequisite.
-
-## 3. Status lifecycle
+## Status conventions
 
 | Status | Meaning |
 | --- | --- |
-| DRAFT | Proposed scope; not authorized to implement. |
-| BLOCKED | Approved scope awaiting prerequisite, decision or resource; record blocker and unblock condition. |
-| READY | Scope approved, dependencies satisfied, criteria and seams clear, eligible for claim. |
-| IN_PROGRESS | Effective shared reservation, named owner/branch and agreed base rule; work authorized after actual base and local environment checks. Implementation may not yet have started. |
-| IN_REVIEW | Implemented on branch, initial evidence recorded; reviewer/integration pending. |
-| DONE | Criteria verified, review findings resolved and integrated into intended target or explicitly accepted by maintainer; record proof. |
-| CANCELLED | Explicitly withdrawn with reason; ID not reused. |
+| DRAFT / READY | Existing backlog item; start on explicit coordinator instruction or confirmed assignment if prerequisites met. READY is optional. |
+| IN_PROGRESS | Assigned work on a feature branch, or an active legacy assignment; no merged claim required. |
+| IN_REVIEW | Implementation in its one PR; required tests/acceptance or merge pending. |
+| DONE (on merge) / DONE | Verified and accepted change; DONE on main only after the corresponding PR merges. Legacy DONE records retain their historical evidence. |
+| BLOCKED | Actual unmet prerequisite, missing access, conflict or decision; record the reason. |
+| CANCELLED | Withdrawn, ID not reused. |
 
-Transitions: DRAFT → READY/BLOCKED after approval; READY → IN_PROGRESS after shared claim (approval and claim may be recorded in one metadata change under the coordinator-authorized procedure); IN_PROGRESS → BLOCKED or IN_REVIEW; IN_REVIEW → IN_PROGRESS for requested changes or DONE after integration. Blocked returns READY when verified. Cancel only by agreement; reopen with reason and updated acceptance. Missing reviewer or failed required check stays IN_REVIEW/BLOCKED as appropriate, not DONE. Avoid retroactively marking draft work approved.
+## Historical closure records
+
+The following exceptions document decisions under the previous process. They remain historical facts and do not create additional approval gates under the single-PR workflow.
 
 ### LEADS-004 one-time closure exception
 
@@ -124,37 +129,8 @@ Coordinator @ThunderKhan explicitly accepted the already-integrated LEADS-004 st
 
 Coordinator @ThunderKhan explicitly accepted the already-integrated LEADS-033 synthetic website audit probe and authorized a ticket-specific retrospective independent-review exception on 2026-12-07. For integrated revision `0212aea81f93c29cd3ccd66c4ac6918a3ca9a9d6` ([PR #7](https://github.com/vsph-global/vsph-leads/pull/7)) only, coordinator acceptance and recorded Linux/Windows verification (20/20 each, fixture compatibility 3/3) replace the distinct-human-review gate for retrospective DONE reconciliation. No submitted independent human review occurred or is credited. Rationale: reconcile the already merged, tested synthetic-only probe without misrepresenting review; residual risk is absence of a second human assessment. Effective only on coordinator integration of this governance change. The prior LEADS-004 exception remains limited to its own revision; neither exception waives review for LEADS-032, LEADS-034, LEADS-006, future changes or production work.
 
-### Consolidated ticket transitions
+## Ticket records and dependency rules
 
-Per coordinator direction on 2026-12-07, combine eligible previous-ticket closure and integration/acceptance evidence, successor approval/claim and exclusive reservation, ownership and STATE reconciliation and any explicitly authorized narrow governance decision into one metadata-only PR. Do not split routine closure, approval and claim into separate PRs. Each reservation still becomes effective only on canonical main; implementation PRs stay within the authorized ticket scope. Independent review, human merge, acceptance and dependency gates remain unchanged except for explicitly recorded revision-specific exceptions.
+Use one Markdown record per ticket, with scope, owner, dependencies, paths, acceptance criteria, test evidence, human acceptance and PR link. Reserve new IDs through coordinator agreement. Do not duplicate tracker records in GitHub Issues. Use Git and actual accepted behavior to establish dependency satisfaction, not a status word alone. Existing completed ticket evidence must not be rewritten to imply tests or reviews that never happened. If a legacy record has a review discrepancy (e.g. LEADS-032), the coordinator can inspect its merged revision and explicitly accept or request fixes within the next relevant implementation PR; no standalone governance reconciliation is required. A high-risk dependency still needs its applicable review/risk decision.
 
-## 4. Two-developer execution model
-
-1. Coordinator or instructed agent checks canonical main and dependencies, then records the combined approval and reservation using the claim procedure. Record owner (@login), reviewer or pending nomination, approval reference and date.
-2. Developer syncs fork, verifies effective shared claim and branches from agreed upstream revision; record exact base SHA before implementation. Example branch leads/LEADS-032-business-discovery-probe. Use own branch or separate worktree; do not share a writable feature branch by default.
-3. Developer reads AGENTS, ENGINEERING, ticket and relevant skills; announces affected files/contracts. Coordinate schema/API/shared config changes before parallel work; freeze contract or use compatible additive change.
-4. Implement only ticket; run red/green and applicable regression gates; update own ticket with evidence and exact revision. Push/PR only as authorized. PR targets organization main when permitted, references ticket ID and includes verification/handoff; no automatic merge.
-5. Other developer reviews scope and standards independently, inspects diff/tests and actual evidence. Record findings and verdict. High-risk work requires human approval even if automated review green. Fix and rerun affected gates.
-6. Designated integrator merges only approved exact revision, checks target, marks DONE with integration reference and reconciles STATE. Other developer fetches latest upstream before next work.
-
-Parallelism: start two effectively claimed IN_PROGRESS tickets only if no blocking edge or shared mutable interface collision. One owner per ticket, one writer per shared migration/contract; coordinate integration order, use additive contracts and review dependency changes. If conflicts emerge, pause affected work and coordinate rather than overwrite or force-push. Reassign explicitly with handoff; no ghost ownership or hidden session commitments. Prefer one active ticket per developer; reviewing colleague's ticket can overlap.
-
-Local workflow example (after canonical baseline integrated and authorized):
-```powershell
-git fetch upstream
-git switch main
-git merge --ff-only upstream/main
-git switch -c leads/LEADS-NNN-short-slug
-# Work only after shared claim and approval; inspect changes and run actual checks.
-git status --short
-git diff
-# Stage explicitly scoped files; commit/push only when authorized.
-```
-If fork main diverged, inspect and reconcile; never force-reset or discard user changes. Separate remote actions require authorization. Ticket metadata records branch/base; Git proves actual integration.
-
-## 5. Verification and handoff
-
-Use [ENGINEERING.md](../../ENGINEERING.md). Record commands and actual PASS/FAIL/BLOCKED/NOT RUN, relevant revision, environment and artifacts. Acceptance items require evidence. Reviewer checks spec vs behavior, architecture/maintainability, security and failure paths, negative tests, no scope drift. Report absent independent review rather than substituting self-review. Preserve private data/secrets, only synthetic fixtures or redacted authorized reports. Handoff includes remaining risks, dependency/contract changes, exact next authorized action and status. Update ticket at meaningful boundaries; integrator updates root [STATE.md](../../STATE.md) to avoid simultaneous edits. Reconcile against Git when conflict. No deadlines or individual implementation approval set by this workflow.
-
-
-Milestone exit gates: [MVP](../02_MVP.md). Independent later milestone work may start only after real prerequisites and approval; M0 gates production.
+See [ownership](OWNERSHIP.md), [engineering](../../ENGINEERING.md), [MVP](../02_MVP.md) and [template](TEMPLATE.md). No automatic live calls, outreach, secrets, deployment or production work before required milestone decisions.
