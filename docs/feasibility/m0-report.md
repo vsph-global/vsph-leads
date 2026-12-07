@@ -1,6 +1,6 @@
 # M0 feasibility integration — TCT-001
 
-Date: 2026-12-07. Owner: @ThunderKhan. Status: IN_REVIEW; human go/no-go pending.
+Date: 2026-12-07. Owner: @ThunderKhan. Status: restricted M0 GO by coordinator (see dated addendum); original report retained as historical evidence.
 
 ## Revision, environment and scope
 
@@ -100,3 +100,9 @@ Use existing approved pytest environment for discovery; stop on unexpected nonze
 ## Recommendation
 
 GO for continued review of synthetic feasibility evidence only. NO-GO for production application gate at this revision: Windows verification and human acceptance remain incomplete, legacy review gaps unresolved, actual providers/sources unmeasured. The final M0 decision belongs to the coordinator. Do not mark DONE or begin production on this report alone.
+
+## Coordinator acceptance addendum — 2026-12-07
+
+At accepted upstream/fork revision `15fa8de3a3527906f7ef77348000b96741ac5678`, @ThunderKhan explicitly authorized a **restricted M0 GO** for the local-only synthetic production foundation, including TCT-003. The coordinator accepted the recorded Linux and prior-session Windows synthetic verification evidence, resolved LEADS-032's historical review discrepancy by exact-revision narrow coordinator risk acceptance (not independent human approval), and accepted LEADS-034's corrective implementation. The TCT-001 integration code/test blobs in the Windows-tested revision `7b063842e66001270bbcf6960bd56bfaaabf6e6a` and current upstream match (defcc03102a6422ef3d492c5991178b300456c7a and af733f9fa419c8acf4ff6742ac87f4710c5d4a4b). Prior-session Windows results accepted by the coordinator: runtime 15/15, discovery 20/20, website 20/20, contacts 25/25, integration 10/10 (90/90). No new Windows run or independent review is claimed here. PR #13 remains historically merged with no submitted review or discussion. This addendum reconciles the earlier report without falsifying its original observations.
+
+Authorized: synthetic manual seeds, local persistence, local CLI/API/UI, and isolated synthetic verification. NOT authorized: live discovery, paid model calls, actual prospect data collection, external data transfer, outreach or deployment. Actual source/provider quality, cost/latency, inference memory and live-source approval remain NOT RUN/unresolved and must be addressed at the appropriate later gate. The coordinator explicitly authorized this narrowly scoped historical metadata reconciliation inside the TCT-003 implementation PR; no separate status PR. No blanket risk waiver for new production code.

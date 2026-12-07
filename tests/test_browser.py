@@ -1,0 +1,76 @@
+"""Run against the built same-origin UI, using a temporary database and real server."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+import httpx
+from playwright.sync_api import expect, sync_playwright
+import pytest
+
+from vsph_leads.db import ROOT
+
+
+@pytest.mark.skipif(not (ROOT / 'frontend/dist/index.html').exists(), reason='Build frontend first')
+def test_discover_browser(tmp_path):
+    db = tmp_path / 'browser.sqlite3'
+    env = dict(os.environ, PYTHONPATH=str(ROOT / 'src'))
+    command = [sys.executable, '-m', 'vsph_leads.cli', '--db', str(db)]
+    subprocess.run(command + ['init'], env=env, check=True)
+    subprocess.run(command + ['import-seed', str(ROOT / 'tests/contracts/seed.json')], env=env, check=True)
+    # Use a dedicated test port so an operator's existing workspace is never used.
+    port = 18765
+    server = subprocess.Popen([sys.executable, '-c',
+        'import uvicorn; from pathlib import Path; from vsph_leads.app import create_app; '
+        'import sys; uvicorn.run(create_app(Path(sys.argv[1]), 18765), host="127.0.0.1", port=18765, proxy_headers=False)',
+        str(db)], env=env)
+    base = f'http://127.0.0.1:{port}'
+    try:
+        for _ in range(100):
+            assert server.poll() is None, 'Test server exited'
+            try:
+                if httpx.get(base + '/api/companies', timeout=0.2).status_code == 200:
+                    break
+            except httpx.HTTPError:
+                pass
+            time.sleep(0.1)
+        else:
+            pytest.fail('Test server not ready')
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+            try:
+                page = browser.new_page(viewport={'width': 1440, 'height': 900})
+                errors, external = [], []
+                page.on('pageerror', lambda e: errors.append(str(e)))
+                page.on('request', lambda r: external.append(r.url) if not r.url.startswith(base + '/') else None)
+                page.goto(base)
+                card = page.get_by_role('button', name='Aster Forge (fictional)', exact=False)
+                expect(card).to_be_visible()
+                card.focus(); page.keyboard.press('Enter')
+                expect(page.get_by_role('heading', name='Aster Forge (fictional)')).to_be_focused()
+                expect(page.get_by_text('Synthetic operator fixture', exact=True)).to_be_visible()
+                page.get_by_role('button', name='Back to results').click()
+                expect(card).to_be_focused()
+                page.get_by_label('Search by business, website, industry or location').fill('absent')
+                page.get_by_role('button', name='Search', exact=True).click()
+                expect(page.get_by_text('No matching businesses')).to_be_visible()
+                page.get_by_role('button', name='Clear search').click()
+                expect(card).to_be_visible()
+                page.set_viewport_size({'width': 390, 'height': 844})
+                card.click()
+                expect(page.get_by_role('region', name='Business results')).not_to_be_visible()
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                page.get_by_role('button', name='Back to results').click()
+                expect(card).to_be_focused()
+                page.reload(); expect(card).to_be_visible()
+                page.route('**/api/companies?*', lambda route: route.abort())
+                page.get_by_role('button', name='Refresh').click()
+                expect(page.get_by_role('alert')).to_be_visible()
+                assert not errors, errors
+                assert not external, external
+            finally:
+                browser.close()
+    finally:
+        server.terminate()
+        server.wait(timeout=10)

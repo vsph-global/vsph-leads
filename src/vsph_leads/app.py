@@ -1,0 +1,86 @@
+from contextlib import asynccontextmanager
+from pathlib import Path
+import secrets
+from uuid import uuid4
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException
+from starlette.staticfiles import StaticFiles
+
+from .db import ROOT, default_db, engine_for, require_initialized
+from .discovery.router import router
+from .discovery.service import DiscoveryService
+
+
+def error(status: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse({'error': {'code': code, 'message': message, 'correlation_id': str(uuid4())}}, status_code=status)
+
+
+def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
+    token = secrets.token_urlsafe(32)
+    host = f'127.0.0.1:{port}'
+    origin = 'http://' + host
+
+    @asynccontextmanager
+    async def lifespan(app):
+        engine = engine_for(db or default_db())
+        try:
+            require_initialized(engine)
+            app.state.discovery = DiscoveryService(engine)
+            yield
+        finally:
+            engine.dispose()
+
+    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.middleware('http')
+    async def local_only(request: Request, call_next):
+        headers = request.headers
+        if (headers.getlist('host') != [host] or headers.getlist('origin') not in ([], [origin])
+                or headers.get('sec-fetch-site') in ('cross-site', 'same-site')):
+            return error(403, 'local_origin_required', 'Local Host and Origin required')
+        if request.method not in ('GET', 'HEAD'):
+            provided = headers.getlist('x-csrf-token')
+            if (headers.getlist('origin') != [origin] or len(provided) != 1
+                    or not secrets.compare_digest(provided[0].encode('utf-8'), token.encode('ascii'))):
+                return error(403, 'csrf_required', 'Valid local session token required')
+            length = headers.get('content-length', '')
+            if not length.isascii() or not length.isdigit() or len(length) > 6 or int(length) > 16384:
+                return error(413, 'body_limit', 'Body must have a bounded content length')
+            if headers.get('transfer-encoding') or headers.get('content-type', '').split(';')[0].strip() != 'application/json':
+                return error(415, 'json_required', 'JSON body required')
+        response = await call_next(request)
+        response.headers['Cache-Control'] = 'no-store'
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['Referrer-Policy'] = 'no-referrer'
+        response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
+        return response
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database_error(_request, _exc):
+        return error(503, 'database_unavailable', 'Local storage is unavailable; retry after checking the database')
+
+    @app.exception_handler(RequestValidationError)
+    async def validation(_request, _exc):
+        return error(422, 'invalid_input', 'Invalid seed or query; check the documented contract')
+
+    @app.exception_handler(HTTPException)
+    async def http_error(_request, exc):
+        return error(exc.status_code, 'not_found' if exc.status_code == 404 else 'http_error', 'Resource not found' if exc.status_code == 404 else 'Request failed')
+
+    @app.get('/api/session')
+    def session():
+        return {'csrf_token': token}
+
+    app.include_router(router)
+    dist = ROOT / 'frontend' / 'dist'
+    if dist.is_dir():
+        app.mount('/', StaticFiles(directory=dist, html=True), name='frontend')
+    else:
+        @app.get('/')
+        def missing_frontend():
+            return error(503, 'frontend_not_built', 'Build frontend with npm run build')
+    return app

@@ -1,0 +1,25 @@
+{
+  "created": true,
+  "business": {
+    "id": "8cfa50e0-19b8-518d-90f4-930801a7d103",
+    "business_name": "Aster Forge (fictional)",
+    "identity_status": "unresolved",
+    "website_url": "https://aster.example.test/",
+    "website_status": "candidate_unverified",
+    "industry": null,
+    "city": "Sample City",
+    "region": null,
+    "country": null,
+    "evidence": [
+      {
+        "id": "280d681a-4a57-56da-8b3b-d39324e9b8c1",
+        "company_id": "8cfa50e0-19b8-518d-90f4-930801a7d103",
+        "source_type": "synthetic_seed",
+        "source_url": "https://seed.example.test/aster",
+        "attribution": "Synthetic operator fixture",
+        "observed_at": "2026-12-07T00:00:00Z",
+        "verification_status": "unverified"
+      }
+    ]
+  }
+}
