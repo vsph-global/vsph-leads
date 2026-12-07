@@ -49,4 +49,4 @@ Ambiguous words to avoid: "lead" without qualification/review state; "verified e
 | A2UI catalog | Allowlisted component/function definitions for optional presentation, not research permissions. |
 | Surface | Bounded presentation instance, not canonical domain state. |
 
-Historical ticket IDs refer to retired development records; no active allocation scheme exists pending coordinator direction.
+LEADS IDs refer to retired records; TCT-001 onward is the new development tracker. A shared-writer slot is a temporary coordination boundary for common files, not a permanent owner or claim PR.

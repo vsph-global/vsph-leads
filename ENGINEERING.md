@@ -2,7 +2,7 @@
 
 **Scope:** Humans and AI coding agents. **Status:** Repository working standards, 2026-12-04.
 
-This is a greenfield, local-first intelligence system, not the VSPH CRM. The handbook defines how to work, not permission to start implementation. Read [AGENTS.md](AGENTS.md), [STATE.md](STATE.md), the authorized scope and [reset notice](docs/tickets/README.md) and relevant [specifications](docs/01_INDEX.md). Confirm actual code, manifests, approved requirements and Git revision before acting. Draft architecture is not established implementation.
+This is a greenfield, local-first intelligence system, not the VSPH CRM. The handbook defines how to work, not permission to start implementation. Read [AGENTS.md](AGENTS.md), [STATE.md](STATE.md), the authorized scope and [TCT tracker](docs/tickets/README.md) and relevant [specifications](docs/01_INDEX.md). Confirm actual code, manifests, approved requirements and Git revision before acting. Draft architecture is not established implementation.
 
 ## 1. Engineering values and accountability
 
@@ -29,7 +29,7 @@ Adapted from the [No AI Slop Manifesto](https://www.slopmanifesto.com/) (a colle
 | Integrate | Review exact revision; authorized PR/merge only, confirm target integration; preserve colleague's work. |
 | Handoff | Record evidence, risks, review and next authorized action in the scoped PR/handoff. |
 
-The old ticket workflow is retired. Use explicit scope, focused branch, dependency/path checks, proportionate human review and a scoped PR when directed. Do not create new tickets or start implementation from historical records. Production requires M0 go/no-go. Upstream merge, deployment, paid calls and outreach require separate authorization.
+Use the [TCT workflow](docs/tickets/README.md): one ticket, one PR, one demonstrable outcome. Eligible accepted OPEN tickets need no pre-claim or separate approval PR. Coordinate actual overlap through [parallel rules](docs/tickets/PARALLEL.md); claim, tests, review, fixes and closure are recorded in the same implementation PR. Agents need human direction. Production requires M0 go/no-go; upstream merge, deployment, paid calls and outreach require separate authorization.
 
 ## 3. Vertical slicing and system design
 
@@ -100,10 +100,10 @@ Record PASS, FAIL, BLOCKED or NOT RUN with command, revision, result and reason.
 
 ## 9. Team Git and review
 
-Organization main is the shared integration target. Sync, verify authorization/dependencies, coordinate path boundaries, work on a focused branch. Include tests, evidence and acceptance in one scoped PR. Coordinator acceptance of isolated standard-risk work is not independent review. High-risk security, data/migration, network, cost, concurrency or production-sensitive work requires distinct human review or explicitly documented narrow risk acceptance; technical checks remain mandatory. Human merges, no force push or direct shared-main implementation. Coordinate one writer per shared contract/migration. Replacement ticket system will be designed separately.
+Organization main is the shared integration target. Sync, verify authorization/dependencies, coordinate path boundaries, work on a focused branch. Include tests, evidence and acceptance in one scoped PR. Coordinator acceptance of isolated standard-risk work is not independent review. High-risk security, data/migration, network, cost, concurrency or production-sensitive work requires distinct human review or explicitly documented narrow risk acceptance; technical checks remain mandatory. Human merges, no force push or direct shared-main implementation. Coordinate one writer per shared contract/migration. Follow the [shared-writer and contract rules](docs/tickets/PARALLEL.md); record owner and DONE (on merge) in the same PR; no standalone metadata PR.
 
 ## 10. Skills and anti-slop practice
 
-Read relevant installed SKILL.md, not the entire future library. [AGENTS.md](AGENTS.md) routes tasks; [skill integration guide](docs/AGENT_INFRASTRUCTURE.md) records provenance and safe import. No execution of vendored scripts solely because they exist. Use discovery → domain vocabulary → spec → approved vertical scope → test-first implementation → standards/spec review → verification and handoff. Use user-invoked orchestration skills only with authorization. No tracker setup, old-ticket claim or new ticket creation until coordinator direction. Keep skill tooling separate from app dependencies/bundles/test discovery. Do not blindly apply incompatible CRM, Next.js, PostgreSQL or deployment skills. No automatic installation.
+Read relevant installed SKILL.md, not the entire future library. [AGENTS.md](AGENTS.md) routes tasks; [skill integration guide](docs/AGENT_INFRASTRUCTURE.md) records provenance and safe import. No execution of vendored scripts solely because they exist. Use discovery → domain vocabulary → spec → approved vertical scope → test-first implementation → standards/spec review → verification and handoff. Use user-invoked orchestration skills only with authorization. Use the TCT tracker; no duplicate issue system, old LEADS claims or new IDs without coordinator agreement. Keep skill tooling separate from app dependencies/bundles/test discovery. Do not blindly apply incompatible CRM, Next.js, PostgreSQL or deployment skills. No automatic installation.
 
 At handoff report task/status, exact revision, changed files, relevant skills actually read, acceptance evidence, checks and limitations, reviewer status, decisions, remaining risks and next authorized action. Do not pad reports or make unsupported success claims. Improve this handbook only when real repeated failures or accepted architecture changes warrant it.

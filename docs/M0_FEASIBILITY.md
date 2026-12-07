@@ -25,4 +25,4 @@ The common interchange is UTF-8 JSON, using synthetic inputs only. For the futur
 - Review source-adapter contract (query, candidates, attribution, errors/quota/blocked/unknown), dependencies and fixtures before shared contract/adapter implementation in parallel.
 - Obtain human go/no-go with scope and risks. Synthetic tests alone establish neither permitted live coverage nor provider suitability; live tests require explicit authorization.
 
-See [historical integration proposal](https://github.com/vsph-global/vsph-leads/blob/a1df24f23131595b8b5ea3f0467404991356cab2/docs/tickets/LEADS-006-feasibility-gate.md). No new task, owner or implementation approval here.
+See [historical integration proposal](https://github.com/vsph-global/vsph-leads/blob/a1df24f23131595b8b5ea3f0467404991356cab2/docs/tickets/LEADS-006-feasibility-gate.md). The new backlog places this outcome in [TCT-001](tickets/TCT-001-m0-integration.md); no owner or new acceptance asserted here.

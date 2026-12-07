@@ -16,8 +16,10 @@ Backend receives validated scoped context and explicit provider/budget, uses all
 
 Initial candidate components: ResearchPlan, LeadComparison, EvidenceSummary, OpportunityChart, ContactSummary and safe Text/Form/Choice. Reference trusted DTOs, not generated scores, evidence or contacts. Aggregation and stored data lookup deterministic. Mutations route to conventional preview/confirmation; no execution on rendering or replay. Version catalog/protocol, cap message size/depth/surface count/update rate/repair attempts, discard stale/invalid surfaces. No arbitrary code, HTML, remote resources or generated permissions. Assistant off must not disable ordinary workflow.
 
-## 3. Feasibility (not a ticket)
+## 3. Feasibility
 
 Use a small synthetic comparison and plan form with mocked responses, React renderer and Python SDK. Verify negotiated version, catalog validation, safe action dispatch, fallback and transport lifecycle. Only with approved credentials/resources evaluate selected OpenAI/Ollama models against same corpus; no mandatory Gemini or silent fallback. Record valid-output and reference accuracy, latency, token/cost, peak RAM, recovery, bundle overhead and model limitations. Test malformed, unsupported, oversized and malicious components/actions, stale state, stream reconnect and duplicates. Compare static control flow.
 
 Gate: deterministic core unaffected; invalid messages unable to mutate or grant access; accurate canonical refs; accessibility and reliable fallback; measured resource/reliability acceptable before enabling. Versions, package integration, thresholds, model capability and retention remain open. If infeasible defer A2UI without changing product direction.
+
+The optional [TCT-004](tickets/TCT-004-a2ui-feasibility.md) records the isolated feasibility outcome; [TCT-023](tickets/TCT-023-a2ui-surface.md) is gated by affirmative feasibility and assistant integration. Neither blocks the core MVP.

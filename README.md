@@ -7,6 +7,6 @@ v0.3 proposes a discovery-first dashboard, searchable skill-driven workspace, ra
 - [START](START.md) — contributor and agent entry point
 - [Documentation index](docs/01_INDEX.md)
 - [STATE](STATE.md) — actual milestone and outstanding gates
-- [Ticket reset notice](docs/tickets/README.md)
+- [TCT backlog and one-PR workflow](docs/tickets/README.md)
 
 Existing M0 synthetic probes are not production implementation. No live source, model or production authorization is implied.

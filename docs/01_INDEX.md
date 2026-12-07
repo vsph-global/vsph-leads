@@ -69,7 +69,7 @@ Use the remote-add command only if upstream does not already exist. If branches 
 1. Round 01 — business objectives: proposed baseline captured in the PRD; business owner still needs to validate targeting and service fit.
 2. Round 02 — technical architecture: select source adapters, benchmark search and model feasibility, define resource and security constraints, decide exact interfaces and evaluation fixtures.
 3. Round 03 — discovery-first redesign: dashboard, direct search, skill launcher, results, contextual detail, optional chat and proposed A2UI; review detailed UX and feasibility.
-4. Planning reset: retain M0–M6 capability gates, rebuild ticket system and sequencing separately after v0.3 review. No application code or new tickets authorized here.
+4. Implementation sequencing: the [TCT backlog](tickets/README.md) defines vertical slices and actual blockers; [parallel execution](tickets/PARALLEL.md) guides two-developer work. No production until M0 gate; no implementation or claims asserted by this planning PR.
 
 ## 6. Reference reading
 
@@ -90,7 +90,7 @@ Mark requirements as confirmed, proposed, deferred or open. Update this index wh
 
 ## 8. Expanded draft navigation
 
-For the detailed technical and product design, use documents 06–14. The numerical limits, score ranges, fixtures and UX defaults are recommendations only. [Decision register](14_DECISIONS.md) is the central status reference. Where a focused v0.2 document elaborates an earlier v0.1 example, the more specific draft governs the proposed contract, not an approved production setting. Implementation sequencing is proposed in the tracker; timeline remains open.
+For the detailed technical and product design, use documents 06–18. The numerical limits, score ranges, fixtures and UX defaults are recommendations only. [Decision register](14_DECISIONS.md) is the central status reference. Where a focused v0.3 document elaborates an earlier example, the more specific draft governs the proposed contract, not an approved production setting. Implementation sequencing is proposed in the tracker; timeline remains open.
 
 ## 9. Engineering governance and collaboration
 
@@ -101,7 +101,7 @@ For the detailed technical and product design, use documents 06–14. The numeri
 - [Root DESIGN.md](../DESIGN.md): supplied VSPH visual design system, required for frontend and UI tasks alongside [product UX](06_design.md).
 - [Domain glossary](GLOSSARY.md): shared domain vocabulary.
 - [Agent infrastructure guide](AGENT_INFRASTRUCTURE.md): reference provenance and future .agents import checklist.
-- [Ticket reset notice](tickets/README.md): historical backlog retired, replacement pending.
+- [TCT tracker](tickets/README.md), [parallel rules](tickets/PARALLEL.md), [template](tickets/TEMPLATE.md): one PR per vertical slice, no mandatory pre-claim.
 - [PR template](../.github/pull_request_template.md): review and verification evidence.
 
-The entire prior ticket system is retired. Historical evidence and fixture interchange remain accessible from [M0 feasibility](M0_FEASIBILITY.md).
+The prior LEADS system is retired and replaced by TCT. Historical evidence and fixture interchange remain accessible from [M0 feasibility](M0_FEASIBILITY.md).

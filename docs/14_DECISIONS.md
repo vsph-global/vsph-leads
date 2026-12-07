@@ -47,7 +47,7 @@ Confirmed = explicitly established in project discussion. Proposed = recommended
 | O-10 | UI visual identity, navigation and MVP screen set | Operator feedback and design review |
 | O-11 | Paid run budget, provider pricing and cost caps | Explicit operator limits and provider-side safeguards |
 | O-12 | Evaluation thresholds and release readiness | Business approval and held-out comparison |
-| O-13 | Confirm implementation phases, timelines and staffing | Rebuild ticket system only after coordinator direction; approve M0 and estimate after feasibility |
+| O-13 | Confirm implementation phases, timelines and staffing | Review TCT backlog and actual eligibility; approve M0 and estimate after feasibility |
 
 ## 3. Revisit criteria
 
@@ -72,3 +72,14 @@ Coordinator requested dashboard and Google Maps-inspired skill/search/result/det
 | D-28 | Progressive vertical frontend slices after M0 | Proposed; validate experience early without bypassing gate. |
 
 Open: final routes and wireframes, skill taxonomy/permissions, durable workspace/collections/chat, A2UI SDK/renderer/model reliability, transport/action contracts, usability/accessibility, optional map licensing only if justified, new backlog and ownership. See [M0 feasibility](M0_FEASIBILITY.md) and [ticket reset](tickets/README.md). No production or live calls authorized.
+
+## 6. TCT planning and coordination decision — 2026-12-07
+
+| ID | Decision | Status / rationale |
+| --- | --- | --- |
+| D-29 | Replace LEADS with TCT-001 onward, one Markdown ticket per observable vertical slice or genuine gate | Coordinator direction; backlog proposed for acceptance on merge. No claims made by this planning change. |
+| D-30 | One ticket, one PR; no mandatory pre-claim or separate claim/review/closure PR | Coordinator direction. Either developer can pick eligible unassigned work; signal actual intent informally, record owner and evidence in implementation PR. |
+| D-31 | Feature-local vertical ownership, accepted public contracts and temporary shared-writer slot | Proposed implementation organization to minimize conflicts; exact paths must be verified, unavoidable central edits serialized in the same PR. No permanent backend/frontend split. |
+| D-32 | Dependency-driven work frontier; optional chat/A2UI not core release blockers | Proposed schedule; work pairs advisory, do not wait unnecessarily. M0 go/no-go still mandatory. |
+
+D-27's temporary reset is superseded by this new tracker after merge; old LEADS evidence remains historical. See [TCT workflow](tickets/README.md) and [parallel rules](tickets/PARALLEL.md). Exact dependencies and paths may be refined by genuine needs with coordinator agreement; do not treat this plan as implemented code. No live research, new dependencies, production readiness or automated merge authorized.

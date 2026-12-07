@@ -26,6 +26,6 @@
 
 ## Workflow configuration
 
-Tracker: previous Markdown system retired; see [reset notice](tickets/README.md). Do not create issues, tracker config, ticket IDs or claims until coordinator defines the replacement. Use approved scope, [glossary](GLOSSARY.md) and [decisions](14_DECISIONS.md). Skill suggestions never override authorization.
+Tracker: local Markdown under [docs/tickets](tickets/README.md), TCT IDs and one PR per ticket; [parallel rules](tickets/PARALLEL.md) coordinate shared paths. No duplicate GitHub issues or generic tracker config. Use approved scope, [glossary](GLOSSARY.md), [decisions](14_DECISIONS.md); skill suggestions never override authorization. Historical LEADS records retired.
 
-Use grill-with-docs to clarify unresolved decisions, to-spec to consolidate approved discussion, to-tickets only for a separately authorized future backlog, implement/tdd for authorized work, code-review for standards and spec, verification-before-completion for evidence. Consider improve-codebase-architecture only when actual code exists and observed design problems warrant scoped review. Keep human review and approval distinct from agent reviews. No automatic extra skill installation.
+Use grill-with-docs to clarify unresolved decisions, to-spec to consolidate approved discussion, to-tickets for coordinator-approved backlog changes, implement/tdd for authorized work, code-review for standards and spec, verification-before-completion for evidence. Consider improve-codebase-architecture only when actual code exists and observed design problems warrant scoped review. Keep human review and approval distinct from agent reviews. No automatic extra skill installation.

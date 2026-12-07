@@ -77,7 +77,7 @@ Exit criteria:
 | M5 | Discovery-first web UI and exports | Dashboard, skill/search workspace, contextual details, review/export, run controls and settings; optional assistant/A2UI after feasibility |
 | M6 | Pilot and hardening | Compare baseline vs agent, evaluate cost/resource usage, test packaging, schedule and safety |
 
-These are capability gates, not active tickets or assignments. Work on vertical slices rather than creating every proposed module up front. Tests and evaluation fixtures begin at M0/M1, not after frontend completion.
+These are capability gates; the [TCT backlog](tickets/README.md) maps narrow vertical slices to them without assigning owners or imposing global wave barriers. Work on vertical slices rather than creating every proposed module up front. Tests and evaluation fixtures begin at M0/M1, not after frontend completion.
 
 ## 7. Acceptance checklist
 
@@ -103,7 +103,7 @@ Start with a small manually reviewed set across two or three sectors, then attem
 
 ## 9. Detailed specification references (v0.2)
 
-[Discovery](07_DISCOVERY.md), [website audits](08_WEBSITE_AUDIT.md), [harness](09_HARNESS.md), [data](10_DATA.md), [evaluation](11_EVALUATION.md), [security](12_SECURITY.md), [operations](13_OPERATIONS.md), [design](06_design.md) and [decision register](14_DECISIONS.md) elaborate the MVP requirements. The [ticket system](tickets/README.md) is retired; replacement sequencing, owners and estimates require separate approval.
+[Discovery](07_DISCOVERY.md), [website audits](08_WEBSITE_AUDIT.md), [harness](09_HARNESS.md), [data](10_DATA.md), [evaluation](11_EVALUATION.md), [security](12_SECURITY.md), [operations](13_OPERATIONS.md), [design](06_design.md) and [decision register](14_DECISIONS.md) elaborate the MVP requirements. The [TCT tracker](tickets/README.md) proposes vertical slices, real blockers and parallel work pairs; no owner claims or estimates are established. Backlog activation requires coordinator acceptance and integration. Optional assistant and A2UI do not block core release.
 
 ## 10. v0.3 UX acceptance
 

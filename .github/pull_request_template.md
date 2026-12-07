@@ -1,19 +1,19 @@
-## Scope
+## Ticket / outcome
 
-- Authorized change and rationale:
-- Branch/base and revision:
-- Contracts and risks:
+- TCT ID / owner (claim here; no separate claim PR):
+- Observable change, writable scope and shared paths (if any):
+- Base branch/revision and tested revision:
 
-## Verification
+## Verification and review
 
-- Actual checks (PASS / FAIL / BLOCKED / NOT RUN):
-- Limitations and applicable Windows/runtime evidence:
-- Human acceptance / independent review where required:
+- Actual commands and results (PASS / FAIL / BLOCKED / NOT RUN):
+- Limitations / Windows evidence if applicable:
+- Human acceptance / independent review as required:
+- Next eligible compatible slice (optional):
 
-## Integration
+## Merge
 
-- [ ] Scoped diff; no unrelated changes, secrets or unauthorized external actions.
-- [ ] Required evidence and review recorded; unresolved gates explicit.
-- Next authorized action:
+- [ ] Real prerequisites satisfied; scoped diff, compatible shared contracts, no unauthorized effects.
+- [ ] Required checks and human acceptance recorded; ticket DONE (on merge) in this PR if applicable.
 
-Human maintainer merges. Prior ticket system retired; no new ticket or claim until replacement approved.
+One ticket = one PR, including claim, implementation, corrections, review and closure. Human maintainer merges. For a documentation/planning PR without a ticket, mark the ticket field N/A; do not create a ticket merely to satisfy this template.
