@@ -2,8 +2,8 @@
 
 - Milestone: M0
 - Track: Fixture-only design
-- Status: IN_REVIEW
-- Human review: COMPLETE — owner-reported; ready to open implementation PR
+- Status: DONE (on merge)
+- Human review: COMPLETE — owner-reported; coordinator accepts fixture prototype for integration
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-002-discovery-ux-prototype`
 - Base: `4ce4662f0b34dc1467221eeb73a5e65376ab342c`
@@ -25,10 +25,10 @@ Paths are proposed until verified against the actual tree. No unrelated scaffold
 
 ## Acceptance and verification
 
-- [ ] Keyboard and narrow viewport; preserve query/selection/back; empty/partial/blocked/unknown; no fake progress; user can complete a fixture journey without AI. Record owner feedback and agreed route/interaction choices.
+- [x] Keyboard and narrow viewport; preserve query/selection/back; empty/partial/blocked/unknown; no fake progress; user can complete a fixture journey without AI. Record owner feedback and agreed route/interaction choices.
 - [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
 - [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
-- [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
+- [x] Record tested revision, commands/results, limitations and applicable human review in the single PR.
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [06_design.md](../06_design.md), [16_DISCOVERY_WORKSPACE.md](../16_DISCOVERY_WORKSPACE.md), [15_SKILLS.md](../15_SKILLS.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
 
@@ -41,7 +41,7 @@ Implemented isolated fixture prototype in [prototypes/discovery](../../prototype
 - NOT RUN: screen reader, full manual keyboard/contrast audit, loopback server launch, production regression or TCT-001 suites (outside this isolated prototype). Direct file navigation blocked in sandbox; exact HTML tested through set_content.
 - Remaining design scope: exact scroll restoration, deep links, stale/reconnect/error recovery, pagination, review/export mutations, real provider preflight; no production contracts selected. See prototype README for trade-offs.
 - Skills read/applied: interface-design, modern-javascript-patterns, accessibility, verification-before-completion. AI-assisted implementation and self-review; owner-reported independent human review recorded below.
-- Owner reports independent review complete and directs preparation for PR opening. This is sufficient to proceed to PR review; exact production route/interaction decisions and remaining limitations are not represented as explicitly approved. First acceptance item remains open for those details; final item remains open until the PR is created. No merge authorized.
+- Owner reported independent review complete, then explicitly requested closure of the fixture ticket. Record coordinator acceptance of this prototype as implemented, with the documented limitations; this is not approval of final production routes or a production accessibility claim. The accepted prototype interaction model is Overview and Discover, adjacent contextual detail/comparison on desktop, stacked detail/back on narrow screens, explicit stored-vs-new research and optional assistant. Production route details remain provisional.
 
 ### Windows verification and human review — 2026-12-07
 
@@ -52,6 +52,6 @@ Implemented isolated fixture prototype in [prototypes/discovery](../../prototype
 - PASS: `python test_browser.py` — user-supplied terminal output confirms the complete scripted scenario: overview, stored search, filters, sorting, keyboard/focus, all detail tabs, compare/save, empty, draft/cancel, partial/blocked/complete/cancelled playback, assistant off/on, 390px viewport, no page errors or external HTTP requests.
 - Local HTML launch command executed without a reported PowerShell error; the browser rendering from that command was not independently observed by the coding agent.
 - NOT RUN: screen-reader and comprehensive manual keyboard/contrast audit. No accessibility compliance claim.
-- Review disposition: review complete; owner directs opening the single implementation PR. Keep IN_REVIEW until remaining acceptance decisions are recorded; mark DONE (on merge) only when the required criteria are satisfied.
+- Review disposition: coordinator accepted the fixture deliverable and explicitly requested DONE status on 2026-12-07. Required fixture verification and review evidence are recorded; production-only limitations remain documented and unimplemented.
 
-Next action: open the implementation PR from the existing fork branch to upstream main, record any remaining design acceptance in that PR, and perform human-controlled merge only when eligible. See [workflow](README.md).
+Implementation PR: [#14](https://github.com/vsph-global/vsph-leads/pull/14). Next action: human maintainer checks the final PR revision and applicable checks, merges when eligible, then verifies integration. No automated merge. See [workflow](README.md).
