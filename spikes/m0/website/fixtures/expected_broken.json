@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "candidate_id": "synthetic-001",
+  "website_url": "https://shop.example.test/",
+  "observations": [
+    {
+      "evidence_id": "e-a-01-01",
+      "check_id": "A-01",
+      "status": "pass",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Recorded HTTP 200",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Homepage reachability only; no site-wide health claim."
+      ]
+    },
+    {
+      "evidence_id": "e-a-04-02",
+      "check_id": "A-04",
+      "status": "finding",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "title: expected one nonempty value, observed 0; description: expected one nonempty value, observed 0",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Homepage markup heuristic only; not a search ranking assessment."
+      ]
+    },
+    {
+      "evidence_id": "e-a-07-03",
+      "check_id": "A-07",
+      "status": "finding",
+      "source_url": "https://shop.example.test/services",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Recorded HTTP 404",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Sampled target: https://shop.example.test/services",
+        "One recorded status; temporary failure possible."
+      ]
+    },
+    {
+      "evidence_id": "e-a-10-04",
+      "check_id": "A-10",
+      "status": "finding",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "No static enquiry path identified on sampled homepage",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Markup presence only; CSS visibility, channel ownership, deliverability and form operation not verified."
+      ]
+    },
+    {
+      "evidence_id": "e-a-02-05",
+      "check_id": "A-02",
+      "status": "not_run",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Check not performed",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Outside static probe scope or prerequisite HTML unavailable."
+      ]
+    },
+    {
+      "evidence_id": "e-a-03-06",
+      "check_id": "A-03",
+      "status": "not_run",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Check not performed",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Outside static probe scope or prerequisite HTML unavailable."
+      ]
+    },
+    {
+      "evidence_id": "e-a-05-07",
+      "check_id": "A-05",
+      "status": "not_run",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Check not performed",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Outside static probe scope or prerequisite HTML unavailable."
+      ]
+    },
+    {
+      "evidence_id": "e-a-06-08",
+      "check_id": "A-06",
+      "status": "not_run",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Check not performed",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Outside static probe scope or prerequisite HTML unavailable."
+      ]
+    },
+    {
+      "evidence_id": "e-a-08-09",
+      "check_id": "A-08",
+      "status": "not_run",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Check not performed",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Outside static probe scope or prerequisite HTML unavailable."
+      ]
+    },
+    {
+      "evidence_id": "e-a-09-10",
+      "check_id": "A-09",
+      "status": "not_run",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Check not performed",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Outside static probe scope or prerequisite HTML unavailable."
+      ]
+    },
+    {
+      "evidence_id": "e-a-11-11",
+      "check_id": "A-11",
+      "status": "not_run",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Check not performed",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Outside static probe scope or prerequisite HTML unavailable."
+      ]
+    },
+    {
+      "evidence_id": "e-a-12-12",
+      "check_id": "A-12",
+      "status": "not_run",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Check not performed",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Outside static probe scope or prerequisite HTML unavailable."
+      ]
+    },
+    {
+      "evidence_id": "e-a-13-13",
+      "check_id": "A-13",
+      "status": "not_run",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Check not performed",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Outside static probe scope or prerequisite HTML unavailable."
+      ]
+    },
+    {
+      "evidence_id": "e-a-14-14",
+      "check_id": "A-14",
+      "status": "not_run",
+      "source_url": "https://shop.example.test/",
+      "captured_at": "2026-12-07T00:00:00Z",
+      "excerpt": "Check not performed",
+      "limitations": [
+        "Synthetic recorded responses; not live measurements.",
+        "Outside static probe scope or prerequisite HTML unavailable."
+      ]
+    }
+  ]
+}

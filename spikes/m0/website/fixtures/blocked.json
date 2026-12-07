@@ -1,0 +1,16 @@
+{
+  "candidate_id": "synthetic-001",
+  "captured_at": "2026-12-07T00:00:00Z",
+  "responses": {
+    "https://shop.example.test/": {
+      "status": 429,
+      "body": "",
+      "addresses": [
+        "93.184.216.34"
+      ],
+      "peer": "93.184.216.34",
+      "elapsed_ms": 10,
+      "content_type": "text/html"
+    }
+  }
+}

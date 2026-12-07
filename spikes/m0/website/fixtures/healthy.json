@@ -1,0 +1,26 @@
+{
+  "candidate_id": "synthetic-001",
+  "captured_at": "2026-12-07T00:00:00Z",
+  "responses": {
+    "https://shop.example.test/": {
+      "status": 200,
+      "body": "<html><head><title>Shop</title><meta name=\"description\" content=\"Services\"></head><body><h1>Shop</h1><a href=\"/services\">Services</a><a href=\"mailto:info@example.test\">Email us</a></body></html>",
+      "addresses": [
+        "93.184.216.34"
+      ],
+      "peer": "93.184.216.34",
+      "elapsed_ms": 10,
+      "content_type": "text/html"
+    },
+    "https://shop.example.test/services": {
+      "status": 200,
+      "body": "<html><body>Services</body></html>",
+      "addresses": [
+        "93.184.216.34"
+      ],
+      "peer": "93.184.216.34",
+      "elapsed_ms": 10,
+      "content_type": "text/html"
+    }
+  }
+}
