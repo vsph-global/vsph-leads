@@ -1,22 +1,19 @@
-## Ticket and changes
+## Scope
 
-- Ticket / owner:
-- Scope and behavior delivered:
-- Branch/base and tested revision:
-- Contracts or risks:
+- Authorized change and rationale:
+- Branch/base and revision:
+- Contracts and risks:
 
 ## Verification
 
-- Commands and actual PASS / FAIL / BLOCKED / NOT RUN:
-- Windows/runtime evidence if applicable:
-- Remaining limitations:
+- Actual checks (PASS / FAIL / BLOCKED / NOT RUN):
+- Limitations and applicable Windows/runtime evidence:
 - Human acceptance / independent review where required:
 
-## Merge checklist
+## Integration
 
-- [ ] Scoped implementation and tests; no overlap, secrets or unrelated changes.
-- [ ] Required checks and human acceptance recorded; ticket marked DONE (on merge) in this PR.
-- [ ] No unauthorized external actions or unresolved required checks.
-- Next eligible task / handoff (if applicable):
+- [ ] Scoped diff; no unrelated changes, secrets or unauthorized external actions.
+- [ ] Required evidence and review recorded; unresolved gates explicit.
+- Next authorized action:
 
-One PR includes implementation, evidence and closure. Human maintainer merges; no follow-up status PR.
+Human maintainer merges. Prior ticket system retired; no new ticket or claim until replacement approved.

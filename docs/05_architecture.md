@@ -1,6 +1,6 @@
 # VSPH Lead Intelligence — System Architecture
 
-**Version:** 0.2 | **Status:** Proposed architectural baseline | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Discovery-first planning draft; detailed contracts pending review | **Date:** 2026-12-07  
 [Index](01_INDEX.md) · [PRD](03_PRD.md) · [TRD](04_TRD.md) · [MVP](02_MVP.md)
 
 ## 1. Architectural philosophy
@@ -228,3 +228,25 @@ OpenAI Agents SDK demonstrates model/tool loops; Anthropic separates workflow an
 ## 12. Focused architecture specifications (v0.2)
 
 [Harness](09_HARNESS.md) refines the state machines, budgets and normalized tool/provider interfaces; [Data](10_DATA.md) clarifies identity, provenance and score semantics; [Discovery](07_DISCOVERY.md) and [Website Audit](08_WEBSITE_AUDIT.md) define domain boundaries; [Security](12_SECURITY.md) and [Operations](13_OPERATIONS.md) define trust and local deployment constraints; [Evaluation](11_EVALUATION.md) defines comparisons that determine whether the architecture is justified. See [Decision register](14_DECISIONS.md) for status. No implementation plan or final performance claim is made.
+
+## 13. Discovery-first composition (v0.3)
+
+```mermaid
+flowchart TD
+  U[Overview / Discover / Collections / Runs] --> Q[Search and application services]
+  S[Skill launcher] --> R[Versioned skill registry]
+  C[Optional assistant] --> R
+  C --> P[Optional validated A2UI presentation]
+  P --> U
+  R --> Q
+  Q --> W[Durable campaign workflow and worker]
+  W --> H[Bounded research harness]
+  W --> T[Discovery / identity / audit / qualification / contacts]
+  H --> T
+  Q --> D[(SQLite and artifacts)]
+  W --> D
+```
+
+React owns navigation, view state and conventional results/details. Stored lookup is deterministic; skill and chat entry points share validated draft/preflight/explicit start. Outer workflow still owns candidate lifecycle and budgets; inner harness investigates one bounded candidate. Presentation consumes trusted DTOs and cannot change facts, permissions, score, review or run outcome.
+
+Optional A2UI adapter at API/presentation boundary, not generic harness. Server validates catalog/protocol and business references; renderer uses allowlisted components; events map to typed application actions with server revalidation. Separate ephemeral presentation stream from durable run SSE. Optional conversation is bounded application context, not another autonomous agent or distributed service. Static fallback, same providers/database/local-first deployment, no mandatory map. Introduce incrementally through vertical slices, not speculative scaffolds. Exact schemas and dependency selection pending feasibility. See [A2UI](17_GENERATIVE_UI.md) and [conversation](18_CONVERSATION.md).

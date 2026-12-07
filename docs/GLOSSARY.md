@@ -35,3 +35,18 @@ Use these terms in tickets, contracts, code and user interfaces. Definitions are
 | Owner / reviewer | Human accountable implementer / other human assessing integration readiness. |
 
 Ambiguous words to avoid: "lead" without qualification/review state; "verified email" without verification method; "offline" when live discovery needs network; "complete" without acceptance and review evidence; "agent" without distinguishing coding agent from application research runtime.
+
+## Discovery-first vocabulary
+
+| Term | Meaning |
+| --- | --- |
+| Research skill | Versioned trusted application capability selecting workflow, tools, limits and typed output; not arbitrary prompt. |
+| Stored search | Deterministic lookup of stored intelligence, not new discovery. |
+| Workspace | Query, filters, selected records and contextual presentation state. |
+| Collection | Saved group, independent of qualification and review. |
+| Intelligence canvas | Contextual summary, progress, details or comparison; no mandatory map. |
+| Assistant | Optional conversational entry point to draft or explain within scope, not separate autonomous agent. |
+| A2UI catalog | Allowlisted component/function definitions for optional presentation, not research permissions. |
+| Surface | Bounded presentation instance, not canonical domain state. |
+
+Historical ticket IDs refer to retired development records; no active allocation scheme exists pending coordinator direction.

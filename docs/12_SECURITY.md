@@ -1,6 +1,6 @@
 # Security, Privacy and Responsible Research Specification
 
-**Version:** 0.2 | **Status:** Draft threat model and required controls | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Draft threat model and required controls | **Date:** 2026-12-07  
 [Index](01_INDEX.md) · [TRD](04_TRD.md) · [Discovery](07_DISCOVERY.md)
 
 ## 1. Trust model
@@ -49,3 +49,14 @@ Incident response: stop affected run, disable source/provider, isolate artifacts
 ## 6. Verification gates
 
 Controlled negative tests: loopback/private IPv4/IPv6 and encoded IPs, redirects and DNS rebinding, browser cross-origin/subresource egress, malicious page instructions, HTML script rendering, CSRF/Host mismatch, oversized/decompressed response, path traversal, log/trace redaction, secret retrieval through model tool call, unsafe CSV fields and unauthorized paid call. Production source and legal review remain outstanding. No claim of tested security until controls are implemented and independently exercised.
+
+## 7. Discovery, conversation and generated UI trust boundaries
+
+- Treat queries, conversation, catalog messages and component events as untrusted; validate types, sizes, version, scope and resource caps. Web/model text is never policy.
+- Allowlist components and typed actions; no arbitrary HTML/JS, executable expressions, remote resources or unrestricted URLs. Safe text/artifact rendering.
+- Resolve evidence/score/contact IDs from authoritative records; reject unknown/cross-company IDs, stale scope, replay/duplicate mutation and forged approval. Generated UI grants no authority.
+- Use same application services, Host/Origin/CSRF, preflight and explicit confirmation as fixed UI. Launch, paid budget, review/export, cancel and destructive confirmations remain deterministic; no action on render.
+- Optional inference has explicit selected provider, approved minimal context and metered limits. Local-only cannot silently transfer data to cloud. No secrets or private reasoning in prompts/diagnostics; retention/deletion applies.
+- Bound surfaces, depth, message sizes, updates and repair attempts; safe fallback if invalid/disconnected. Presentation failure never repeats research side effects.
+
+See [generative UI](17_GENERATIVE_UI.md), [conversation](18_CONVERSATION.md). Verify controls before enabling.

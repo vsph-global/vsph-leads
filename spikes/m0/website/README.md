@@ -27,4 +27,6 @@ Stdout is M0 interchange v1 JSON (see `fixtures/expected_broken.json`); stderr i
 
 Recorded public-only IP checks reject private/link-local/loopback/reserved/multicast, mapped IPv6 and mismatched peers; destination URL validation precedes replay. The DNS/peer simulation is not proof of real connection pinning, DNS rebinding defense, TLS or network egress enforcement. CLI input capped at 256 KiB and 50 records. Defaults: 3 redirects per fetch, 12 requests per run, 1 s simulated request / 5 s simulated total, 32 KiB response / 128 KiB total body, 5 sampled links, 128 markup nesting levels. No retries. No decompression or streaming network path; resource checks are simulated, not a production timeout mechanism. The parser does not execute scripts. Only synthetic fixtures and minimal evidence are committed.
 
-Rollback: revert this isolated spike and ticket change; no migration, external effects or shared contract changes. Independent review and LEADS-006 cross-probe joining remain separate.
+Rollback: revert this isolated spike and ticket change; no migration, external effects or shared contract changes. Independent review and future M0 cross-probe joining remain separate.
+
+Historical IDs in this README refer to retired records only. See [M0 feasibility](../../../docs/M0_FEASIBILITY.md) for the surviving contract and outstanding gates.

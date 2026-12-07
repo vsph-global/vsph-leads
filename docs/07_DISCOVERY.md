@@ -1,6 +1,6 @@
 # Discovery and Source Intelligence Specification
 
-**Version:** 0.2 | **Status:** Draft for review, not an approved source policy | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Draft for review, not an approved source policy | **Date:** 2026-12-07  
 [Index](01_INDEX.md) · [PRD](03_PRD.md) · [Audit](08_WEBSITE_AUDIT.md) · [Security](12_SECURITY.md)
 
 ## 1. Problem and strategy
@@ -62,3 +62,7 @@ For promising candidates, investigate public contact/about pages, official busin
 Track queries, unique results, duplicates, identity resolution rate, website resolution rate, source contribution, rejection reasons, timeouts, quota/cost and lead yield. Benchmark representative region/sector coverage against manually reviewed seed sets. Report missing source coverage and biased geographic representation. A source that produces many names but few verifiable businesses is not necessarily useful.
 
 Acceptance: import repeatable; approved adapters return provenance; policy denial stops access; duplicate seeds converge safely; ambiguous identity stays unresolved; unavailable site is not fabricated; source pagination and quota termination are visible; unapproved paid requests never occur. The final search provider and licensed datasets are still open decisions.
+
+## v0.3 search entry points
+
+Distinguish stored intelligence lookup (no source or inference call) from candidate discovery (new bounded run). Search facets may include industry, geography, site/identity status, fit, confidence, freshness and review; unknown is explicit. Refinement over stored results is read-only; expanding source scope, refreshing stale evidence or invoking another skill requires draft/preflight/explicit start. Buttons and chat share adapters and identity/deduplication. Google Maps is a UX reference, not an authorized data source. See [skills](15_SKILLS.md) and [workspace](16_DISCOVERY_WORKSPACE.md).

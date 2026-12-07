@@ -1,6 +1,6 @@
 # Local Operations, Distribution and Resource Specification
 
-**Version:** 0.2 | **Status:** Proposed operational model | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Proposed operational model | **Date:** 2026-12-07  
 [Index](01_INDEX.md) · [Architecture](05_architecture.md) · [Design](06_design.md)
 
 ## 1. Deployment
@@ -34,3 +34,7 @@ Backups: consistent SQLite snapshot including committed WAL data via supported b
 ## 6. Acceptance and open decisions
 
 Verify clean launch, missing prerequisites, occupied port, duplicate start, provider outage, host restart, browser disconnect, cancellation, SQLite lock, low disk/memory, backup/restore, schedule overlap/missed run and version compatibility. Explicitly measure local inference and browser audit together on representative hardware. No distribution installer or production availability claim yet. Exact Python/Node versions, installation mechanism, OS support matrix, log retention, artifact quotas, update channel, scheduler and minimum RAM remain to validate.
+
+## 7. Discovery workspace and optional UI generation
+
+Deterministic UI starts and browses stored records when provider, assistant or renderer unavailable. Feature-gate optional dependencies; pin compatible versions after feasibility and expose redacted diagnostics. Separate surface/session from worker lifecycle; reconnect durable events, discard stale surface, do not rerun research. Bound queries, paginate, lazy-load detail/artifacts and limit presentation calls on low-resource hosts. Measure bundle/runtime/RAM and latency before enabling by default. Include durable collections/preferences/chat in approved retention and backups only once implemented. No mandatory cloud or map service.

@@ -1,6 +1,6 @@
 # Website Intelligence and Opportunity Audit Specification
 
-**Version:** 0.2 | **Status:** Proposed check catalog | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Proposed check catalog | **Date:** 2026-12-07  
 [Index](01_INDEX.md) · [Discovery](07_DISCOVERY.md) · [Data](10_DATA.md) · [Evaluation](11_EVALUATION.md)
 
 ## 1. Purpose
@@ -65,3 +65,7 @@ Record observation, inference and recommendation separately. Commercial budget, 
 ## 7. Acceptance scenarios
 
 Synthetic sites: responsive healthy site, mobile overflow, broken internal links, redirect, intentional horizontal carousel, rate-limited response, unavailable DNS, certificate failure, dynamic rendering, no contact path, accessible sample and clear automated accessibility issue. Include a malicious page as a negative fixture. Tests must distinguish blocked/error/unknown from verified issue, check bounded navigation, verify artifact references and replay measurements under a pinned environment. Measure false positive/negative rates per check on reviewed samples.
+
+## v0.3 contextual audit presentation
+
+Company detail displays page URL, check status, environment/viewport, timestamp, measurement, coverage, limitations and safe evidence refs. Desktop/mobile screenshots are optional managed artifacts where authorized; no visual claims from static HTML. Opening detail reads stored data. Refresh/deep research requires bounded run draft and retains history. Blocked, missing and not-run are not failed checks. See [workspace](16_DISCOVERY_WORKSPACE.md).

@@ -1,6 +1,6 @@
 # Data, Evidence and Qualification Specification
 
-**Version:** 0.2 | **Status:** Conceptual schema and draft business rules | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Conceptual schema and draft business rules | **Date:** 2026-12-07  
 [Index](01_INDEX.md) · [PRD](03_PRD.md) · [TRD](04_TRD.md)
 
 ## 1. Principles
@@ -80,3 +80,16 @@ Contact ranking: relevant decision authority/service relation, official/public s
 CSV provides flat lead summary with stable IDs, review state, score/range, confidence, core evidence URLs and contact channels. JSON includes structured linked evidence, audit findings, provenance, version metadata and unknowns. Export selection and attribution policy respected; protect spreadsheet formula injection; exclude secrets, internal traces and raw artifacts by default. Reports contain actual discovered/qualified/rejected/unknown counts, stop reason and resource usage. No forced target completion.
 
 Data classes: operational configuration, business/contact records, evidence artifacts, traces, exports, credentials. Credentials exclusively OS store/env, not DB backup. Retention intervals not approved; draft defaults should be conservative and configurable, with deletion/backup policy reviewed before live collection. Deletion must account for references, cached artifacts and backup copies; preserve minimal nonpersonal tombstones only where justified. Restore verification checks migrations, references and hashes.
+
+## 7. Workspace and optional presentation state (v0.3, conceptual)
+
+| Entity / view | Proposed fields and rules |
+| --- | --- |
+| Skill version | Stable ID/version, schema refs, tool/policy/capability refs, caps; frozen run reference |
+| Search read model | Canonical company/opportunity IDs, facets, order, scope/as-of; derived, not second source of facts |
+| Collection/membership | ID, name, member entity ID, timestamps; unique membership separate from qualification/review |
+| Workspace preference | Query, facets, sort, selection and view; ephemeral client state first, durable only if approved |
+| Conversation/turn | Optional local ID, scoped entity/run refs, bounded messages/drafts, timestamps, provider/usage |
+| Presentation surface | Ephemeral ID, catalog/protocol version, scoped references, minimal redacted diagnostics |
+
+No duplicated raw evidence, secrets or private reasoning. Server resolves IDs, rejects cross-scope/stale mutations. Collection removal does not delete company; conversation deletion does not delete audit evidence. Define retention, migrations, backup/restore and deletion before durable optional features. Exact schema open. Preserve M0 contract in [feasibility](M0_FEASIBILITY.md).

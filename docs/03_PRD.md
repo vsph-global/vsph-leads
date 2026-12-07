@@ -1,6 +1,6 @@
 # VSPH Lead Intelligence — Product Requirements Document (PRD)
 
-**Version:** 0.2 | **Status:** Round 01 proposed baseline | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Discovery-first planning draft; detailed contracts pending review | **Date:** 2026-12-07  
 [Index](01_INDEX.md) · [MVP](02_MVP.md) · [TRD](04_TRD.md)
 
 ## 1. Background, vision and problem
@@ -9,7 +9,7 @@ VSPH provides web and software solutions. The initial business strategy supplied
 
 The product should automate evidence-driven research while preserving human judgment. It must discover not merely companies, but explainable potential commercial opportunities. VSPH's public site (https://vsph.in/) was previously observed displaying limited launch-page service information: web, custom software, mobile, SaaS, ERP/CRM and technology consulting. This is not a validated complete service catalog, and service prioritization needs business-owner review.
 
-**Vision:** A local-first intelligence workspace that continuously improves the quality and reproducibility of business research, starting with website modernization and extensible to other approved VSPH services.
+**Vision:** A local-first discovery-first intelligence workspace that improves the quality and reproducibility of business research, starting with website modernization and extensible to other approved VSPH services.
 
 ## 2. Goals and non-goals
 
@@ -105,7 +105,7 @@ Contact priority depends on business context: owner/founder/managing director fo
 
 ## 9. Product experience
 
-Local browser workspace proposed: Overview, Campaigns, Businesses, Website Audits, Opportunities, Contacts, Research/Agent Runs, Knowledge Base, Sources, Evaluations, Settings. Company detail joins these entities and preserves context. Primary workflow should be campaign → progress → ranked opportunities → evidence → human review/export. Avoid copying CRM navigation blindly. CLI is an equally valid execution interface. Full UI design remains Round 03.
+Discovery-first local browser workspace: Overview, Discover (search, skill launcher, ranked result cards, adaptive canvas and contextual company detail), Collections, Campaigns, Research Runs, Knowledge and Settings. Full-screen evidence views may supplement panels. Optional contextual chat is an alternate entry point, never a prerequisite. CLI remains valid. See [UX](06_design.md) and [workspace](16_DISCOVERY_WORKSPACE.md).
 
 ## 10. Success metrics and validation
 
@@ -134,3 +134,20 @@ Open: first pilot industries/geography, service catalog/price bands, exact exclu
 ## 12. Expanded product contract (v0.2)
 
 See [Discovery](07_DISCOVERY.md) for source and contact scope, [Website Audit](08_WEBSITE_AUDIT.md) for observation requirements, [Data](10_DATA.md) for evidence semantics and proposed unknown-factor score intervals, [Design](06_design.md) for interaction contracts and [Evaluation](11_EVALUATION.md) for review metrics. Research-qualified and human-approved remain distinct. Numeric thresholds in these documents are proposed, not business-approved. [Decision register](14_DECISIONS.md) records outstanding owner approvals.
+
+## v0.3 product requirements
+
+Coordinator direction: dashboard and Google Maps-inspired skill/search/results/detail interaction, optional chat. A geographical map is not required; detailed navigation and A2UI remain proposed.
+
+| ID | Requirement |
+| --- | --- |
+| UX-01 | Find stored intelligence using text and facets without model calls; distinguish stored lookup from new research. |
+| UX-02 | Select skill, supply inputs, preview source/model/limits and explicitly start. |
+| UX-03 | Browse partial/final ranked results, select lead and inspect evidence without losing query. |
+| UX-04 | Contextual intelligence canvas shows relevant summary, progress, detail or comparison, not decorative metrics. |
+| UX-05 | Save/compare/review independently of qualification; export scoped sourced records. |
+| UX-06 | Optional assistant explains scoped evidence and drafts validated research plans. |
+| UX-07 | Subject to feasibility, optional A2UI forms/comparisons with conventional fallback. |
+| UX-08 | Actual source/provider status, usage, recovery and limitations; no invented progress. |
+
+Measure successful task completion, time to evidence-backed review, result quality and error recovery against deterministic workflow. Exact MVP optional features, skill taxonomy, persistence, map support and thresholds await review.

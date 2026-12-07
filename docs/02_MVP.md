@@ -1,13 +1,13 @@
 # VSPH Lead Intelligence — Minimum Viable Product
 
-**Version:** 0.2 | **Status:** Proposed planning baseline | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Discovery-first planning draft; detailed contracts pending review | **Date:** 2026-12-07  
 [Documentation index](01_INDEX.md) · [PRD](03_PRD.md) · [TRD](04_TRD.md) · [Architecture](05_architecture.md)
 
 ## 1. Product hypothesis
 
 A researcher using VSPH Lead Intelligence can identify businesses with objectively demonstrable website improvement needs faster and more consistently than manually searching and auditing websites, while retaining enough evidence for a human to decide whether to pursue an opportunity. The output is a research-qualified prospect, not a confirmed buyer or sales conversion. A technically poor website alone does not establish commercial demand.
 
-The MVP is a standalone local application, not a dashboard-only product, CRM module, outreach automation or generic scraper. A useful end-to-end workflow is more important than a broad catalog of partially working features.
+The MVP is a standalone local discovery-first intelligence workspace, not a dashboard-only product, chat-only harness, CRM module, outreach automation or generic scraper. Overview and Discover are primary surfaces; chat is optional. A useful end-to-end workflow is more important than a broad catalog of partially working features.
 
 ## 2. Release goals and scope
 
@@ -37,15 +37,16 @@ The MVP is a standalone local application, not a dashboard-only product, CRM mod
 
 ## 3. Primary user journey
 
-1. Launch local application; initialize database and verify at least one selected inference provider plus an approved discovery source.
-2. Create a campaign or import a seed list; preview targeting, privacy policy, model and resource budgets.
-3. Start run; discover candidates, resolve identity, deduplicate and perform lightweight website screening.
-4. Prioritize candidates for deeper auditing and agentic research. Collect timestamped source URLs, excerpts, measurements and optional screenshots.
-5. Assess whether identified problems map to a VSPH service. If evidence is missing, request another permitted tool action within budget or return an inconclusive outcome.
-6. Validate evidence references, compute transparent scores and research contact channels for promising businesses.
-7. Save findings and trace events transactionally, publish progress and expose failures and skipped items.
-8. Review ranked opportunities, inspect supporting evidence, approve/reject/defer with notes and export results.
-9. Stop, restart or resume interrupted work without duplicate lead creation. Closing the browser does not stop the worker.
+1. Open Overview or Discover; browse stored records without inference or provider availability.
+2. Search existing intelligence, select a skill or open a campaign; choose industry, geography, size, service and source filters. Distinguish stored lookup from new research.
+3. Preview effective campaign, source/model, budget and evidence requirements; explicitly start a bounded run after server preflight.
+4. Discover/resolve/deduplicate candidates, screen cheaply, audit and investigate; display durable progress and partial results with honest states.
+5. Browse ranked result cards (optional table); select a company to open adjacent detail without losing search context; inspect identity, audit, evidence, opportunity fit, coverage and contacts.
+6. Refine, save, compare or explicitly draft further research. Optional chat explains scoped evidence and prepares validated drafts, never bypasses start.
+7. Approve/reject/defer with notes, preview and export selected records. Purchase intent remains unknown absent evidence.
+8. Cancel/recover/reconnect; browser close does not stop the worker. Preserve partial outputs and explicit stop reasons.
+
+Core workflows must work without assistant or A2UI. See [skills](15_SKILLS.md), [workspace](16_DISCOVERY_WORKSPACE.md), [generative UI](17_GENERATIVE_UI.md) and [conversation](18_CONVERSATION.md).
 
 ## 4. Lead deliverable
 
@@ -73,10 +74,10 @@ Exit criteria:
 | M2 | Website audit | Fixture-backed screening, sampled browser audit, clear missing-data semantics |
 | M3 | Durable harness and provider layer | Typed action validation, model limits, cancellation, checkpoints, replay and recovery |
 | M4 | Qualification and contact research | Evidence-backed structured outputs, review and transparent scoring |
-| M5 | Local web UI and exports | End-to-end campaign, trace, evidence inspection, review, export and provider settings |
+| M5 | Discovery-first web UI and exports | Dashboard, skill/search workspace, contextual details, review/export, run controls and settings; optional assistant/A2UI after feasibility |
 | M6 | Pilot and hardening | Compare baseline vs agent, evaluate cost/resource usage, test packaging, schedule and safety |
 
-Work on vertical slices rather than creating every proposed module up front. Tests and evaluation fixtures begin at M0/M1, not after frontend completion.
+These are capability gates, not active tickets or assignments. Work on vertical slices rather than creating every proposed module up front. Tests and evaluation fixtures begin at M0/M1, not after frontend completion.
 
 ## 7. Acceptance checklist
 
@@ -102,4 +103,8 @@ Start with a small manually reviewed set across two or three sectors, then attem
 
 ## 9. Detailed specification references (v0.2)
 
-[Discovery](07_DISCOVERY.md), [website audits](08_WEBSITE_AUDIT.md), [harness](09_HARNESS.md), [data](10_DATA.md), [evaluation](11_EVALUATION.md), [security](12_SECURITY.md), [operations](13_OPERATIONS.md), [design](06_design.md) and [decision register](14_DECISIONS.md) elaborate the MVP requirements. The [milestone tracker](tickets/README.md) proposes ticket dependencies and two-developer allocation against these gates. Individual execution approval, staffing confirmation, estimates and dates remain pending.
+[Discovery](07_DISCOVERY.md), [website audits](08_WEBSITE_AUDIT.md), [harness](09_HARNESS.md), [data](10_DATA.md), [evaluation](11_EVALUATION.md), [security](12_SECURITY.md), [operations](13_OPERATIONS.md), [design](06_design.md) and [decision register](14_DECISIONS.md) elaborate the MVP requirements. The [ticket system](tickets/README.md) is retired; replacement sequencing, owners and estimates require separate approval.
+
+## 10. v0.3 UX acceptance
+
+Search stored records without inference; preview skill-specific run before execution; switch result/card/table/detail without losing context; save/compare independently of approval; handle keyboard, narrow screens, empty/partial/blocked/error/stale states. Core search, evidence, review, cancel and export work without optional assistant/A2UI. No mandatory map, new model providers, unrestricted workflows or automatic outreach.

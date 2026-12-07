@@ -100,3 +100,7 @@ Centered text, `text-vsph-navy/60`, `py-6`, `text-center`
 8. Primary action buttons use `vsph-navy`, secondary use ghost style.
 9. Destructive actions use red text on white, never filled red.
 10. Table rows use `divide-y divide-vsph-grey`, never zebra striping.
+
+## Lead Intelligence v0.3 layout extension (proposed)
+
+Preserve supplied brand tokens and typography. Discover uses collapsible compact navigation, sticky search/skill chips and facets, split result/detail layout with contextual canvas; narrow screens use drawer and stacked details with back restoring selection. Lead cards prioritize identity, fit, evidence and review over decorative art. Use visible focus, semantic status text and shared component styles; do not import unrelated outreach states. See [product UX](docs/06_design.md) and [workspace](docs/16_DISCOVERY_WORKSPACE.md). Optional A2UI must use the same tokens and accessibility rules.

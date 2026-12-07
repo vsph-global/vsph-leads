@@ -1,6 +1,6 @@
 # Evaluation, Benchmarking and Quality Specification
 
-**Version:** 0.2 | **Status:** Draft evaluation protocol, no benchmark results | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Draft evaluation protocol, no benchmark results | **Date:** 2026-12-07  
 [Index](01_INDEX.md) · [MVP](02_MVP.md) · [Harness](09_HARNESS.md)
 
 ## 1. Evaluation question
@@ -50,3 +50,9 @@ Experimental pilot targets for discussion: >=80% lead precision and >=95% review
 Test interruption before model/tool dispatch, ambiguous network return, after artifact write, after DB commit, stale worker lease, cancellation mid-browser, quota reached, SSE reconnect, corrupt/missing artifact, database lock, provider unavailable, invalid key, missing model, unsupported output, malicious retrieved text, CSV injection and restore. Validate no unauthorized fallback or policy escalation.
 
 Report: objective, sample/labels, configuration, baseline/agent comparison, per-source results, confusion matrix and false positive examples, evidence quality, contact quality, cost/runtime/memory, failure cases, limitations and recommended decisions. Separate defects in data source, identity, audit, model, validator, qualification and UI. Store public synthetic reports only; operational data local. No implementation or release timeline is set here.
+
+## 7. Discovery UX and generative UI evaluation (v0.3)
+
+Use synthetic API/event fixtures and identical stored data across deterministic and assistant-enabled flows. Test search/filter/page correctness, no inference on stored reads, explicit start/budget, selection/focus/scroll retention, save/compare/review/export, partial events, reconnect, cancellation and stale data. Measure successful operator tasks and time to evidence review. Check keyboard/screen reader manually and responsive behavior.
+
+A2UI feasibility: compare static plan/comparison against generated surface. Record protocol/catalog/SDK/model, schema and semantic validity, rejected actions, evidence-reference accuracy, first useful render latency, tokens/cost, peak RAM, fallback and bundle overhead. Test unknown components, malformed/oversized messages, invalid/cross-company IDs, injection, out-of-order/replayed updates, dropped stream and provider failure. No numerical threshold or passing result assumed; core workflow works with A2UI disabled. See [generative UI](17_GENERATIVE_UI.md).

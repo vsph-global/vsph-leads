@@ -1,12 +1,12 @@
 # VSPH Lead Intelligence — Documentation Index
 
-**Status:** Expanded planning draft (v0.2)  
-**Date:** 2026-12-04  
+**Status:** Discovery-first planning draft (v0.3)  
+**Date:** 2026-12-07  
 **Project:** vsph-leads
 
 ## 1. Purpose
 
-VSPH Lead Intelligence is a standalone, local-first business research application with an embedded agent harness. Its initial commercial focus is finding small and medium businesses with missing, outdated or ineffective websites and producing evidence-backed opportunities for VSPH's web solutions. The project is not a CRM, mass-mailing system or general-purpose autonomous computer agent.
+VSPH Lead Intelligence is a standalone, local-first business research application with a discovery-first workspace and an embedded bounded agent harness. Its initial commercial focus is finding small and medium businesses with missing, outdated or ineffective websites and producing evidence-backed opportunities for VSPH's web solutions. The project is not a CRM, mass-mailing system or general-purpose autonomous computer agent.
 
 This documentation preserves the planning conversations in an implementation-oriented form. It is the starting context for contributors and future AI-assisted engineering sessions. No application code is claimed to exist merely because a design is described here.
 
@@ -28,8 +28,13 @@ This documentation preserves the planning conversations in an implementation-ori
 | [12_SECURITY.md](12_SECURITY.md) | Threat model, privacy, source permissions and verification | Draft |
 | [13_OPERATIONS.md](13_OPERATIONS.md) | Local launch, scheduling, resource profiles, backup and recovery | Draft |
 | [14_DECISIONS.md](14_DECISIONS.md) | Decision register, alternatives and unresolved questions | Draft |
+| [15_SKILLS.md](15_SKILLS.md) | Research skill registry and invocation | Proposed |
+| [16_DISCOVERY_WORKSPACE.md](16_DISCOVERY_WORKSPACE.md) | Search, skills, results and contextual detail wireframes | Proposed |
+| [17_GENERATIVE_UI.md](17_GENERATIVE_UI.md) | Optional A2UI integration and feasibility | Proposed |
+| [18_CONVERSATION.md](18_CONVERSATION.md) | Optional contextual assistant | Proposed |
+| [M0_FEASIBILITY.md](M0_FEASIBILITY.md) | Preserved fixture contract and outstanding gates | Existing evidence; pending gate |
 
-The MVP defines what ships first; the PRD defines what the product should do and why; the TRD translates requirements into technical constraints; architecture explains how components cooperate. The design file defines proposed interface and interaction requirements; final visual system and wireframes remain pending. Cross-reference instead of duplicating contradictory requirements.
+The MVP defines what ships first; the PRD defines what the product should do and why; the TRD translates requirements into technical constraints; architecture explains how components cooperate. The design file defines proposed interface and interaction requirements; uses the supplied brand baseline and proposed workspace wireframes; detailed visual approval remains pending. Cross-reference instead of duplicating contradictory requirements.
 
 ## 3. Project context and decision status
 
@@ -63,8 +68,8 @@ Use the remote-add command only if upstream does not already exist. If branches 
 
 1. Round 01 — business objectives: proposed baseline captured in the PRD; business owner still needs to validate targeting and service fit.
 2. Round 02 — technical architecture: select source adapters, benchmark search and model feasibility, define resource and security constraints, decide exact interfaces and evaluation fixtures.
-3. Round 03 — product experience: draft workflows and information architecture are documented; visual identity and wireframes await review.
-4. Implementation sequencing: proposed M0–M6 tracker and ownership plan; timeline and individual execution approvals remain pending. No application code authorized in this change.
+3. Round 03 — discovery-first redesign: dashboard, direct search, skill launcher, results, contextual detail, optional chat and proposed A2UI; review detailed UX and feasibility.
+4. Planning reset: retain M0–M6 capability gates, rebuild ticket system and sequencing separately after v0.3 review. No application code or new tickets authorized here.
 
 ## 6. Reference reading
 
@@ -89,14 +94,14 @@ For the detailed technical and product design, use documents 06–14. The numeri
 
 ## 9. Engineering governance and collaboration
 
-- [Root START.md](../START.md): one-file agent session bootstrap, context discovery and ticket execution gates.
+- [Root START.md](../START.md): one-file agent session bootstrap, context discovery and authorization gates.
 - [Root AGENTS.md](../AGENTS.md): standing agent instructions and task-specific routing.
 - [Root ENGINEERING.md](../ENGINEERING.md): human and agent engineering standards, verification and safety.
-- [Root STATE.md](../STATE.md): active milestone, team ownership, blockers and next authorized action.
+- [Root STATE.md](../STATE.md): milestone context, blockers and next authorized action.
 - [Root DESIGN.md](../DESIGN.md): supplied VSPH visual design system, required for frontend and UI tasks alongside [product UX](06_design.md).
 - [Domain glossary](GLOSSARY.md): shared domain vocabulary.
 - [Agent infrastructure guide](AGENT_INFRASTRUCTURE.md): reference provenance and future .agents import checklist.
-- [Ticket workflow and backlog](tickets/README.md): one Markdown file per vertical ticket, shared assignment, dependencies, reviewer and handoff; [template](tickets/TEMPLATE.md).
+- [Ticket reset notice](tickets/README.md): historical backlog retired, replacement pending.
 - [PR template](../.github/pull_request_template.md): review and verification evidence.
 
-The three starter tickets and combined 005 are retired. The [tracker](tickets/README.md) contains 30 active backlog records and [ownership boundaries](tickets/OWNERSHIP.md). Follow the [single-PR workflow](tickets/README.md#single-pr-workflow) for implementation, verification and closure. Read actual ticket/PR state rather than treating this index as a live tracker.
+The entire prior ticket system is retired. Historical evidence and fixture interchange remain accessible from [M0 feasibility](M0_FEASIBILITY.md).

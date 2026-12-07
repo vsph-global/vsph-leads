@@ -1,6 +1,6 @@
 # Architectural Decision Register and Open Questions
 
-**Version:** 0.2 | **Status:** Draft decisions, awaiting review | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Draft decisions, awaiting review | **Date:** 2026-12-07  
 [Index](01_INDEX.md) · [Architecture](05_architecture.md)
 
 ## 1. Decision convention
@@ -47,7 +47,7 @@ Confirmed = explicitly established in project discussion. Proposed = recommended
 | O-10 | UI visual identity, navigation and MVP screen set | Operator feedback and design review |
 | O-11 | Paid run budget, provider pricing and cost caps | Explicit operator limits and provider-side safeguards |
 | O-12 | Evaluation thresholds and release readiness | Business approval and held-out comparison |
-| O-13 | Confirm implementation phases, timelines and staffing | Review [tracker](tickets/README.md), confirm owners, approve M0 and estimate after feasibility |
+| O-13 | Confirm implementation phases, timelines and staffing | Rebuild ticket system only after coordinator direction; approve M0 and estimate after feasibility |
 
 ## 3. Revisit criteria
 
@@ -56,3 +56,19 @@ If the agent fails to improve relevance/evidence against deterministic baseline,
 ## 4. Change control
 
 For major decisions record date, context, alternatives, selected option, evidence, risks, affected requirement IDs and approval state. Do not rewrite historical decisions to hide uncertainty. The initial documentation baseline is version 0.1; v0.2 elaborates it using proposed defaults, not newly invented business approvals. No application code or benchmark evidence exists from these documentation commits.
+
+## 5. v0.3 change record — 2026-12-07
+
+Coordinator requested dashboard and Google Maps-inspired skill/search/result/detail UX with optional chat, and one documentation revision retiring previous tickets. Earlier campaign-first interaction superseded; existing local-first, website-first, evidence, provider and safety decisions retained. Existing technical proposals remain proposed.
+
+| ID | Decision | Status / rationale |
+| --- | --- | --- |
+| D-22 | Discovery-first dashboard and skill/search/result/detail workspace; optional chat | Coordinator direction; details proposed. Core tasks need no chat. |
+| D-23 | Versioned research skill registry, shared application preflight | Proposed; avoid duplicated pipelines or generated permissions. |
+| D-24 | Contextual intelligence canvas and consolidated navigation; no mandatory map | Proposed; evidence-first space utilization. |
+| D-25 | Fixed React with optional A2UI (1.0 candidate) | Proposed, feasibility-gated; no dependency selected. |
+| D-26 | Preserve core harness, campaign worker, storage and provider scope | Existing decisions retained. |
+| D-27 | Retire prior Markdown ticket system; defer replacement | Explicit coordinator direction; historical evidence in Git; effective on merge. No ticket for this revision. |
+| D-28 | Progressive vertical frontend slices after M0 | Proposed; validate experience early without bypassing gate. |
+
+Open: final routes and wireframes, skill taxonomy/permissions, durable workspace/collections/chat, A2UI SDK/renderer/model reliability, transport/action contracts, usability/accessibility, optional map licensing only if justified, new backlog and ownership. See [M0 feasibility](M0_FEASIBILITY.md) and [ticket reset](tickets/README.md). No production or live calls authorized.

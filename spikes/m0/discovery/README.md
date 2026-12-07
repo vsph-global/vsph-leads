@@ -1,7 +1,7 @@
 # LEADS-032 — Business discovery feasibility spike
 
 **Status:** M0 feasibility experiment. Synthetic replay only; **no live source requests**.  
-**Scope:** `spikes/m0/discovery/**` and the LEADS-032 ticket file only.
+**Historical scope:** `spikes/m0/discovery/**` and [retired record](https://github.com/vsph-global/vsph-leads/blob/a1df24f23131595b8b5ea3f0467404991356cab2/docs/tickets/LEADS-032-business-discovery-probe.md); no current assignment.
 
 Proves that a recorded approved-source response or an operator seed CSV can be
 turned into normalized, provenance-carrying candidate hints for the M0
@@ -161,3 +161,5 @@ enabling any real source needs the owner-approved policy review in
 
 The spike is isolated to this directory and the ticket. Revert the branch
 commit; there are no migrations, credentials, shared files or external effects.
+
+Historical IDs in this README refer to retired records only. See [M0 feasibility](../../../docs/M0_FEASIBILITY.md) for the surviving contract and outstanding gates.

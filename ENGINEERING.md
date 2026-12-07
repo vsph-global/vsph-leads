@@ -2,7 +2,7 @@
 
 **Scope:** Humans and AI coding agents. **Status:** Repository working standards, 2026-12-04.
 
-This is a greenfield, local-first intelligence system, not the VSPH CRM. The handbook defines how to work, not permission to start implementation. Read [AGENTS.md](AGENTS.md), [STATE.md](STATE.md), the assigned [ticket](docs/tickets/README.md) and relevant [specifications](docs/01_INDEX.md). Confirm actual code, manifests, approved requirements and Git revision before acting. Draft architecture is not established implementation.
+This is a greenfield, local-first intelligence system, not the VSPH CRM. The handbook defines how to work, not permission to start implementation. Read [AGENTS.md](AGENTS.md), [STATE.md](STATE.md), the authorized scope and [reset notice](docs/tickets/README.md) and relevant [specifications](docs/01_INDEX.md). Confirm actual code, manifests, approved requirements and Git revision before acting. Draft architecture is not established implementation.
 
 ## 1. Engineering values and accountability
 
@@ -12,24 +12,24 @@ Adapted from the [No AI Slop Manifesto](https://www.slopmanifesto.com/) (a colle
 - Measure useful verified outcomes, not code volume, token usage, commits, parallel agents or apparent speed. Optimize the colleague's review time as well as authoring time.
 - Read the code, domain, prior art and constraints before changing them. Challenge assumptions; explain choices and trade-offs. Never substitute a polished first draft for engineering judgment.
 - Prefer the smallest correct solution. Remove unnecessary code, duplicate paths and workaround layers; don't introduce speculative frameworks, abstractions or options. Correct root causes and turn recurring defects into regression tests, type checks or other guardrails.
-- Preserve behavior and contracts unless the ticket explicitly authorizes a change. Avoid unrelated cleanup, rewrite churn, ornamental documents and repetitive comments.
+- Preserve behavior and contracts unless approved scope explicitly authorizes a change. Avoid unrelated cleanup, rewrite churn, ornamental documents and repetitive comments.
 - Use proportionate rigor. A docs typo is not a high-risk migration. High-risk data, network, secrets, model-cost, concurrency or security work needs negative tests, independent review and recovery analysis.
 
 ## 2. Work protocol
 
 | Stage | Required result |
 | --- | --- |
-| Orient | Read state, ticket, actual branch/HEAD, working changes, dependency evidence, relevant docs and selected skills. |
+| Orient | Read state, authorized scope, actual branch/HEAD, working changes, dependency evidence, relevant docs and selected skills. |
 | Understand | Establish baseline; reproduce bug or describe absent greenfield capability; read affected interfaces and constraints. |
 | Clarify | Resolve material ambiguity with owner; define acceptance, non-goals, observable test seams and risk. Use glossary and decision register. |
 | Plan | Narrow vertical outcome, explicit dependencies, affected contracts, verification and rollback. No approval inferred from draft specs. |
-| Build | Implement the authorized ticket on an isolated branch after dependency/ownership checks; small red/green cycles through public behavior; keep branch reviewable. |
+| Build | Implement the authorized scope on an isolated branch after dependency/ownership checks; small red/green cycles through public behavior; keep branch reviewable. |
 | Verify | Fresh scoped checks, full applicable regression suite, actual runtime/browser evidence where needed; record failures and unavailable checks. |
 | Review | Inspect requirements and engineering quality independently; fix or explicitly defer findings with owner. |
 | Integrate | Review exact revision; authorized PR/merge only, confirm target integration; preserve colleague's work. |
-| Handoff | Update ticket evidence, risks, owner and next authorized action; routine closure is included in the implementation PR. |
+| Handoff | Record evidence, risks, review and next authorized action in the scoped PR/handoff. |
 
-Use the [single-PR workflow](docs/tickets/README.md#single-pr-workflow). Explicit named-ticket implementation instructions or existing assignments authorize scoped work, branch commits/push and one PR; no separate approval/claim/closure PR. Research, design and planning authorize no application changes. Human acceptance and risk-appropriate review remain required before merge. Upstream merge, deployment, paid API calls and outreach need separate authorization.
+The old ticket workflow is retired. Use explicit scope, focused branch, dependency/path checks, proportionate human review and a scoped PR when directed. Do not create new tickets or start implementation from historical records. Production requires M0 go/no-go. Upstream merge, deployment, paid calls and outreach require separate authorization.
 
 ## 3. Vertical slicing and system design
 
@@ -75,7 +75,7 @@ Secrets use OS credential store/environment injection; never print config values
 
 ## 7. Testing, debugging and evaluation
 
-Agree public test seams in the ticket: domain functions, provider/tool adapter, durable job behavior, HTTP API, rendered user flow as applicable. Tests specify behavior and invariants using independent expected values; avoid tests tied to implementation trivia, tautologies, excessive mocks and snapshots that obscure correctness.
+Agree public test seams in approved scope: domain functions, provider/tool adapter, durable job behavior, HTTP API, rendered user flow as applicable. Tests specify behavior and invariants using independent expected values; avoid tests tied to implementation trivia, tautologies, excessive mocks and snapshots that obscure correctness.
 
 Use red → green → focused refactor; observe the red test fail for the intended reason, implement minimum behavior, run it green, then broader checks. For a bug, record environment/revision and exact expected/observed behavior, form falsifiable hypothesis, reproduce before patch, verify original symptom and adjacent regressions. If red/green impossible, document why and alternative evidence. Do not weaken tests or hide failures. Distinguish inherited failures.
 
@@ -100,10 +100,10 @@ Record PASS, FAIL, BLOCKED or NOT RUN with command, revision, result and reason.
 
 ## 9. Team Git and review
 
-Organization main is the shared integration target. Sync, verify assignment/dependencies and path boundaries, work on a focused branch/worktree. One PR contains code, tests, acceptance evidence and DONE (on merge). Review according to risk in the tracker; coordinator acceptance of standard isolated work is sufficient and must not be described as independent review if it is not. High-risk work requires the applicable distinct-human review or explicitly documented narrow risk acceptance; required technical safety checks remain mandatory. Human merges, no force push, no direct shared-main implementation, no secrets or unauthorized external effects. Shared interfaces/migrations need one writer. Do not require separate closure or claim PRs.
+Organization main is the shared integration target. Sync, verify authorization/dependencies, coordinate path boundaries, work on a focused branch. Include tests, evidence and acceptance in one scoped PR. Coordinator acceptance of isolated standard-risk work is not independent review. High-risk security, data/migration, network, cost, concurrency or production-sensitive work requires distinct human review or explicitly documented narrow risk acceptance; technical checks remain mandatory. Human merges, no force push or direct shared-main implementation. Coordinate one writer per shared contract/migration. Replacement ticket system will be designed separately.
 
 ## 10. Skills and anti-slop practice
 
-Read relevant installed SKILL.md, not the entire future library. [AGENTS.md](AGENTS.md) routes tasks; [skill integration guide](docs/AGENT_INFRASTRUCTURE.md) records provenance and safe import. No execution of vendored scripts solely because they exist. Use discovery → domain vocabulary → spec → approved vertical tickets → test-first implementation → standards/spec review → verification and handoff. Use user-invoked orchestration skills only with authorization. Local ticket conventions replace generic tracker paths. Keep skill tooling separate from app dependencies/bundles/test discovery. Do not blindly apply incompatible CRM, Next.js, PostgreSQL or deployment skills. No automatic installation.
+Read relevant installed SKILL.md, not the entire future library. [AGENTS.md](AGENTS.md) routes tasks; [skill integration guide](docs/AGENT_INFRASTRUCTURE.md) records provenance and safe import. No execution of vendored scripts solely because they exist. Use discovery → domain vocabulary → spec → approved vertical scope → test-first implementation → standards/spec review → verification and handoff. Use user-invoked orchestration skills only with authorization. No tracker setup, old-ticket claim or new ticket creation until coordinator direction. Keep skill tooling separate from app dependencies/bundles/test discovery. Do not blindly apply incompatible CRM, Next.js, PostgreSQL or deployment skills. No automatic installation.
 
-At handoff report ticket/status, exact revision, changed files, relevant skills actually read, acceptance evidence, checks and limitations, reviewer status, decisions, remaining risks and next authorized action. Do not pad reports or make unsupported success claims. Improve this handbook only when real repeated failures or accepted architecture changes warrant it.
+At handoff report task/status, exact revision, changed files, relevant skills actually read, acceptance evidence, checks and limitations, reviewer status, decisions, remaining risks and next authorized action. Do not pad reports or make unsupported success claims. Improve this handbook only when real repeated failures or accepted architecture changes warrant it.

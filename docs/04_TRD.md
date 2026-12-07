@@ -1,6 +1,6 @@
 # VSPH Lead Intelligence — Technical Requirements Document (TRD)
 
-**Version:** 0.2 | **Status:** Proposed; Round 02 not finalized | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Discovery-first planning draft; detailed contracts pending review | **Date:** 2026-12-07  
 [Index](01_INDEX.md) · [MVP](02_MVP.md) · [PRD](03_PRD.md) · [Architecture](05_architecture.md)
 
 ## 1. Technical objectives and constraints
@@ -143,3 +143,17 @@ Source provider/terms/free quotas and geographic coverage; browser audit tooling
 ## 12. Expanded technical contracts (v0.2)
 
 The detailed drafts in [Discovery](07_DISCOVERY.md), [Website Audit](08_WEBSITE_AUDIT.md), [Harness](09_HARNESS.md), [Data](10_DATA.md), [Evaluation](11_EVALUATION.md), [Security](12_SECURITY.md) and [Operations](13_OPERATIONS.md) elaborate source policies, check IDs, normalized model/tool contracts, operational state versus domain outcome, database/evidence relationships, test matrices, threat controls and local lifecycle. They refine provisional examples; no dependency/version, source vendor, budget, performance SLA or production readiness is finalized. [Decision register](14_DECISIONS.md) is authoritative for decision status.
+
+## v0.3 discovery and presentation contracts (proposed)
+
+Existing stack and domain API retained; modules in modular monolith, not separate services. See [skills](15_SKILLS.md), [workspace](16_DISCOVERY_WORKSPACE.md), [A2UI](17_GENERATIVE_UI.md), [conversation](18_CONVERSATION.md).
+
+| Contract | Responsibility |
+| --- | --- |
+| SkillDefinition / SkillInvocationDraft | Versioned ID, typed inputs/output, policy/tool references, caps and preview; no generated permissions. |
+| SearchQuery / ResultPage | Bounded stored lookup, facets, sort, pagination cursor, as-of scope, stable IDs and explicit unknowns. |
+| RunDraft / preflight | Effective policy, provider/source and limits; server revalidates at explicit start using existing campaign service. |
+| WorkspaceSelection / Collection | Query/selection/view and optional saved membership; no duplicate canonical data. |
+| AssistantTurn / PresentationSurface | Scoped references and bounded messages; separate from durable execution events. |
+
+Candidate routes (not frozen): GET /skills, GET /search (or extend company/opportunity filters), POST /run-drafts/preview, existing campaign run start, collection membership routes, optional conversation turns and scoped presentation stream. Reuse review/export/cancel APIs. Read calls do not start runs/inference. Stable bounded pagination and stale scope handling. Durable SSE is authoritative; presentation messages are separately versioned and validated. Server enforces Host/Origin/CSRF, scope, budget and confirmation. Invalid generated UI falls back deterministically. Pin A2UI SDK/renderer only after compatibility/security/resource tests against selected OpenAI/Ollama; no Gemini requirement.

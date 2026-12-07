@@ -1,6 +1,6 @@
 # Agent Harness and Model Provider Specification
 
-**Version:** 0.2 | **Status:** Proposed runtime contracts | **Date:** 2026-12-04  
+**Version:** 0.3 | **Status:** Proposed runtime contracts | **Date:** 2026-12-07  
 [Index](01_INDEX.md) · [TRD](04_TRD.md) · [Architecture](05_architecture.md) · [Data](10_DATA.md)
 
 ## 1. Purpose and boundaries
@@ -64,3 +64,9 @@ Event envelope: event_id, run/job ID, monotonic per-run sequence, timestamp UTC,
 Recovery cases: crash before dispatch (resume intent safely), after dispatch without result (unknown external usage, reconcile conservatively), after local commit (reuse persisted result), stale lease (new worker fences old writer), cancellation mid-tool (close resources and persist terminal state), provider failure (bounded retry or partial result, never silent switch). The UI cannot declare completion until durable status confirms it.
 
 Acceptance: mocked provider contracts, action validation, unknown tool/arguments, conflicting evidence, no-progress loop, expired deadlines, budget reservations, malicious tool output, cancelled jobs, stale lease, restart and replay. Same evidence set and rule version must yield identical deterministic qualification, regardless of provider. Model quality and hardware viability remain empirical questions.
+
+## 7. Skill and presentation boundaries (v0.3)
+
+Versioned skills select trusted workflow, typed inputs, permitted tools and result contract; no model-authored permission grants. Freeze applicable skill/policy versions and effective limits in run configuration. UI, CLI and chat converge on the same application preflight. Do not turn each skill into a separate agent.
+
+Harness returns domain observations, structured assessments and durable execution events, not UI. Conversation and A2UI are optional application/presentation layers consuming scoped validated records. Additional inference for intent/UI uses explicit chosen provider, bounded context and separately accounted budget; no hidden calls or automatic provider switch. Failed presentation cannot mutate or rerun research. See [skills](15_SKILLS.md), [A2UI](17_GENERATIVE_UI.md) and [conversation](18_CONVERSATION.md).
