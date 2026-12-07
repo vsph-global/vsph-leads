@@ -4,9 +4,9 @@ Date: 2026-12-07. Owner: @ThunderKhan. Status: IN_REVIEW; human go/no-go pending
 
 ## Revision, environment and scope
 
-Upstream and fork main were both verified at 46d86046f2f8a236b945de81b0b2cc2e8a15166c; implementation branch tct/TCT-001-m0-integration is based on that commit. Direct Git clone was BLOCKED by sandbox DNS; Windows D: was inaccessible. Executed in an isolated Linux x86_64 sandbox, Python 3.13.5, Git 2.47.3, no new dependencies. Reconstructed exact four producer sources, 14 fixtures (including expected outputs), and original contacts test from connector reads; each Git blob hash matched upstream. Implementation and new tests are published using their identical tested blob hashes, respectively defcc03102a6422ef3d492c5991178b300456c7a and af733f9fa419c8acf4ff6742ac87f4710c5d4a4b. This is exact-byte subset verification, not a full clone or Windows run. No shared files, producer code or other ticket scope changes.
+Upstream and fork main were both verified at 46d86046f2f8a236b945de81b0b2cc2e8a15166c; implementation branch tct/TCT-001-m0-integration is based on that commit. Direct Git clone was BLOCKED by sandbox DNS; Windows D: was inaccessible. Executed in an isolated Linux x86_64 sandbox, Python 3.13.5, Git 2.47.3, no new dependencies. Reconstructed exact four producer sources, 16 fixtures (including expected outputs), and all four original producer test files from connector reads; each Git blob hash matched upstream. Implementation and new tests are published using their identical tested blob hashes, respectively defcc03102a6422ef3d492c5991178b300456c7a and af733f9fa419c8acf4ff6742ac87f4710c5d4a4b. This is exact-byte subset verification, not a full clone or Windows run. No shared files, producer code or other ticket scope changes. GitHub comparison of the implementation commit against base confirmed exactly four authorized paths, one commit ahead, zero behind; upstream main still at base at publication. Attempted draft PR to upstream main, GitHub returned HTTP 403 Resource not accessible by integration; branch is published, human must open the single PR. No merge performed.
 
-Producer source blobs: discovery 92be9734a8e0f4a8236df908d6ced64d8ca1461a; runtime e745812866e71d7f5cdebbc68db9bd133d52af36; website 2da4c966a531a92554a2e319090835173288cf7b; contacts b149098616e38e128e55eea03df122a5b29034b2. Contacts test 6927658db7c26ef4106ca4e179b8c8533b1421c2. The commit containing this report identifies the implementation revision; the tested blobs are the exact code, not a claim that a future commit SHA was known at test time.
+Producer source blobs: discovery 92be9734a8e0f4a8236df908d6ced64d8ca1461a; runtime e745812866e71d7f5cdebbc68db9bd133d52af36; website 2da4c966a531a92554a2e319090835173288cf7b; contacts b149098616e38e128e55eea03df122a5b29034b2. Original test blobs: runtime 1ff97e970c4c7c47f0429591b9ae3490ddeb0a87; discovery 92860fbb806ab3c2fcb98562304df38bc7d75e34; website b325d10978ef5e1bdea4c27366b63b5e5a65c843; contacts 6927658db7c26ef4106ca4e179b8c8533b1421c2. Implementation commit c28efc6b0e6861cf0a9e37a4d529a6a88a9bff2d contains the tested code blobs; this subsequent report/ticket-only evidence update does not alter executable behavior.
 
 ## Historical evidence reconciliation
 
@@ -35,7 +35,10 @@ Commands run from reconstructed repository root unless specified:
 - PASS: from spikes/m0/integration, python -m unittest discover -s tests -v, 10/10; first tracer test before implementation failed with ModuleNotFoundError, then passed.
 - PASS: from spikes/m0/integration, python -m compileall -q integration.py tests.
 - PASS: from spikes/m0/contacts, python -B -m unittest discover -s tests -v, 25/25 in 12.830 s, original upstream test file verified.
-- NOT RUN: complete original runtime, discovery, website regression suites in this session. Historical results are not counted as fresh. Full checkout and Windows verification NOT RUN.
+- PASS: from spikes/m0/runtime, python -B -m unittest discover -s tests -v, 15/15 in 35.457 s; original test blob verified.
+- PASS: from spikes/m0/discovery, python -B -m pytest tests -q, 20/20 in 0.10 s (pytest 9.0.2); original test and both seed CSV blobs verified.
+- PASS: from spikes/m0/website, python -B -m unittest discover -s tests -v, 20/20 in 1.894 s; original test blob verified.
+- Total fresh tests: 90/90 (80 original + 10 integration); complete original fixture regression suites passed. Full checkout and Windows verification NOT RUN. No configured formatter/lint/type checks applied; these remain NOT RUN.
 
 Public CLI replay: original discovery fixture returned three candidates (one not_discovered); blocked and quota replay returned explicit status and zero candidates, exit 3. Original runtime fixture returned e-mobile finding and e-blocked unknown, 4 mock decisions, 3 fake tools. Original broken audit and positive contact output matched expected JSON. Contacts missing and ambiguous remained unknown.
 
@@ -63,7 +66,7 @@ Request: source_id, normalized query, optional locality/category filters, cursor
 
 Fixture-only boundary is deliberate; subprocess argv fixed, no shell, no arbitrary action, no secrets, no network/SMTP. Same-origin validation and evidence reference integrity are exercised, not a production schema/security boundary. The join trusts actual producer documents for excerpt extraction and supplied contact content; it validates references, not independent proof of ownership/authenticity or arbitrary untrusted JSON. It does not re-extract contacts or support multi-company or cross-run deduplication. Temporary checkpoint recovery proves local deterministic replay only; no concurrent writes, process crashes, or persistent deployment tested. The joined report is read-only research, not authorization to contact anyone.
 
-Self-review against standards and ticket found scope isolation and fixture parity; no independent sub-agent or human review available. Remaining suite/Windows, legacy review discrepancy and explicit coordinator risk decision/acceptance are open. Code-review skill's two independent sub-agent reviews could not be executed; do not count self-review as independent.
+Self-review against standards and ticket found scope isolation and fixture parity; no independent sub-agent or human review available. Windows verification, legacy review discrepancy and explicit coordinator risk decision/acceptance are open. Code-review skill's two independent sub-agent reviews could not be executed; do not count self-review as independent.
 
 Skills read/applied: repository implement, tdd (tests.md and mocking.md), verification-before-completion; code-review read and self-review axes applied without sub-agents. Bootstrap and relevant specs followed; source-adapter contract is a proposal only.
 
@@ -96,4 +99,4 @@ Use existing approved pytest environment for discovery; stop on unexpected nonze
 
 ## Recommendation
 
-GO for continued review of synthetic feasibility evidence only. NO-GO for production application gate at this revision: required existing-suite/Windows verification and human acceptance remain incomplete, legacy review gaps unresolved, actual providers/sources unmeasured. The final M0 decision belongs to the coordinator. Do not mark DONE or begin production on this report alone.
+GO for continued review of synthetic feasibility evidence only. NO-GO for production application gate at this revision: Windows verification and human acceptance remain incomplete, legacy review gaps unresolved, actual providers/sources unmeasured. The final M0 decision belongs to the coordinator. Do not mark DONE or begin production on this report alone.
