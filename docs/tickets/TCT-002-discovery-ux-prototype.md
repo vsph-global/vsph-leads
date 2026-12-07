@@ -2,8 +2,10 @@
 
 - Milestone: M0
 - Track: Fixture-only design
-- Status: OPEN
-- Owner: Unassigned
+- Status: IN_REVIEW
+- Owner: @ThunderKhan
+- Branch: `tct/TCT-002-discovery-ux-prototype`
+- Base: `4ce4662f0b34dc1467221eeb73a5e65376ab342c`
 - Blocked by: None (after planning PR merges and scope is accepted)
 - Suggested parallel partner: [TCT-001](TCT-001-m0-integration.md)
 - Shared-file writer: No; consume accepted interfaces. Coordinate/serialize any unavoidable shared edit.
@@ -31,4 +33,13 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [06_design.md](../06_
 
 ## Evidence and handoff
 
-Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
+Implemented isolated fixture prototype in [prototypes/discovery](../../prototypes/discovery/README.md). No changes to TCT-001 or shared contracts. Base advanced from 46d86046 to 4ce4662f after TCT-001 merged (#13); intervening four files were disjoint.
+
+- PASS: Chromium/Playwright scripted journey at 1440px and 390px, including search, filters, sort, detail/back/focus, all tabs, comparison, independent save, empty/unknown/blocked records, explicit simulation preview/start/partial/blocked/complete/cancel, assistant disabled/enabled, zero page errors and external HTTP requests. Exact command and tested blob hashes in prototype README.
+- PASS: visual inspection of desktop evidence and narrow detail screenshots. Screenshot generation is reproducible from the test.
+- NOT RUN: screen reader, full manual keyboard/contrast audit, real Windows browser launch, production regression or TCT-001 suites (outside this isolated prototype). Direct file navigation blocked in sandbox; exact HTML tested through set_content.
+- Remaining design scope: exact scroll restoration, deep links, stale/reconnect/error recovery, pagination, review/export mutations, real provider preflight; no production contracts selected. See prototype README for trade-offs.
+- Skills read/applied: interface-design, modern-javascript-patterns, accessibility, verification-before-completion. AI-assisted implementation and self-review; no independent human review claimed.
+- Owner feedback and approval of route/interaction choices pending. Acceptance boxes deliberately remain unchecked pending full owner review and verification of limitations. No merge authorized.
+
+Implementation PR is the source of exact commit and diff evidence. Next action: coordinator inspects the prototype, reruns browser checks in the actual Windows environment, records feedback and resolves remaining acceptance gaps in this same PR. See [workflow](README.md).
