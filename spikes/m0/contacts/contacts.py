@@ -50,7 +50,8 @@ def origin(value: object) -> tuple[str, str]:
 
 class Blocks(HTMLParser):
     """Extract simple text blocks; reject malformed nesting, never inspect link targets."""
-    BLOCK = {"html", "body", "main", "section", "article", "div", "p", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "br", "hr", "header", "footer", "address"}
+    BLOCK = {"html", "body", "main", "section", "article", "div", "p", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "br", "hr", "header", "footer", "address",
+             "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td"}
     VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
     OMIT = {"head", "script", "style", "template", "noscript", "iframe", "svg", "object", "form", "button", "select", "textarea", "blockquote", "q", "pre", "code"}
 
@@ -83,9 +84,8 @@ class Blocks(HTMLParser):
             self.flush()
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        require(tag in self.VOID, "self-closing non-void HTML tag")
         self.handle_starttag(tag, attrs)
-        if tag not in self.VOID:
-            self.handle_endtag(tag)
 
     def handle_data(self, data: str) -> None:
         if not any(flag for _, flag in self.stack):
@@ -178,6 +178,10 @@ def strict_object(pairs: list[tuple[str, object]]) -> dict:
     return result
 
 
+def reject_constant(value: str) -> None:
+    raise ValueError("non-standard JSON constant")
+
+
 def main() -> int:
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--fixture", type=Path, required=True)
@@ -186,7 +190,8 @@ def main() -> int:
         with args.fixture.open("rb") as handle:
             raw = handle.read(MAX_FIXTURE + 1)
         require(len(raw) <= MAX_FIXTURE, "fixture byte limit")
-        result = extract(json.loads(raw.decode("utf-8"), object_pairs_hook=strict_object))
+        result = extract(json.loads(raw.decode("utf-8"), object_pairs_hook=strict_object,
+                                    parse_constant=reject_constant))
     except (ValueError, OSError, RecursionError):
         print("Invalid or unavailable synthetic contact fixture", file=sys.stderr)
         return 2

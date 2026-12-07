@@ -25,7 +25,7 @@ This intentionally narrow experiment recognizes complete text lines or static HT
 - `Example Shop business enquiries: sales@shop.example.test` (also accepts `business inquiries`).
 - `Example Shop public role: Owner`.
 
-The company prefix must match. Only same-host generic role mailboxes (sales, business, enquiries, inquiries, contact, info, hello) and explicitly allowlisted role titles are returned. Names, private or guessed emails, phone numbers, link targets, forms, and arbitrary natural-language inference are excluded. Script/style/quoted/code and explicitly hidden markup is omitted; malformed nesting is rejected. This is not a browser, CSS visibility check or proof that a source really belongs to a company. A deliberately deceptive page can still publish a false explicit label; the synthetic fixture association is an input assumption.
+The company prefix must match. Only same-host generic role mailboxes (sales, business, enquiries, inquiries, contact, info, hello) and explicitly allowlisted role titles are returned. Names, private or guessed emails, phone numbers, link targets, forms, and arbitrary natural-language inference are excluded. Script/style/quoted/code and explicitly hidden markup is omitted; malformed nesting and self-closing non-void HTML elements are rejected under the strict fixture parser. Valid self-closing void elements remain accepted. Table cells, rows and other table blocks preserve separate evidence boundaries; a complete claim inside one cell is eligible, but labels and values in different cells are not joined. This is not a browser, CSS visibility check or proof that a source really belongs to a company. A deliberately deceptive page can still publish a false explicit label; the synthetic fixture association is an input assumption.
 
 ## Output and deterministic policy
 
@@ -33,7 +33,7 @@ M0 v1: `schema_version`, `candidate_id`, `contacts`. Each supported observation 
 
 Normalize case and whitespace; deduplicate by field and normalized value within one candidate. Prefer newest capture, then lexicographically smallest source URL and excerpt. Rank roles by owner/founder/managing director, digital/marketing heads, marketing/business development managers, operations manager, then generic mailbox; ties alphabetical. Unknowns follow supported rows, ordered by URL. This is a synthetic relevance heuristic, not production ranking or purchase intent. `expected_positive.json` is a literal expected output. The other fixtures demonstrate ambiguous/private/irrelevant and missing cases.
 
-Bounds: 256 KiB CLI fixture and total content, 32 KiB per page, 16 pages, 64 nested HTML tags, 512 text blocks per page. Duplicate JSON keys are rejected. No resource benchmark or production security guarantee is inferred.
+Bounds: 256 KiB CLI fixture and total content, 32 KiB per page, 16 pages, 64 nested HTML tags, 512 text blocks per page. Duplicate JSON keys and non-standard JSON constants (`NaN`, `Infinity`, `-Infinity`) are rejected. No resource benchmark or production security guarantee is inferred.
 
 ## Privacy and limitations
 

@@ -146,3 +146,44 @@ class ContactTests(unittest.TestCase):
         item, = extract(fixture())["contacts"]
         self.assertEqual(item["status"], "unknown")
         self.assertIn("No matching source examined", item["limitations"][1])
+
+    def test_non_void_self_closing_html_rejected(self):
+        for tag in ("<div hidden/>", "<script/>", "<span/>"):
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                extract(fixture(page(tag + "Example Shop public role: Owner", format="html")))
+
+    def test_valid_self_closing_void_tags(self):
+        html = "<p>Example Shop public role: Owner<br/>Example Shop public role: Founder<img src='logo.png'/></p>"
+        items = extract(fixture(page(html, format="html")))["contacts"]
+        self.assertEqual([item["role"] for item in items], ["founder", "owner"])
+
+    def test_cli_rejects_nonstandard_json_constants(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.json"
+            for constant in ("NaN", "Infinity", "-Infinity"):
+                with self.subTest(constant=constant):
+                    path.write_text(json.dumps(fixture())[:-1] + ', "extra": ' + constant + '}', encoding="utf-8")
+                    result = subprocess.run([sys.executable, str(ROOT / "contacts.py"), "--fixture", str(path)], capture_output=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, b"")
+                    self.assertIn(b"Invalid or unavailable synthetic contact fixture", result.stderr)
+
+    def test_table_cells_do_not_combine_contact_evidence(self):
+        for html in (
+            "<table><tr><td>Example Shop public role: </td><td>Owner</td></tr></table>",
+            "<table><tr><th>Example Shop business enquiries: </th><td>sales@shop.example.test</td></tr></table>",
+            "<table><tr><td>Example Shop public role: </td></tr><tr><td>Founder</td></tr></table>",
+        ):
+            with self.subTest(html=html):
+                item, = extract(fixture(page(html, format="html")))["contacts"]
+                self.assertEqual(item["status"], "unknown")
+                self.assertNotIn("role", item)
+                self.assertNotIn("channel", item)
+
+    def test_complete_evidence_inside_table_cell(self):
+        html = "<table><tr><td>Other Shop public role: Founder</td><td>Example Shop <b>public role:</b> Owner</td></tr></table>"
+        item, = extract(fixture(page(html, format="html")))["contacts"]
+        self.assertEqual(item["status"], "supported")
+        self.assertEqual(item["role"], "owner")
+        self.assertEqual(item["excerpt"], "Example Shop public role: Owner")

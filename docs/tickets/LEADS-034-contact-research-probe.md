@@ -1,7 +1,7 @@
 # LEADS-034 — Independent business contact research feasibility
 
 - Milestone: M0
-- Status: IN_PROGRESS (implementation published for review; Windows verification, coordinator acceptance and implementation PR pending)
+- Status: IN_PROGRESS (initial implementation merged in PR #10; corrective verification and acceptance pending)
 - Lane: A — reassigned from proposed Lane B by coordinator on 2026-12-07
 - Owner: @ThunderKhan
 - Reviewer: Coordinator acceptance pending under the canonical single-PR workflow (standard isolated work); no distinct human review performed or credited. If risk classification changes, apply the appropriate review requirement.
@@ -77,3 +77,15 @@ Linux environment: Python 3.13.5, Git 2.47.3. Direct GitHub clone could not reso
 ### Next action
 
 Coordinator executes Windows commands against the synchronized implementation branch and supplies terminal output; record actual evidence without modifying tested implementation. Apply canonical single-PR acceptance rules and record DONE (on merge) only after required verification and explicit acceptance in this same PR. LEADS-006 remains gated on all prerequisite acceptance/integration. No live or paid calls, real prospect data, outreach or deployment.
+
+### Post-merge corrective review — 2026-12-07
+
+- Initial implementation integrated in upstream PR #10 at `ecc1dac72a27011a64d58fda3f0b4cad1d8bf336`. This does not establish Windows verification or coordinator acceptance of the corrected revision.
+- Coordinator explicitly authorized a separate corrective branch `leads/LEADS-034-review-fixes` from that merged revision for CR-001 through CR-003. No direct main changes or successor implementation.
+- CR-001: strict fixture parser rejects self-closing non-void tags, including hidden divs and script tags; valid self-closing void elements still accepted.
+- CR-002: CLI rejects NaN and positive/negative Infinity via JSON parse_constant; exit 2, no stdout.
+- CR-003: conservative table boundaries separate cells, rows, headers and other table blocks. Complete evidence inside one cell remains eligible; no cross-cell inference. This deliberate choice favors evidence precision over recall.
+- Public seams: existing extract(document) and CLI. Five added test methods; original tests and fixtures unchanged.
+- Fresh Linux Python 3.13.5 verification used reconstructed files whose baseline source, tests and four fixture Git blob hashes match canonical main. Full repository clone unavailable (DNS). Baseline suite 20/20 passed (5.047 s). For each correction, focused tests were run before and after: CR-001 red 3 failed subcases, green 2/2 methods; CR-002 red 3 failed subcases, green 1/1; CR-003 red 4 failed cases, green 2/2. Final `python -m unittest discover -s tests -v`: 25/25 passed (7.611 s). Compilation, repeated-byte determinism of all three CLI fixtures, expected positive JSON equality and scoped code diff whitespace check passed. Tested source blob `b149098616e38e128e55eea03df122a5b29034b2`, test blob `6927658db7c26ef4106ca4e179b8c8533b1421c2`.
+- No dependencies, shared contract, fixture or producer changes. No network/model/SMTP calls by the probe. Windows verification, distinct human review, coordinator acceptance and corrective merge remain pending; no live or production feasibility claimed.
+- Next: coordinator pulls corrective branch, runs suite and reviews diff; record actual evidence and acceptance before closure. LEADS-006 remains gated on accepted prerequisites including LEADS-032 review discrepancy.
