@@ -39,6 +39,10 @@ PASS — overview, stored search, filters, sorting, keyboard/focus, all detail t
 
 Verified Git blobs: index.html 1f9afcb9cf4ac93dd59fc80c6e3c5c5619aa98f1; test_browser.py 4e2fb91afbca3e20191f336830184d9d84d6e094.
 
+### Windows reproduction — 2026-12-07
+
+Owner @ThunderKhan reported PASS on implementation `7467dc8e7fd48569726e0af772f2c1861c3b628e` from the isolated Windows worktree using Python 3.12, Playwright 1.57.0 and Chromium 143.0.7499.4. Command: `python test_browser.py`. The full scripted journey passed, including zero page errors and external HTTP requests. The owner also reported independent review complete and directed proceeding to PR opening. Local HTML launch command ran without a reported shell error; screen-reader/comprehensive accessibility checks remain NOT RUN.
+
 ## Review journey
 
 1. Overview: distinct stored companies, evidence records, potential opportunities, pending review, run activity and actionable evidence gaps.
@@ -47,7 +51,7 @@ Verified Git blobs: index.html 1f9afcb9cf4ac93dd59fc80c6e3c5c5619aa98f1; test_br
 4. Toggle the optional assistant, ask for a deterministic evidence explanation, close it. Repeat core flow with it off (default).
 5. Try an unmatched search, clear filters and repeat at a narrow viewport.
 
-## Design rationale and decisions pending owner review
+## Design rationale and provisional production decisions
 
 Operator task: triage service fit using source evidence, not sell or chat. Domain concepts: identity resolution, audit observations, provenance, qualification, coverage, review, evidence gaps. The signature is an evidence-first adjacent canvas with separated health, priority, confidence, review and contact semantics. Brand colors from DESIGN.md: navy for identity and primary actions, core blue for active/focus, light blue for evidence accents, grey for work surface and white for content. Inter if installed, Arial otherwise; no remote fonts. Borders-only depth, 4/8px rhythm, 16px panel padding, 24px desktop page padding. Avoid a map, decorative charts and mandatory chat.
 
@@ -55,4 +59,4 @@ Proposed IA: Overview and Discover as primary pages; company details and compari
 
 Trade-offs: standalone HTML/CSS/JS instead of React/Vite because this is a throwaway feasibility fixture, no existing production code or shared manifest. A single file makes inspection and offline launch easy; do not adopt as production architecture. Four research skills are demonstrated; deep investigation is explicitly unavailable, comparison is a stored action. Shared production routing, scoring, provider selection, persistence, real preflight, review mutations/export, pagination, stale/reconnect/error recovery, full keyboard and screen-reader audit, and production component architecture remain unimplemented. Simulated cap and scope are illustrative, not runtime policy. No claim of real research or approved business rules.
 
-Owner feedback, exact route choices, responsive density, score presentation, and mobile filter placement remain pending. TCT-003 should reuse validated interaction patterns, not copy this implementation or bypass M0 gating. Optional A2UI belongs to TCT-004.
+Owner-reported independent review is complete. Exact production route choices, responsive density, score presentation, and mobile filter placement remain provisional. TCT-003 should reuse validated interaction patterns, not copy this implementation or bypass M0 gating. Optional A2UI belongs to TCT-004.

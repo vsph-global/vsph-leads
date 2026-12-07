@@ -3,6 +3,7 @@
 - Milestone: M0
 - Track: Fixture-only design
 - Status: IN_REVIEW
+- Human review: COMPLETE — owner-reported; ready to open implementation PR
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-002-discovery-ux-prototype`
 - Base: `4ce4662f0b34dc1467221eeb73a5e65376ab342c`
@@ -25,8 +26,8 @@ Paths are proposed until verified against the actual tree. No unrelated scaffold
 ## Acceptance and verification
 
 - [ ] Keyboard and narrow viewport; preserve query/selection/back; empty/partial/blocked/unknown; no fake progress; user can complete a fixture journey without AI. Record owner feedback and agreed route/interaction choices.
-- [ ] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
-- [ ] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
+- [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
+- [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
 - [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [06_design.md](../06_design.md), [16_DISCOVERY_WORKSPACE.md](../16_DISCOVERY_WORKSPACE.md), [15_SKILLS.md](../15_SKILLS.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
@@ -37,9 +38,20 @@ Implemented isolated fixture prototype in [prototypes/discovery](../../prototype
 
 - PASS: Chromium/Playwright scripted journey at 1440px and 390px, including search, filters, sort, detail/back/focus, all tabs, comparison, independent save, empty/unknown/blocked records, explicit simulation preview/start/partial/blocked/complete/cancel, assistant disabled/enabled, zero page errors and external HTTP requests. Exact command and tested blob hashes in prototype README.
 - PASS: visual inspection of desktop evidence and narrow detail screenshots. Screenshot generation is reproducible from the test.
-- NOT RUN: screen reader, full manual keyboard/contrast audit, real Windows browser launch, production regression or TCT-001 suites (outside this isolated prototype). Direct file navigation blocked in sandbox; exact HTML tested through set_content.
+- NOT RUN: screen reader, full manual keyboard/contrast audit, loopback server launch, production regression or TCT-001 suites (outside this isolated prototype). Direct file navigation blocked in sandbox; exact HTML tested through set_content.
 - Remaining design scope: exact scroll restoration, deep links, stale/reconnect/error recovery, pagination, review/export mutations, real provider preflight; no production contracts selected. See prototype README for trade-offs.
-- Skills read/applied: interface-design, modern-javascript-patterns, accessibility, verification-before-completion. AI-assisted implementation and self-review; no independent human review claimed.
-- Owner feedback and approval of route/interaction choices pending. Acceptance boxes deliberately remain unchecked pending full owner review and verification of limitations. No merge authorized.
+- Skills read/applied: interface-design, modern-javascript-patterns, accessibility, verification-before-completion. AI-assisted implementation and self-review; owner-reported independent human review recorded below.
+- Owner reports independent review complete and directs preparation for PR opening. This is sufficient to proceed to PR review; exact production route/interaction decisions and remaining limitations are not represented as explicitly approved. First acceptance item remains open for those details; final item remains open until the PR is created. No merge authorized.
 
-Implementation PR is the source of exact commit and diff evidence. Next action: coordinator inspects the prototype, reruns browser checks in the actual Windows environment, records feedback and resolves remaining acceptance gaps in this same PR. See [workflow](README.md).
+### Windows verification and human review — 2026-12-07
+
+- Owner/reviewer: @ThunderKhan; independent review completed as reported by the owner. No separate reviewer identity or detailed feedback supplied.
+- Tested implementation: `7467dc8e7fd48569726e0af772f2c1861c3b628e`.
+- Environment: Windows, Python 3.12, Playwright 1.57.0, Chromium 143.0.7499.4 (build 1200).
+- Isolated worktree: `D:\Projects\vsph-leads-TCT-002`.
+- PASS: `python test_browser.py` — user-supplied terminal output confirms the complete scripted scenario: overview, stored search, filters, sorting, keyboard/focus, all detail tabs, compare/save, empty, draft/cancel, partial/blocked/complete/cancelled playback, assistant off/on, 390px viewport, no page errors or external HTTP requests.
+- Local HTML launch command executed without a reported PowerShell error; the browser rendering from that command was not independently observed by the coding agent.
+- NOT RUN: screen-reader and comprehensive manual keyboard/contrast audit. No accessibility compliance claim.
+- Review disposition: review complete; owner directs opening the single implementation PR. Keep IN_REVIEW until remaining acceptance decisions are recorded; mark DONE (on merge) only when the required criteria are satisfied.
+
+Next action: open the implementation PR from the existing fork branch to upstream main, record any remaining design acceptance in that PR, and perform human-controlled merge only when eligible. See [workflow](README.md).
