@@ -45,7 +45,7 @@ export function AdaptiveSection({companyId}:{companyId:string}){
     setStream('connecting');
     const source=new EventSource(eventsPath(runId,0));
     const refresh=()=>{void getRun(companyId,runId,c.signal).then(r=>{
-      if(!c.signal.aborted)setRuns(previous=>[r,...previous.filter(x=>x.id!==r.id)]);
+      if(!c.signal.aborted)setRuns(previous=>{const old=previous.find(x=>x.id===r.id);return old&&old.last_sequence>r.last_sequence?previous:[r,...previous.filter(x=>x.id!==r.id)];});
     }).catch(()=>{if(!c.signal.aborted)setError('Could not refresh persisted run.');});};
     const handle=(event:MessageEvent<string>)=>{
       let v:unknown;try{v=JSON.parse(event.data);}catch{return;}
@@ -93,7 +93,7 @@ export function AdaptiveSection({companyId}:{companyId:string}){
         <h4>Save an investigation draft</h4>
         {!audits.length&&<p>Run a synthetic HTTP audit in the Audit tab first.</p>}
         <p><label>Stored audit <select value={auditId} disabled={busy} onChange={e=>setAuditId(e.target.value)}>
-          <option value="">Select a stored audit</option>{audits.map(a=><option key={a.id} value={a.id}>{a.fixture} · {a.completed_at} · {a.id}</option>)}
+          <option value="">Select a stored audit</option>{audits.map(a=><option key={a.id} value={a.id}>{a.fixture} · {a.completed_at}</option>)}
         </select></label></p>
         <p><label>Mock provider <select value={provider} disabled={busy} onChange={e=>{const p=providers.find(v=>v===e.target.value);if(p)setProvider(p);}}>
           {providers.map(p=><option key={p} value={p}>{p}</option>)}</select></label></p>
@@ -128,11 +128,14 @@ export function AdaptiveSection({companyId}:{companyId:string}){
         {run.job.result&&<><h4>Stored result</h4>
           <p>{label(run.job.result.adaptive_status)} · {label(run.job.result.reason)}. Not a verified real-world lead.</p>
           <p>Model calls: {run.job.result.model_usage.attempted} attempted · {run.job.result.model_usage.confirmed} usage-confirmed · {run.job.result.model_usage.ambiguous} ambiguous usage.</p>
+          <p>Mock token counters: {run.job.result.model_usage.input_tokens} input · {run.job.result.model_usage.output_tokens} output (no real inference).</p>
           <p>Tool calls: {run.job.result.tool_usage.attempted} attempted · {run.job.result.tool_usage.confirmed} confirmed · {run.job.result.tool_usage.ambiguous} ambiguous.</p>
           <p>Adaptive findings: {run.job.result.findings.length} · Deterministic measured findings: {run.job.result.baseline_findings.length}. Mock comparison, not model quality.</p>
           <ul className="profile-observations">{run.job.result.findings.map(id=><li key={id}>
             <strong>{selectedAudit?.observations.find(e=>e.evidence_id===id)?.check_id??'Stored finding'}</strong>
             <span>{id}</span><p>{selectedAudit?.observations.find(e=>e.evidence_id===id)?.excerpt??'Inspect the selected audit for provenance.'}</p>
+            <p>{selectedAudit?.observations.find(e=>e.evidence_id===id)?.source_url??''}</p>
+            <p>{selectedAudit?.observations.find(e=>e.evidence_id===id)?.limitation??''}</p>
           </li>)}</ul>
           <p>Unknown or unmeasured: {run.job.result.unknowns.length} · Unobserved: {run.job.result.unobserved.length}</p>
           {run.job.result.unknowns.length>0&&<details><summary>Unknown evidence references</summary><ul>{run.job.result.unknowns.map(id=><li key={id}>{id}</li>)}</ul></details>}

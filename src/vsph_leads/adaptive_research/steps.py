@@ -19,6 +19,11 @@ class Evidence:
     evidence_id: str
     status: Status
     coverage: Literal['measured_fixture', 'unmeasured']
+    check_id: str = ''
+    source_url: str = ''
+    excerpt: str = ''
+    limitation: str = ''
+    captured_at: str = ''
 
 
 @dataclass(frozen=True)

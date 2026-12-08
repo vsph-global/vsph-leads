@@ -36,10 +36,10 @@ class FixtureTransport:
             output = ([{'type': 'function_call', 'name': 'lookup_evidence', 'call_id': 'fixture-call',
                         'arguments': json.dumps(args)}] if lookup else
                       [{'type': 'message', 'content': [{'type': 'output_text', 'text': json.dumps(args)}]}])
-            return {'status': 'completed', 'output': output}
+            return {'status': 'completed', 'output': output, 'usage': {'input_tokens': 0, 'output_tokens': 0}}
         message = ({'content': '', 'tool_calls': [{'function': {'name': 'lookup_evidence',
                     'arguments': args}}]} if lookup else {'content': json.dumps(args)})
-        return {'done': True, 'done_reason': 'stop', 'message': message}
+        return {'done': True, 'done_reason': 'stop', 'message': message, 'prompt_eval_count': 0, 'eval_count': 0}
 
 
 def _usage(state: State) -> BudgetUsage:

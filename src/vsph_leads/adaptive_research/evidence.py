@@ -10,7 +10,9 @@ if TYPE_CHECKING:
 
 def _project(observation: 'ObservationRead') -> Evidence:
     return Evidence(observation.company_id, observation.audit_id, observation.evidence_id,
-                    observation.status, observation.coverage)
+                    observation.status, observation.coverage, observation.check_id, observation.source_url,
+                    observation.excerpt, observation.limitation,
+                    observation.captured_at if isinstance(observation.captured_at, str) else observation.captured_at.isoformat())
 
 
 def scope_for_audit(audit: 'AuditService', company_id: str, audit_id: str) -> tuple[Evidence, ...]:
