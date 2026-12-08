@@ -1,0 +1,73 @@
+"""Real same-origin UI; only synthetic recordings and a temporary workspace."""
+import os
+import subprocess
+import sys
+import time
+
+import httpx
+from playwright.sync_api import expect, sync_playwright
+import pytest
+from vsph_leads.db import ROOT
+
+
+@pytest.mark.skipif(not (ROOT / 'frontend/dist/index.html').exists(), reason='Build frontend first')
+def test_recorded_discovery_browser(tmp_path):
+    db = tmp_path / 'recorded-browser.db'
+    env = dict(os.environ, PYTHONPATH=str(ROOT / 'src'))
+    subprocess.run([sys.executable, '-m', 'vsph_leads.cli', '--db', str(db), 'init'], env=env, check=True)
+    port = 18766
+    base = f'http://127.0.0.1:{port}'
+    server = subprocess.Popen([sys.executable, '-c',
+        'import uvicorn; from pathlib import Path; from vsph_leads.app import create_app; '
+        'import sys; uvicorn.run(create_app(Path(sys.argv[1]), 18766), host="127.0.0.1", port=18766, proxy_headers=False)',
+        str(db)], env=env)
+    try:
+        for _ in range(100):
+            assert server.poll() is None, 'Test server exited'
+            try:
+                if httpx.get(base + '/api/companies', timeout=0.2).status_code == 200:
+                    break
+            except httpx.HTTPError:
+                pass
+            time.sleep(0.1)
+        else:
+            pytest.fail('Test server not ready')
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+            try:
+                page = browser.new_page(viewport={'width': 1280, 'height': 900})
+                external, errors = [], []
+                page.on('request', lambda r: external.append(r.url) if not r.url.startswith(base + '/') else None)
+                page.on('pageerror', lambda e: errors.append(str(e)))
+                page.goto(base)
+                expect(page.get_by_text('No stored businesses yet')).to_be_visible()
+                run = page.get_by_role('button', name='Replay synthetic source')
+                run.focus(); page.keyboard.press('Enter')
+                expect(page.get_by_text('Recorded discovery completed', exact=True)).to_be_visible()
+                expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()
+                expect(page.get_by_text('Source-linked aliases · identity unverified', exact=False)).to_be_visible()
+                run.click()
+                expect(page.get_by_text('Recorded discovery completed', exact=True)).to_be_visible()
+                expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()
+                query = page.get_by_label('Recorded query', exact=True)
+                for value, outcome in [('blocked', 'Source access blocked'), ('quota', 'Source quota exhausted'),
+                                       ('empty', 'No candidates in this recording'), ('error', 'Recorded source error'),
+                                       ('unknown', 'Source coverage unknown'), ('partial', 'Partial recorded results')]:
+                    query.fill(value); run.click()
+                    expect(page.get_by_text(outcome, exact=True)).to_be_visible()
+                query.fill('forge refresh'); run.click()
+                expect(page.get_by_text('Conflicting website hints · ambiguous', exact=True)).to_be_visible()
+                page.get_by_label('Search by business, website, industry or location').fill('forge')
+                page.get_by_role('button', name='Search', exact=True).click()
+                expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()
+                page.set_viewport_size({'width': 390, 'height': 844})
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                page.reload()
+                expect(page.get_by_text('3 stored businesses', exact=True)).to_be_visible()
+                assert not external, external
+                assert not errors, errors
+            finally:
+                browser.close()
+    finally:
+        server.terminate()
+        server.wait(timeout=10)

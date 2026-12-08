@@ -8,7 +8,7 @@ from sqlalchemy import URL, create_engine, event
 from sqlalchemy.engine import Engine
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = '0001_seed'
+REVISION = '0002_source_discovery'
 
 
 def default_db() -> Path:
@@ -30,11 +30,13 @@ def initialize(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     engine = engine_for(path)
     try:
-        with engine.begin() as connection:
+        with engine.connect() as connection:
+            connection.exec_driver_sql('BEGIN IMMEDIATE')
             config = Config(str(ROOT / 'alembic.ini'))
             config.set_main_option('script_location', str(ROOT / 'migrations').replace('%', '%%'))
             config.attributes['connection'] = connection
             command.upgrade(config, 'head')
+            connection.commit()
     finally:
         engine.dispose()
 

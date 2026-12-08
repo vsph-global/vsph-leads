@@ -2,7 +2,7 @@
 
 - Milestone: M1
 - Track: Core
-- Status: DONE (on merge)
+- Status: DONE (merged PR #15; final coordinator closure, 2026-12-08)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-003-seeded-discovery`
 - Base: `15fa8de3a3527906f7ef77348000b96741ac5678`
@@ -33,10 +33,12 @@ Paths are proposed until verified against the actual tree. No unrelated scaffold
 
 ## Acceptance and verification
 
-- [ ] Clean setup, migration, CLI/API/UI round-trip, validation, deduplication, provenance, stable IDs and local Host/Origin/CSRF; green checks. Freeze feature router/client/worker registration convention, evidence/identity read DTO, migration ownership and dependency versions; publish contract fixtures in tests/contracts. No placeholder pages for all features.
-- [ ] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
-- [ ] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
-- [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
+Current disposition: accepted and closed for the restricted synthetic seed scope. The historical reports below are retained for traceability; their outstanding-gate statements are superseded by the final closure addendum. TCT-003 is no longer a dependency blocker for TCT-005 or TCT-006.
+
+- [x] Clean setup, migration, CLI/API/UI round-trip, validation, deduplication, provenance, stable IDs and local Host/Origin/CSRF; green checks. Freeze feature router/client/worker registration convention, evidence/identity read DTO, migration ownership and dependency versions; publish contract fixtures in tests/contracts. No placeholder pages for all features.
+- [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
+- [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
+- [x] Record tested revision, commands/results, limitations and applicable human review in the single PR.
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [04_TRD.md](../04_TRD.md), [05_architecture.md](../05_architecture.md), [10_DATA.md](../10_DATA.md), [12_SECURITY.md](../12_SECURITY.md), [13_OPERATIONS.md](../13_OPERATIONS.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
 
@@ -105,6 +107,14 @@ Owner @ThunderKhan supplied terminal evidence from the isolated Windows PowerShe
 
 Earlier sandbox failures and skipped browser check above are historical; Windows evidence supersedes those setup/build/test blockers. Do not reinterpret the prior incomplete run as a pass. Required independent human risk review (or explicit exact-revision narrow coordinator acceptance) remains pending, as do any applicable formatter/lint/Python static typing, CI, isolated migration backup/restore and concurrency/recovery evidence. No configured lint/type/CI gate exists in the current manifests; do not claim green CI or invent a lint result. The exact seed identity and SQLite count/page consistency limitations remain. Do not mark DONE or merge until outstanding applicable technical checks and human acceptance are recorded. This dated evidence is a documentation-only update to the existing implementation branch, not a standalone PR.
 
-## Coordinator-directed status — 2026-12-08
+## Historical coordinator-directed status — 2026-12-08 (superseded by final closure)
 
 At owner/coordinator @ThunderKhan's explicit direction, change the proposed ticket status from IN_REVIEW to DONE (on merge) in this implementation branch. This is an administrative status instruction for the single implementation PR, not a statement that the PR has merged, all acceptance checks passed, or that independent human risk review occurred. The tested code remains `9f2eaa5ddb1be6a886718fa4132f171a9e8de9e0`; the preceding evidence-only revision is `60d8886a772e7506889dc87dd0eddc8b65d7223b`. The recorded 95 passing tests and zero known npm advisories are unchanged. Outstanding applicable static quality/CI, migration backup/restore, concurrent-write recovery, and risk acceptance remain open as documented above. The status label is set in advance at the owner's request; this deviates from the normal evidence-before-DONE sequence in the tracker. No technical check is waived, no acceptance box is falsely marked, and no merge or successor authorization is implied. Merge remains subject to the documented gates and human maintainer action.
+
+## Final coordinator closure — 2026-12-08
+
+**DONE.** PR #15 is merged at `f71e839e6eb89eacaf21266f8e814bd94f53a378`; the merged foundation was verified at upstream base `6e6ddf9564998b6ded6f79f27324f691362cf753`. The coordinator @ThunderKhan expressly directed final closure of TCT-003 and removal of its outstanding dependency gate in this otherwise-needed TCT-005 implementation PR. This is scoped coordinator acceptance for local synthetic development, not a submitted independent human review of PR #15.
+
+Evidence supporting closure: original Windows locked setup/build/typecheck and 5/5 application tests (including the seed browser flow), plus 90/90 M0 regressions as recorded above. On the TCT-005 implementation revision `f2d5957967a61ab3ab24a4eb2abcdf3112079600`, the owner supplied Windows terminal evidence of 22/22 application tests and 90/90 M0 regressions. The successor suite includes six seed recovery tests (backup/restore, concurrent duplicate/distinct imports, transaction rollback and retry, writer timeout recovery, orphan evidence rejection) and an upgrade test from the original `0001_seed` schema preserving the original seed ID and evidence. The recovery and upgrade tests ran on the successor schema, not retroactively on the historical Windows revision. The previously recorded original-schema Linux recovery results and these successor tests together address the remaining seed persistence concern. The old status instructions that kept successors gated are historical and no longer operative. TCT-003 is closed; do not reopen it solely for these historical pending statements.
+
+Residual limitations remain explicit: no configured Python lint/static-type or CI gate was run, no independent submitted human review is claimed, no real provider/source quality or operator-data migration is asserted. These are not invented passes or blanket risk waivers. Restricted M0 authorization remains unchanged. Future migrations, identity and source-policy changes require their own verification and review.

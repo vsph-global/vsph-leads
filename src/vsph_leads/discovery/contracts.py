@@ -67,8 +67,40 @@ class EvidenceRead(BaseModel):
     verification_status: Literal['unverified'] = 'unverified'
 
 
+class SourceObservationRead(BaseModel):
+    id: str
+    candidate_id: str
+    company_id: str
+    source_id: str
+    external_id: str
+    source_url: str
+    attribution: str
+    observed_at: datetime
+    business_name: str
+    website_url: str | None
+    industry: str | None
+    city: str | None
+    region: str | None
+    country: str | None
+    alias_of: str | None
+    website_hint_status: Literal['candidate_unverified', 'not_discovered', 'invalid_website']
+    resolution_note: str
+    run_id: str
+    query: str
+    policy_version: str
+    verification_status: Literal['unverified'] = 'unverified'
+
+
+class SourceDetailsRead(BaseModel):
+    identity_resolution: Literal['unresolved', 'source_linked', 'ambiguous']
+    website_resolution: Literal['candidate_unverified', 'not_discovered', 'ambiguous']
+    observations: list[SourceObservationRead]
+
+
 class CompanyRead(IdentityRead):
     evidence: list[EvidenceRead]
+    # Additive extension: existing seed JSON and legacy enums remain unchanged.
+    source_details: SourceDetailsRead | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ImportResult(BaseModel):

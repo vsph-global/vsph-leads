@@ -10,6 +10,7 @@ from .app import create_app
 from .db import default_db, engine_for, initialize, require_initialized
 from .discovery.contracts import Seed
 from .discovery.service import DiscoveryService
+from .discovery.source import SOURCE_ID, SourceRequest
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,6 +22,15 @@ def main(argv: list[str] | None = None) -> int:
     importer.add_argument('seed', type=Path)
     search = commands.add_parser('search')
     search.add_argument('q', nargs='?', default='')
+    discover = commands.add_parser('discover-recorded')
+    discover.add_argument('query')
+    discover.add_argument('--source', default=SOURCE_ID)
+    discover.add_argument('--confirm', action='store_true')
+    discover.add_argument('--city')
+    discover.add_argument('--industry')
+    discover.add_argument('--cursor', type=int, default=0)
+    discover.add_argument('--candidate-limit', type=int, default=20)
+    discover.add_argument('--request-limit', type=int, default=1)
     commands.add_parser('serve')
     args = parser.parse_args(argv)
     try:
@@ -40,6 +50,12 @@ def main(argv: list[str] | None = None) -> int:
                     if len(raw) > 16384:
                         raise ValueError('Seed exceeds 16 KiB')
                     result = service.import_seed(Seed.model_validate_json(raw))
+                elif args.command == 'discover-recorded':
+                    result = service.discover(SourceRequest(source_id=args.source, query=args.query, confirmed=args.confirm,
+                        city=args.city, industry=args.industry, cursor=args.cursor, candidate_limit=args.candidate_limit,
+                        request_limit=args.request_limit))
+                    print(result.model_dump_json())
+                    return 0 if result.status in ('ok', 'empty', 'partial') else 3
                 else:
                     result = service.search(args.q)
                 print(result.model_dump_json())

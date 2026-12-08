@@ -1,12 +1,19 @@
 from fastapi import APIRouter, HTTPException, Query, Request
 from .contracts import CompanyPage, CompanyRead, ImportResult, Seed
 
+from .source import SourceRequest, SourceResult
+
 router = APIRouter(prefix='/api/companies', tags=['discovery'])
 
 
 @router.post('/import', response_model=ImportResult)
 def import_seed(seed: Seed, request: Request):
     return request.app.state.discovery.import_seed(seed)
+
+
+@router.post('/discover', response_model=SourceResult)
+def discover(source: SourceRequest, request: Request):
+    return request.app.state.discovery.discover(source)
 
 
 @router.get('', response_model=CompanyPage)
