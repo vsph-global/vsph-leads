@@ -5,11 +5,12 @@ import './profile.css';
 import {AuditSection} from '../http-audit/AuditSection';
 import {DurableRunSection} from '../durable-run/DurableRunSection';
 import {ContactSection} from '../contact-research/ContactSection';
+import {QualificationSection} from '../qualification/Qualification';
 import {AdaptiveSection} from '../adaptive-research/AdaptiveSection';
 
-type Section = 'Overview' | 'Audit' | 'Evidence' | 'History' | 'Contacts' | 'Investigation';
+type Section = 'Overview' | 'Audit' | 'Evidence' | 'History' | 'Contacts' | 'Investigation' | 'Opportunity';
 type Result = {id: string; attempt: number; company: Company} | {id: string; attempt: number; error: string};
-const sections: Section[] = ['Overview', 'Audit', 'Evidence', 'History', 'Contacts', 'Investigation'];
+const sections: Section[] = ['Overview', 'Audit', 'Evidence', 'History', 'Contacts', 'Investigation', 'Opportunity'];
 const messages = {
   'invalid-id': 'The company link is missing or invalid.',
   'not-found': 'This company could not be found in the local workspace.',
@@ -100,11 +101,11 @@ function History({company}: {company: Company}) {
   </>;
 }
 
-export function CompanyProfile({companyId, onClose}: {companyId: string; onClose: () => void}) {
+export function CompanyProfile({companyId, onClose, onQualificationChanged}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void}) {
   // Key the request UI by ID to reset section, attempt and focus when the selection changes.
-  return <SelectedProfile key={companyId} companyId={companyId} onClose={onClose}/>;
+  return <SelectedProfile key={companyId} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged}/>;
 }
-function SelectedProfile({companyId, onClose}: {companyId: string; onClose: () => void}) {
+function SelectedProfile({companyId, onClose, onQualificationChanged}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void}) {
   const [section, setSection] = useState<Section>('Overview');
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
@@ -138,6 +139,7 @@ function SelectedProfile({companyId, onClose}: {companyId: string; onClose: () =
           {observations(company).length === 0 && <p>No stored evidence is available.</p>}</>}
         {section === 'History' && <History company={company}/>}
         {section === 'Contacts' && <ContactSection companyId={company.id}/>}
+        {section === 'Opportunity' && <QualificationSection companyId={company.id} onChanged={onQualificationChanged}/>}
         {section === 'Investigation' && <AdaptiveSection companyId={company.id}/>}
       </div><p className="profile-footer">Stored profile · Synthetic audit available only on explicit confirmation; contact research is bounded synthetic replay.</p>
     </>}

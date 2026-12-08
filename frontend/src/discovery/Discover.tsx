@@ -6,6 +6,7 @@ import {readView, saveView, type View} from '../search-compare/session';
 import {RecordedDiscovery} from './RecordedDiscovery';
 import {SkillLauncher} from '../skill-draft/SkillLauncher';
 import {ProviderSettings} from '../provider-settings/ProviderSettings';
+import {RankedOpportunities} from '../qualification/Qualification';
 import {CompanyProfile} from '../company-profile/CompanyProfile';
 import {readWorkspace} from '../company-profile/profile';
 import {connectWorkspace, type ReturnContext} from '../company-profile/navigation';
@@ -29,6 +30,9 @@ export function Discover() {
   const [selectionNotice, setSelectionNotice] = useState('');
   const [draft, setDraft] = useState(query);
   const [reload, setReload] = useState(0);
+  const [qualificationRefresh,setQualificationRefresh] = useState(0);
+  const rankCards = useRef(new Map<string,HTMLButtonElement>());
+  const rankFocus = useRef<string|null>(null);
   const [page, setPage] = useState<LoadedPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -63,7 +67,9 @@ export function Discover() {
     if (!restore || selected || loading || (!matches && !error)) return;
     const frame = requestAnimationFrame(() => {
       const card = matches && restore.focusId ? cards.current.get(restore.focusId) : undefined;
-      (card ?? searchInput.current)?.focus({preventScroll: true});
+      const ranked = restore.focusId && rankFocus.current === restore.focusId ? rankCards.current.get(restore.focusId) : undefined;
+      (ranked ?? card ?? searchInput.current)?.focus({preventScroll: true});
+      rankFocus.current = null;
       window.scrollTo(0, restore.scrollY);
       setRestore(null);
     });
@@ -106,6 +112,8 @@ export function Discover() {
     <RecordedDiscovery onPersisted={() => {navigate(readWorkspace(new URL(window.location.href)).query, 0);}}/>
     <div className={'workspace' + (selected || compareOpen ? ' has-selection' : '')}>
       <section className="results" aria-label="Business results" aria-busy={loading || (!matches && !error)}>
+        <RankedOpportunities refresh={qualificationRefresh} register={(id,b)=>{if(b)rankCards.current.set(id,b);else rankCards.current.delete(id);}}
+          onOpen={id=>{rankFocus.current=id;setCompareOpen(false);navigation.current?.openCompany(id);}}/>
         <div className="section-title"><h2>Businesses</h2><div className="result-actions">
           <button className="secondary" disabled={!compareReady} aria-pressed={compareOpen}
                   onClick={() => {setSelectionNotice(''); setCompareOpen(true); navigation.current?.closeCompany();}}>
@@ -123,14 +131,14 @@ export function Discover() {
         <ul className="cards">{items.map(c => <li key={c.id} className="result-row">
           <input type="checkbox" className="compare-select" checked={selectedIds.includes(c.id)}
                  aria-label={`Select ${name(c)} for comparison`} onChange={() => toggle(c.id)}/>
-          <button className="company-card" ref={button => {if (button) cards.current.set(c.id, button); else cards.current.delete(c.id);}} disabled={loading} aria-pressed={companyId === c.id} onClick={() => {setCompareOpen(false); navigation.current?.openCompany(c.id);}}><strong>{name(c)}</strong><span>{c.industry ?? 'Industry unknown'} · {location(c)}</span><span>{website(c)}</span><span>{`${c.evidence_count + c.source_observation_count} source observations · ${identity(c)}`}</span>{c.source_observation_count > 0 && c.source_attributions.length > 0 && <span>{c.source_attributions.join('; ')}</span>}</button>
+          <button className="company-card" ref={button => {if (button) cards.current.set(c.id, button); else cards.current.delete(c.id);}} disabled={loading} aria-pressed={companyId === c.id} onClick={() => {rankFocus.current=null;setCompareOpen(false); navigation.current?.openCompany(c.id);}}><strong>{name(c)}</strong><span>{c.industry ?? 'Industry unknown'} · {location(c)}</span><span>{website(c)}</span><span>{`${c.evidence_count + c.source_observation_count} source observations · ${identity(c)}`}</span>{c.source_observation_count > 0 && c.source_attributions.length > 0 && <span>{c.source_attributions.join('; ')}</span>}</button>
         </li>)}</ul>
         {!error && total > 25 && <div className="pagination"><button className="secondary" disabled={offset === 0 || loading} onClick={() => navigate(query, offset - 25)}>Previous</button><span>{offset + 1}–{Math.min(offset + 25, total)} of {total}</span><button className="secondary" disabled={offset + 25 >= total || offset >= 10000 || loading} onClick={() => navigate(query, offset + 25)}>Next</button></div>}
       </section>
       <section className="detail" aria-label="Business detail">
         {compareOpen ? <CompareTable ids={selectedIds} onClose={() => setCompareOpen(false)}
             onOpen={id => {setCompareOpen(false); navigation.current?.openCompany(id);}} onRemove={toggle}/> :
-         companyId !== null ? <CompanyProfile companyId={companyId} onClose={() => navigation.current?.closeCompany()}/> :
+         companyId !== null ? <CompanyProfile companyId={companyId} onClose={() => navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/> :
          <div className="notice"><h2>Business intelligence</h2><p>Select a stored business to inspect its identity and source evidence. Select two or more for a stored comparison. No new research is triggered.</p></div>}
       </section>
     </div>
