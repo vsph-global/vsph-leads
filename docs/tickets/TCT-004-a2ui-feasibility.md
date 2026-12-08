@@ -2,7 +2,7 @@
 
 - Milestone: M0
 - Track: Optional / feasibility-gated
-- Status: IN_REVIEW (Windows official integration and regressions passed; residual-risk acceptance and final publication pending)
+- Status: IN_REVIEW (Windows official integration and regressions passed; residual-risk acceptance and final reproduction pending)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-004-a2ui-feasibility`
 - Base: `15fa8de3a3527906f7ef77348000b96741ac5678`
@@ -38,7 +38,7 @@ TCT-002 accepted and merged in PR #14. Isolated candidate renderer, Python SDK p
 
 - Tested source revision: `ba97c47072157daffc4c3073aaef22f402a9477e`; exact tested file blobs recorded in report.
 - PASS: Node syntax checks, 32 semantic/authorization checks, loopback API checks including 14 fallback combinations, reduced gate benchmark.
-- Initial Linux registry/install blockers superseded by developer-provided Windows transcripts (2026-12-08): clean HEAD `09ae090216ac4a7cfd0d73a01e43508ce61e14ec`, official Python SDK 0.13.0 validates both fixtures, React renderer 0.17.0 works in scripted browser workflows, build and 32 gate checks plus loopback API regressions PASS before/after local Vite 6.4.6 patch. Windows gate timing, Node peak RSS and bundle size recorded in report. Final tested tree includes local Vite pin and generated lockfile, publication pending.
+- Initial Linux registry/install blockers superseded by developer-provided Windows transcripts (2026-12-08): clean HEAD `09ae090216ac4a7cfd0d73a01e43508ce61e14ec`, official Python SDK 0.13.0 validates both fixtures, React renderer 0.17.0 works in scripted browser workflows, build and 32 gate checks plus loopback API regressions PASS before/after local Vite 6.4.6 patch. Windows gate timing, Node peak RSS and bundle size recorded in report. Final tested tree includes Vite pin and generated lockfile, published at `1fbfe32fa16a3787820301c97f4f5d9795fa6aaa`; remote HEAD and structural lockfile consistency verified.
 - Security: Vite audit entries cleared; four high entries remain on Zod 3.25.76 dependency chain. No compatible patched A2UI version demonstrated. Fixture-only risk acceptance proposed, not yet granted. NOT RUN: actual provider inference, full browser render latency/peak RAM, manual accessibility review, independent review, clean lockfile reproduction.
 - Recommendation: conditional technical feasibility; defer production integration pending dependency remediation and additional evaluation. No TCT-023 authorization, production dependencies or research execution.
-- Human acceptance pending; keep acceptance checkboxes open until outstanding evidence is verified or limitations explicitly accepted. Publish and review actual lockfile and final revision; check compatibility with current upstream and scoped diff. One draft implementation PR; no automatic merge.
+- Human acceptance pending; keep acceptance checkboxes open until outstanding evidence is verified or limitations explicitly accepted. All 20 changed paths scoped; no overlap with upstream `f71e839e6eb89eacaf21266f8e814bd94f53a378` changes since base. Clean npm ci reproduction and combined-tree checks still pending. One draft implementation PR; no automatic merge.
