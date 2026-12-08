@@ -63,7 +63,9 @@ def test_recorded_discovery_browser(tmp_path):
                 page.set_viewport_size({'width': 390, 'height': 844})
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 page.reload()
-                expect(page.get_by_text('3 stored businesses', exact=True)).to_be_visible()
+                # TCT-006 preserves the active stored-search query across reload.
+                expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()
+                expect(page.get_by_label('Search by business, website, industry or location')).to_have_value('forge')
                 assert not external, external
                 assert not errors, errors
             finally:

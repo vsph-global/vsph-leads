@@ -1,4 +1,4 @@
-import type {Company, Evidence} from '../discovery/api';
+import type {Company, Evidence, SourceDetails} from '../discovery/api';
 
 export class ProfileError extends Error {
   constructor(readonly code: 'invalid-id' | 'not-found' | 'unavailable' | 'invalid-response') {
@@ -24,6 +24,25 @@ function evidence(value: unknown, id: string): value is Evidence {
     typeof value.observed_at === 'string' && /(?:Z|\+00:00)$/.test(value.observed_at) &&
     Number.isFinite(Date.parse(value.observed_at)) && value.verification_status === 'unverified';
 }
+function sourceDetails(value: unknown, id: string, ids: Set<string>): value is SourceDetails {
+  if (!record(value) ||
+      !['unresolved', 'source_linked', 'ambiguous'].some(s => s === value.identity_resolution) ||
+      !['candidate_unverified', 'not_discovered', 'ambiguous'].some(s => s === value.website_resolution) ||
+      !Array.isArray(value.observations) || !value.observations.length) return false;
+  for (const o of value.observations) {
+    if (!record(o) || o.company_id !== id || !identifier(o.id) || ids.has(o.id) ||
+        o.verification_status !== 'unverified' ||
+        !['candidate_unverified', 'not_discovered', 'invalid_website'].some(s => s === o.website_hint_status) ||
+        !['candidate_id', 'run_id', 'source_id', 'external_id'].every(k => identifier(o[k])) ||
+        !['source_url', 'attribution', 'business_name', 'resolution_note', 'query', 'policy_version'].every(k => typeof o[k] === 'string' && (o[k] as string).trim().length > 0) ||
+        !['website_url', 'city', 'region', 'country', 'industry', 'alias_of'].every(k => nullable(o[k])) ||
+        (o.website_hint_status === 'candidate_unverified') !== (typeof o.website_url === 'string') ||
+        typeof o.observed_at !== 'string' || !/(?:Z|\+00:00)$/.test(o.observed_at) ||
+        !Number.isFinite(Date.parse(o.observed_at))) return false;
+    ids.add(o.id);
+  }
+  return true;
+}
 function company(value: unknown, id: string): value is Company {
   if (!record(value) || value.id !== id || !nullable(value.business_name) ||
       !nullable(value.website_url) || value.identity_status !== 'unresolved' ||
@@ -36,7 +55,7 @@ function company(value: unknown, id: string): value is Company {
     if (!evidence(entry, id) || ids.has(entry.id)) return false;
     ids.add(entry.id);
   }
-  return true;
+  return value.source_details === undefined || sourceDetails(value.source_details, id, ids);
 }
 
 export async function getCompany(id: string, signal: AbortSignal, request: typeof fetch = fetch): Promise<Company> {

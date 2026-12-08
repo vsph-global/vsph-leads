@@ -112,3 +112,32 @@ test('direct-link close does not leave the app and search/page navigation is ind
   assert.equal(last.location.offset,25);
   nav.dispose();
 });
+
+const recorded = require('../discovery/fixtures/recorded-company.json');
+test('accepts the actual TCT-005 fixture and preserves every recorded observation', async () => {
+  assert.deepEqual(await getCompany(recorded.id, signal, respond(recorded)), recorded);
+  assert.equal(recorded.source_details.observations.length, 2);
+  const ambiguous = structuredClone(recorded);
+  ambiguous.source_details.website_resolution = 'ambiguous';
+  ambiguous.source_details.identity_resolution = 'ambiguous';
+  assert.deepEqual(await getCompany(ambiguous.id, signal, respond(ambiguous)), ambiguous);
+});
+test('rejects cross-company, malformed, duplicate and unsupported recorded evidence', async () => {
+  for (const corrupt of [
+    d => {d.observations[0].company_id = 'foreign';},
+    d => {d.observations.push(d.observations[0]);},
+    d => {d.observations[0].observed_at = '2026-12-04T09:15:00+03:00';},
+    d => {d.observations[0].run_id = null;},
+    d => {d.observations[0].website_hint_status = 'verified';},
+    d => {d.observations[0].website_url = null;},
+    d => {d.observations[0].verification_status = 'verified';},
+    d => {d.identity_resolution = 'verified';},
+    d => {d.website_resolution = 'verified';},
+    d => {d.observations = [];},
+  ]) {
+    const data = structuredClone(recorded);
+    corrupt(data.source_details);
+    await rejectsCode(getCompany(data.id, signal, respond(data)), 'invalid-response');
+  }
+  await rejectsCode(getCompany(recorded.id, signal, respond({...recorded, source_details:null})), 'invalid-response');
+});

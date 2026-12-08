@@ -2,7 +2,7 @@
 
 - Milestone: M1
 - Track: Core
-- Status: IN_REVIEW (draft; partial implementation, integration blocked)
+- Status: IN_REVIEW (integrated candidate; combined verification pending)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-006-company-profile`
 - Base: `6e6ddf9564998b6ded6f79f27324f691362cf753`
@@ -64,3 +64,11 @@ node --test tests/features/company-profile/profile.test.cjs
 Remove-Item Env:PROFILE_MODULE
 ```
 Do not interpret the existing Discover UI build as an integrated profile demonstration. Next: coordinator resolve narrow read-contract disposition and serialize the Discover integration with TCT-005, run actual locked build and browser/regression tests, record screenshots and review within the same PR. No merge.
+
+## Post-TCT-005 integration — 2026-12-08
+
+Synchronized at `e9708b9e4c9e779b0f8078917388c5c57b57c517` incorporating upstream `677960d53ca3a9c547b49e0cd874a5a41eadfd24`. TCT-003 is now closed under scoped synthetic coordinator acceptance; historical dependency block superseded. Coordinator directed continuation after TCT-005 merge; serialized integration limited to Discover.tsx and one existing browser regression expectation for persisted query. No open upstream PRs at inspection; unseen local work not independently visible. No backend/schema/contract/manifest change.
+
+Consume optional source_details and validate recorded observation ownership, IDs, timestamp, fields, enum values and duplicates; keep original seed compatible. Show stored identity/website resolution without upgrading verification, each observation's original facts, alias claim, run/source/candidate IDs, attribution, policy, and recorded timestamps. Combined observation timeline is newest first; no inferred audit events. Existing source replay preserved; profile opens via GET by stable ID, not via list object. URL search/page/selection and result focus/scroll connected to history. Search survives reload; adjusted one existing recorded-source browser expectation to reflect intended behavior. No source fetching or acquisition triggered by profile.
+
+New tests are included; combined locked build, real browser, full regression and independent review remain pending until executed. No acceptance checkbox closed based on implementation alone. No merge.
