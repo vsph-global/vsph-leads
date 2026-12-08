@@ -2,11 +2,11 @@
 
 - Milestone: M1
 - Track: Core
-- Status: IN_REVIEW (integrated candidate; combined verification pending)
+- Status: IN_REVIEW (combined application verification passed; coordinator acceptance pending)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-006-company-profile`
 - Base: `6e6ddf9564998b6ded6f79f27324f691362cf753`
-- Blocked by: [TCT-003](TCT-003-seeded-discovery.md)
+- Prerequisite: [TCT-003](TCT-003-seeded-discovery.md) — DONE; scoped synthetic closure recorded upstream.
 - Suggested parallel partner: [TCT-005](TCT-005-source-discovery.md)
 - Shared-file writer: No; consume accepted interfaces. Coordinate/serialize any unavoidable shared edit.
 
@@ -26,9 +26,9 @@ Paths are proposed until verified against the actual tree. No unrelated scaffold
 
 ## Acceptance and verification
 
-- [ ] Seed fixture from TCT-003 renders; invalid/missing/cross-entity IDs; no new inference or fetch; unknowns visible; keyboard focus and back restore; read-only DTO contract.
-- [ ] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
-- [ ] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
+- [x] Seed fixture from TCT-003 renders; invalid/missing/cross-entity IDs; no new inference or fetch; unknowns visible; keyboard focus and back restore; read-only DTO contract.
+- [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
+- [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
 - [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [06_design.md](../06_design.md), [16_DISCOVERY_WORKSPACE.md](../16_DISCOVERY_WORKSPACE.md), [10_DATA.md](../10_DATA.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
@@ -86,3 +86,14 @@ Windows: fetch and fast-forward existing isolated feature branch, use previously
 ### Windows verification and collection fix — 2026-12-08
 
 Owner-provided PowerShell transcript at `f044d01f59ac1a74682c9421d5116fc7f9067513`: locked uv setup PASS (30 packages, hardlink fallback warning), npm ci PASS (21 packages, 0 known npm vulnerabilities reported), full TypeScript typecheck PASS, Vite production build PASS (35 modules, 736 ms), strict focused compilation PASS and Node tests 10/10 PASS (159.95 ms). Python compileall and git diff --check produced no errors. Pytest stopped at collection, before any test execution, because the new profile browser test and existing tests/test_browser.py shared a module basename. Rename only the new test to test_company_profile_browser.py (same blob); no global pytest config change. Combined suite must be rerun; no browser screenshots generated. Manual isolated CLI demo initialized, imported seed, replayed forge (3 candidates / 2 distinct company IDs) and forge refresh (same existing company ID); server and initial page/assets/list GET returned 200. No detail interaction shown in transcript. One Starlette/AnyIO deprecation warning. Full regression and independent review remain pending. No merge.
+
+### Combined Windows verification — 2026-12-08
+
+Owner @ThunderKhan supplied the terminal transcript at tested revision `5d2ef410b584df0e2df1ec70ba629eb6d2731c36` in the isolated TCT-006 worktree. This is inspected owner execution evidence, not a separate Windows run by the agent. The test rename was a 100% rename with no test logic change. The earlier successful locked setup, build, strict TypeScript checks and 10/10 Node tests at f044d01 remain applicable because the intervening revision changes only the Python test filename and ticket documentation.
+
+- `uv run pytest --collect-only -q`: 25 collected in 1.03 s; naming conflict resolved.
+- `uv run pytest -q --basetemp $testDir`: **25 passed, 0 failed, 0 skipped in 28.94 s**. All three real loopback browser suites executed. Three TCT-006 tests and 22 existing application tests pass; with 10 Node tests, 35 passing tests across both suites (no double-count of prior focused API results). One existing Starlette/AnyIO deprecation warning.
+- `uv run python -m compileall -q src migrations tests` and `git diff --check upstream/main...HEAD`: no errors reported.
+- The test output directory lists desktop-evidence.png (72836 bytes), narrow-overview.png (37271 bytes), recorded-provenance.png (73932 bytes). Screenshot generation verified from transcript; pixels not supplied or visually reviewed. Automated browser assertions cover stored read-only GET, seed/recorded provenance, identity/site ambiguity, timestamps, invalid/missing/foreign data, retry, search/page/focus/scroll restoration, back/forward/reload, narrow viewport overflow, and no external requests or browser writes in tested profile flow.
+- Remote verification: upstream and fork main identical at 677960d53ca3a9c547b49e0cd874a5a41eadfd24; tested branch seven commits ahead, zero behind; **ten** changed paths (ticket, four profile frontend files, Discover.tsx, three profile test files, and existing recorded browser test). Scope is limited to profile implementation/tests, its ticket, coordinated Discover integration and corresponding reload expectation in TCT-005's browser regression. No backend/migration/manifest/global styles or live source changes.
+- Agent review of the implementation and published comparison: no blocking defect identified for the tested synthetic slice. Profile represents a snapshot from its GET; no real-time update guarantee. No full assistive-technology walkthrough, visual screenshot acceptance, configured CI/lint result, fresh M0 suite run or independent human review claimed. Earlier M0 verification belongs to TCT-005; application changes here do not edit M0. The current automated application checks are complete; coordinator acceptance and single PR publication remain pending. GitHub draft PR creation previously returned 403. Keep IN_REVIEW; no automatic merge. Earlier pending combined verification statements are superseded by the actual Windows results above.
