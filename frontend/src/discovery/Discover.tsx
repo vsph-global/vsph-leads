@@ -5,6 +5,7 @@ import {SearchControls} from '../search-compare/Controls';
 import {readView, saveView, type View} from '../search-compare/session';
 import {RecordedDiscovery} from './RecordedDiscovery';
 import {SkillLauncher} from '../skill-draft/SkillLauncher';
+import {ProviderSettings} from '../provider-settings/ProviderSettings';
 import {CompanyProfile} from '../company-profile/CompanyProfile';
 import {readWorkspace} from '../company-profile/profile';
 import {connectWorkspace, type ReturnContext} from '../company-profile/navigation';
@@ -24,6 +25,7 @@ export function Discover() {
   const [view, setView] = useState<View>(readView);
   const {filters, selected: selectedIds} = view;
   const [compareOpen, setCompareOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectionNotice, setSelectionNotice] = useState('');
   const [draft, setDraft] = useState(query);
   const [reload, setReload] = useState(0);
@@ -89,6 +91,8 @@ export function Discover() {
   const compareReady = selectedIds.length >= 2;
   return <main>
     <header><div className="eyebrow">VSPH / LEAD INTELLIGENCE</div><h1>Discover</h1><p>Search stored businesses or explicitly replay a synthetic source.</p></header>
+    <button className="secondary" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(open => !open)}>Provider settings</button>
+    {settingsOpen && <ProviderSettings/>}
     <section className="search-panel" aria-label="Search stored intelligence">
       <div className="mode"><strong>Stored intelligence</strong><span>Search does not acquire new records.</span></div>
       <form onSubmit={event => {event.preventDefault(); setCompareOpen(false); navigate(draft.trim(), 0);}}>

@@ -21,6 +21,8 @@ from .browser_audit.capture import Fixture as BrowserFixture
 from .browser_audit.contracts import BrowserRequest
 from .browser_audit.service import BrowserAuditService
 from .durable_run.worker import run_worker
+from .provider_settings.cli import register as register_providers, run as run_providers
+from .provider_settings.service import service_for as provider_service_for
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -75,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     worker.add_argument('--poll-seconds', type=float, default=0.2)
     worker.add_argument('--lease-seconds', type=int, default=30)
     worker.add_argument('--max-jobs', type=int, default=0)
+    register_providers(commands)
     commands.add_parser('serve')
     args = parser.parse_args(argv)
     try:
@@ -87,6 +90,8 @@ def main(argv: list[str] | None = None) -> int:
             engine = engine_for(args.db)
             try:
                 require_initialized(engine)
+                if args.command == 'providers':
+                    return run_providers(args, provider_service_for(args.db))
                 service = DiscoveryService(engine)
                 if args.command == 'run-worker':
                     if (not 0.05 <= args.poll_seconds <= 5 or not 5 <= args.lease_seconds <= 300

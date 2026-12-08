@@ -247,6 +247,7 @@ class SettingsService:
 
 
 def service_for(workspace_db: Path) -> SettingsService:
-    path = workspace_db.resolve().with_suffix('.provider-settings.json')
-    return SettingsService(path, WindowsCredentialStore(), NativeTransport(
+    db = workspace_db.resolve()
+    path = db.with_name(db.name + '.provider-settings.json')
+    return SettingsService(path, WindowsCredentialStore(path), NativeTransport(
         allow_metadata=os.environ.get('VSPH_PROVIDER_METADATA_AUTHORIZED') == '1'))
