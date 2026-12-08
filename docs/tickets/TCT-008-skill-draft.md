@@ -2,7 +2,7 @@
 
 - Milestone: M2
 - Track: Core
-- Status: IN_REVIEW (feature-local implementation; production integration and verification pending)
+- Status: IN_REVIEW (production integration committed; integrated verification pending)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-008-skill-draft`
 - Base: `73ecc5f2d4f1e9490bf8c35ca2f13c42a5fb3bcb`
@@ -65,3 +65,18 @@ NOT RUN/BLOCKED: full locked dependency installation, full TypeScript/React buil
 Skills actually read: vendored implement, tdd, interface-design, code-review and verification-before-completion entrypoints. Applied domain/API/client contract seams, VSPH tokens/native controls, scoped comparison and evidence-first handoff; independent sub-agent code review was not available. Complete START and selected ticket read; longer required specifications were fetched and targeted sections inspected, but not every line of the longer/truncated documents was independently reviewed. No skill installers/scripts executed. No automatic merge.
 
 Next authorized action: coordinator release/serialize shared integration with TCT-007, synchronize base, register router and launcher, execute locked build and full verification in isolated checkout, inspect actual screenshots, update this same PR and obtain explicit TCT-008 acceptance. All acceptance boxes remain unchecked.
+
+## Post-TCT-007 synchronization and Windows baseline — 2026-12-08
+
+PR #19 (TCT-007) merged at `65d60feaaf68db0ed0e1765b12096a22a9c31ee6`; official and fork main matched. TCT-008 was synchronized by merge at `53afca4a7980c57e9c6a0f4bc2c91dc3c09441c5`, preserving all prior feature commits without force-push. Owner @ThunderKhan supplied a Windows PowerShell transcript from that exact synchronized revision, clean before installation, zero behind and seven ahead. This is owner-executed verification evidence, not agent-executed Windows testing.
+
+- Python 3.12.10, locked uv installation of 30 packages: PASS (non-blocking hardlink fallback warning). npm ci, npm run typecheck and npm run build: PASS (37 modules, 730 ms). npm audit reported zero known vulnerabilities.
+- Focused pytest: 4 passed in 2.28 s; included in the combined suite. Standalone strict TypeScript API client compilation succeeded; node --test tests/features/skill-draft/contract.test.cjs: 4 passed, zero failures/skips.
+- uv run pytest --collect-only -q: 64 collected. uv run pytest -v --basetemp $testDir: 62 passed, two intentional TCT-008 registration skips, one existing Starlette/AnyIO deprecation warning, 29.38 s. This includes TCT-007 and existing browser regressions. 66 distinct passing application/Node tests; no claim of a fresh separate M0 probe suite. No integrated TCT-008 browser/API pass at this revision.
+- Python compileall and git diff --check upstream/main...HEAD returned no errors. Generated profile/audit screenshots were listed, not visually reviewed. Installation generated untracked src/vsph_leads.egg-info/; do not commit it. No new ignore/manifests changes are needed for this ticket.
+
+## Serialized production registration — 2026-12-08
+
+With TCT-007 merged, integrate the two agreed shared seams in this same branch: app.py adds skill_draft_router before the static mount; Discover.tsx adds SkillLauncher between stored search and recorded discovery. Existing audit registration and middleware are unchanged. The registry now explicitly acknowledges the separate synthetic audit capability and denies draft-mediated execution; this is not a new audit implementation or a target-eligibility claim. The production regression asserts the router exists, uses a distinct loopback port 18770 (TCT-007 uses 18769), checks empty audit history after preview, and captures full-page desktop/narrow visual evidence. No shared migration, dependency, policy or predecessor edits.
+
+Integrated locked build, production API and browser regression, screenshot visual review and combined suite at the new revision: NOT RUN. Repeat verification on Windows before acceptance; keep IN_REVIEW and all acceptance boxes unchecked. Earlier registration blocker is superseded by this integration. No automatic merge.

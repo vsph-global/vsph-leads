@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {type Company, searchCompanies} from './api';
 import {RecordedDiscovery} from './RecordedDiscovery';
+import {SkillLauncher} from '../skill-draft/SkillLauncher';
 import {CompanyProfile} from '../company-profile/CompanyProfile';
 import {readWorkspace} from '../company-profile/profile';
 import {connectWorkspace, type ReturnContext} from '../company-profile/navigation';
@@ -62,6 +63,7 @@ export function Discover() {
         <div className="search-row"><input ref={searchInput} id="query" value={draft} maxLength={200} onChange={e => setDraft(e.target.value)} placeholder="Search stored businesses"/><button type="submit">Search</button></div>
       </form>
     </section>
+    <SkillLauncher companyId={companyId}/>
     <RecordedDiscovery onPersisted={() => {navigation.current?.navigateResults(readWorkspace(new URL(window.location.href)).query, 0); setReload(n => n + 1);}}/>
     <div className={'workspace' + (selected ? ' has-selection' : '')}>
       <section className="results" aria-label="Business results" aria-busy={loading || (!matches && !error)}>

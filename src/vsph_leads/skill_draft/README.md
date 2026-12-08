@@ -14,13 +14,8 @@ Preview-only contract. This feature does not acquire records, perform audits, in
 
 See tests/features/skill-draft/fixtures/research-draft-v1.json for the complete v1 request/response examples (valid recorded, invalid policy, valid unavailable opportunity). Both Python feature-router and TypeScript client-contract tests consume the fixtures. The future service should validate DraftRequest against the trusted registry and independently resolve capabilities, policies, target identity and limits in the server immediately before run creation. Freeze the validated skill version/effective inputs and server-approved policy/capability state with that run. Do not accept a client-supplied PlanPreview as authority, do not silently substitute providers, and do not route a preview into the existing replay endpoint. Actual dispatch/budget/reservations/cancellation/run persistence belong to TCT-011 or later.
 
-## Serialized production integration (pending)
+## Production integration
 
-Feature-local code follows the current flat package structure: src/vsph_leads/skill_draft, frontend/src/skill-draft and tests/features/skill-draft. TCT-007 owns the shared-write slot. No shared code has been edited by this branch yet.
+Feature-local code follows the current flat package structure: src/vsph_leads/skill_draft, frontend/src/skill-draft and tests/features/skill-draft. After TCT-007 merged in PR #19 and both main branches synchronized, the production router was registered in app.py and SkillLauncher mounted in Discover.tsx. The existing discovery and audit routers, middleware, recorded-source controls and company-profile context are preserved. TCT-007 provides an independent synthetic audit for an eligible fixture; the draft describes that capability without conferring eligibility or invoking its service. No live audit is approved.
 
-After coordinator releases the slot and upstream is synchronized, add only:
-1. In src/vsph_leads/app.py, import the feature router as skill_draft_router and call app.include_router(skill_draft_router) before the static mount.
-2. In frontend/src/discovery/Discover.tsx, import SkillLauncher from ../skill-draft/SkillLauncher and render <SkillLauncher companyId={companyId}/> between the stored-search section and the existing RecordedDiscovery component. Retain the other agent's additions and the existing navigation state.
-3. Run the focused tests, full applicable regression, locked frontend build and browser checks. The production regression module skips explicitly only until registration (browser also needs built frontend). Inspect the actual generated screenshots and review the combined diff.
-
-No new manifests, database migrations, global styles, assistant, A2UI or run engine. No separate integration PR. Review/acceptance remains pending.
+Production tests now require the router instead of skipping registration. Build the frontend before running browser tests. Run the complete locked build and application suite against the new integrated revision; inspect desktop/narrow screenshots. No new manifests, migrations, global styles, assistant, A2UI or run engine. No separate integration PR. Verification and human acceptance remain pending.

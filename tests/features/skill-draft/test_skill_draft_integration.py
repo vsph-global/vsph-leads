@@ -15,15 +15,14 @@ from playwright.sync_api import expect, sync_playwright
 from vsph_leads.app import create_app
 from vsph_leads.db import ROOT, initialize
 
-BASE = 'http://127.0.0.1:18769'
+BASE = 'http://127.0.0.1:18770'
 PATH = '/api/research-skills'
 SEED = json.loads((ROOT / 'tests/contracts/seed.json').read_text(encoding='utf-8'))
 
 
 def integrated_app(db):
-    app = create_app(db, 18769)
-    if not any(getattr(route, 'path', None) == PATH for route in app.routes):
-        pytest.skip('TCT-008 shared router registration pending serialized integration')
+    app = create_app(db, 18770)
+    assert any(getattr(route, 'path', None) == PATH for route in app.routes), 'Production skill router must be registered'
     return app
 
 
@@ -56,6 +55,7 @@ def test_skill_draft_production_api(tmp_path):
         assert plan['stored_target']['website_url'] == company['website_url']
         assert not plan['execution_eligible'] and plan['authorized_external_requests'] == 0
         assert plan['authorized_model_calls'] == 0
+        assert client.get(f"/api/companies/{company['id']}/audits").json()['total'] == 0
         assert client.post(PATH + '/preview', json={**draft, 'inputs': {'company_id': 'missing'}}, headers=headers).json()['valid'] is False
         assert client.post(PATH + '/preview', json={**draft, 'inputs': {'company_id': company['id'], 'website_url': 'https://unapproved.test/'}}, headers=headers).json()['valid'] is False
         assert client.get('/api/companies/' + company['id']).json() == company
@@ -76,7 +76,7 @@ def test_skill_draft_production_browser(tmp_path):
     env = dict(os.environ, PYTHONPATH=str(ROOT / 'src'))
     server = subprocess.Popen([sys.executable, '-c',
         'import uvicorn; from pathlib import Path; from vsph_leads.app import create_app; '
-        'import sys; uvicorn.run(create_app(Path(sys.argv[1]), 18769), host="127.0.0.1", port=18769, proxy_headers=False)',
+        'import sys; uvicorn.run(create_app(Path(sys.argv[1]), 18770), host="127.0.0.1", port=18770, proxy_headers=False)',
         str(db)], env=env)
     try:
         for _ in range(100):
@@ -135,7 +135,7 @@ def test_skill_draft_production_browser(tmp_path):
                 expect(launcher.get_by_text('Valid configuration · execution unavailable')).to_be_visible()
                 expect(launcher.get_by_role('button', name='Start research (unavailable)')).to_be_disabled()
                 expect(launcher.get_by_text('forge', exact=True)).to_be_visible()
-                page.screenshot(path=str(tmp_path / 'desktop-plan.png'))
+                page.screenshot(path=str(tmp_path / 'desktop-plan.png'), full_page=True)
                 # An old discovery result must not appear beneath Website audit.
                 page.evaluate('window.holdPreview = true')
                 submit.click()
@@ -154,7 +154,7 @@ def test_skill_draft_production_browser(tmp_path):
                 submit.click()
                 expect(launcher.get_by_text('Valid configuration · execution unavailable')).to_be_visible()
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-                page.screenshot(path=str(tmp_path / 'narrow-plan.png'))
+                page.screenshot(path=str(tmp_path / 'narrow-plan.png'), full_page=True)
                 page.keyboard.press('Escape')
                 expect(trigger).to_be_focused()
                 expect(launcher.get_by_role('heading', name='Business discovery · draft')).to_have_count(0)

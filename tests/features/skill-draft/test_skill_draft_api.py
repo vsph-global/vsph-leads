@@ -38,6 +38,9 @@ def test_feature_router_contract_and_policy():
         assert plan['valid'] and plan['stored_target']['website_url'] == company.website_url
         assert plan['stored_target']['identity_status'] == 'unresolved' and not plan['execution_eligible']
         assert any('not verified' in reason for reason in plan['blockers'])
+        capabilities = {capability['id']: capability for capability in plan['capabilities']}
+        assert capabilities['synthetic_http_audit']['available'] is True
+        assert capabilities['audit_execution']['available'] is False
         assert lookups == [company.id]
         for payload in [{**request, 'execution_eligible': True}, {**request, 'schema_version': True},
                         {**request, 'inputs': {'company_id': True}}, {**request, 'inputs': {'company_id': 'x'*201}}]:

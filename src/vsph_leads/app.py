@@ -15,6 +15,7 @@ from .discovery.router import router
 from .discovery.service import DiscoveryService
 from .http_audit.router import router as audit_router
 from .http_audit.service import AuditService
+from .skill_draft.router import router as skill_draft_router
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:
@@ -80,6 +81,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
 
     app.include_router(router)
     app.include_router(audit_router)
+    app.include_router(skill_draft_router)
     dist = ROOT / 'frontend' / 'dist'
     if dist.is_dir():
         app.mount('/', StaticFiles(directory=dist, html=True), name='frontend')

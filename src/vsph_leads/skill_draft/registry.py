@@ -63,7 +63,8 @@ REPLAY = Capability(id='recorded_source', available=True, reason='Synthetic reco
 STORED = Capability(id='stored_company', available=True, reason='Read-only stored identity and provenance.')
 LIVE = Capability(id='approved_live_source', available=False, reason='No live source approved under restricted M0.')
 PROVIDER = Capability(id='model_provider', available=False, reason='Provider configuration is not available in this slice; no provider is authorized.')
-AUDIT = Capability(id='audit_execution', available=False, reason='Website audit execution is outside this preview contract.')
+AUDIT_FIXTURE = Capability(id='synthetic_http_audit', available=True, reason='TCT-007 provides a separate, explicitly confirmed synthetic audit for an eligible fixture; this draft does not grant target eligibility.')
+AUDIT = Capability(id='audit_execution', available=False, reason='Audit execution through a research draft is unavailable; no live website screening is authorized.')
 RUN = Capability(id='durable_run', available=False, reason='Durable research execution service is not available (TCT-011).')
 
 
@@ -101,7 +102,7 @@ def registry() -> tuple[Skill, ...]:
               evidence_requirements=('Source attribution, observation timestamp and identity uncertainty',)),
         Skill(skill_id='website_audit', label='Website audit', description='Inspect the intended audit target from a stored company.',
               workflow_id='audit', result_view='audit_evidence', fields=(COMPANY, choice('scope', 'Audit scope', ('homepage',), 'homepage'), PROPOSED_LIMIT),
-              capabilities=(STORED, AUDIT, RUN), source_requirements=('stored_company', 'approved_website'),
+              capabilities=(STORED, AUDIT_FIXTURE, AUDIT, RUN), source_requirements=('stored_company', 'approved_website'),
               evidence_requirements=('Verified website identity, timestamped observations and coverage',)),
         Skill(skill_id='opportunity_finder', label='Opportunity finder', description='Draft a service-focused qualification plan; no scoring is available.',
               workflow_id='qualify', result_view='opportunities', fields=TARGET + (choice('service', 'Service focus', ('website_modernization',), 'website_modernization'), SOURCE, MODEL) + CAPS,
