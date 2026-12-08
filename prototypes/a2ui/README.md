@@ -1,6 +1,6 @@
 # TCT-004 isolated A2UI feasibility
 
-Fixture-only; do not use for real research. See [report](../../docs/feasibility/a2ui-report.md). The official renderer and Python SDK passed the narrow Windows fixture tests (developer-provided transcripts, 2026-12-08). The Node semantic gate and loopback API also passed without third-party packages. See report for remaining limitations and proposed, not yet approved, fixture-only security exception. Do not expose this server or deploy it.
+Fixture-only; do not use for real research. See [report](../../docs/feasibility/a2ui-report.md). The official renderer and Python SDK passed the narrow Windows fixture tests (developer-provided transcripts, 2026-12-08). The Node semantic gate and loopback API also passed without third-party packages. See report for remaining limitations and coordinator-approved, exact-revision fixture-only security exception. Do not expose this server or deploy it.
 
 ## Windows / PowerShell
 
@@ -19,7 +19,7 @@ In another terminal in the prototype directory run `node test_api.mjs`. Stop the
 
 ## Official integration
 
-Review registry metadata before installing; do not silently replace pins or run installs in the root repository. The npm versions were verified on Windows after initial registry access was blocked in the agent environment. Vite 6.4.6 was tested after patching; use the published lockfile with npm ci --ignore-scripts. Clean-install regression verification remains pending.
+Review registry metadata before installing; do not silently replace pins or run installs in the root repository. The npm versions were verified on Windows after initial registry access was blocked in the agent environment. Vite 6.4.6 was tested after patching; use the published lockfile with npm ci --ignore-scripts. Clean-install regression verification passed on Windows at the final combined revision; see report.
 ```powershell
 npm view @a2ui/react@0.17.0 version license peerDependencies
 npm view @a2ui/web_core@0.17.0 version license
