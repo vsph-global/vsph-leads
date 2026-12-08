@@ -5,6 +5,8 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from ..http_audit.checks import Fixture
+from ..adaptive_research.steps import Evidence, State, Usage
+from ..adaptive_research.decisions import Provider
 from ..skill_draft.registry import DraftRequest
 
 Id = Annotated[str, StringConstraints(min_length=1, max_length=80, pattern=r'^[A-Za-z0-9_-]+$')]
@@ -17,6 +19,7 @@ ContactScenario = Literal['positive', 'ambiguous', 'missing', 'blocked']
 EventType = Literal['RUN_QUEUED', 'RUN_STARTED', 'RUN_CANCELLING', 'RUN_RECOVERABLE',
                     'RECOVERY_STARTED', 'JOB_LEASED', 'CHECKPOINT_SAVED',
                     'TOOL_STARTED', 'TOOL_COMPLETED', 'TOOL_FAILED',
+                    'MODEL_REQUESTED', 'MODEL_COMPLETED', 'MODEL_FAILED', 'ACTION_DENIED',
                     'JOB_TERMINATED', 'RUN_TERMINATED']
 TERMINAL_RUNS = frozenset({'completed', 'partial', 'cancelled', 'failed'})
 TERMINAL_JOBS = frozenset({'succeeded', 'failed', 'cancelled'})
@@ -76,7 +79,28 @@ class ContactRunConfig(Frozen):
     limits: BudgetLimits
 
 
-RunConfigValue = RunConfig | ContactRunConfig
+class AdaptiveRunConfig(Frozen):
+    """Explicitly selected synthetic model replay over one frozen HTTP audit."""
+    model_config = ConfigDict(extra='forbid', strict=True)
+    schema_version: Literal[1] = 1
+    handler: Literal['synthetic_adaptive_research_v1'] = 'synthetic_adaptive_research_v1'
+    company_id: Id
+    business_name: str | None
+    website_target: str
+    audit_id: Id
+    provider: Provider
+    model_id: Literal['fixture-openai-v1', 'fixture-ollama-v1']
+    scope: tuple[Evidence, ...] = Field(max_length=32)
+    skill_id: Literal['deep_investigation'] = 'deep_investigation'
+    skill_version: Literal[1] = 1
+    effective: dict[str, Any]
+    policy_version: Literal['synthetic-adaptive-v1'] = 'synthetic-adaptive-v1'
+    catalog_version: Literal['http-v1'] = 'http-v1'
+    limits: BudgetLimits
+    evidence: Literal['mocked'] = 'mocked'
+
+
+RunConfigValue = RunConfig | ContactRunConfig | AdaptiveRunConfig
 
 
 class SaveDraftRequest(BaseModel):
@@ -152,8 +176,39 @@ class ContactJobResult(BaseModel):
                 'requests_used': self.requests_used}
 
 
-JobResultValue = JobResult | ContactJobResult
-CheckpointValue = Checkpoint | ContactCheckpoint
+class AdaptiveCheckpoint(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    adaptive_state: State
+
+
+class AdaptiveJobResult(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    adaptive_status: Literal['completed', 'partial', 'error']
+    audit_id: Id
+    provider: Provider
+    model_id: str
+    evidence: Literal['mocked'] = 'mocked'
+    reason: str
+    findings: tuple[Id, ...]
+    baseline_findings: tuple[Id, ...]
+    observed: tuple[Id, ...]
+    unknowns: tuple[Id, ...]
+    unobserved: tuple[Id, ...]
+    model_usage: Usage
+    tool_usage: Usage
+    requests_used: Literal[0] = 0
+
+    @property
+    def outcome(self) -> AuditOutcome:
+        return self.adaptive_status
+
+    def event_payload(self) -> dict[str, Any]:
+        return {'adaptive_status': self.adaptive_status, 'reason': self.reason,
+                'audit_id': self.audit_id, 'findings': list(self.findings)}
+
+
+JobResultValue = JobResult | ContactJobResult | AdaptiveJobResult
+CheckpointValue = Checkpoint | ContactCheckpoint | AdaptiveCheckpoint
 
 
 class JobRead(BaseModel):

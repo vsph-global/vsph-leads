@@ -10,7 +10,7 @@ from sqlalchemy import MetaData, Table, func, or_, select, update
 from sqlalchemy.engine import Engine
 from pydantic import TypeAdapter
 
-from .contracts import (TERMINAL_RUNS, BudgetUsage, Checkpoint, CheckpointValue,
+from .contracts import (TERMINAL_RUNS, AdaptiveCheckpoint, AdaptiveJobResult, BudgetUsage, Checkpoint, CheckpointValue,
                         ContactCheckpoint, ContactJobResult, ContactRunConfig, DraftRead,
                         EventBatch, EventRead, JobRead, JobResult, JobResultValue,
                         RunConfig, RunConfigValue, RunRead, RunStatus)
@@ -18,6 +18,10 @@ from .contracts import (TERMINAL_RUNS, BudgetUsage, Checkpoint, CheckpointValue,
 CONFIG = TypeAdapter(RunConfigValue)
 CHECKPOINT = TypeAdapter(CheckpointValue)
 RESULT = TypeAdapter(JobResultValue)
+
+
+class AdaptiveCancelled(RuntimeError):
+    """Cancellation won the atomic transition race."""
 
 
 class StaleLease(RuntimeError):
@@ -220,7 +224,7 @@ class RunStore:
             stale = connection.execute(select(self.jobs).where(
                 self.jobs.c.state == 'running',
                 or_(self.jobs.c.lease_expires_at.is_(None),
-                    self.jobs.c.lease_expires_at < stamp))).all()
+                    self.jobs.c.lease_expires_at <= stamp))).all()
             for job in stale:
                 connection.execute(update(self.jobs).where(self.jobs.c.id == job.id).values(
                     state='recoverable', lease_owner=None, lease_expires_at=None,
@@ -280,10 +284,66 @@ class RunStore:
             update(self.jobs).where(self.jobs.c.id == leased.job_id,
                                     self.jobs.c.state == 'running',
                                     self.jobs.c.lease_owner == leased.lease_owner,
-                                    self.jobs.c.fencing_token == leased.fencing_token)
+                                    self.jobs.c.fencing_token == leased.fencing_token,
+                                    self.jobs.c.lease_expires_at > _iso(now))
             .values(updated_at=_iso(now)))
         if fenced.rowcount != 1:
             raise StaleLease('Job lease is no longer held by this worker')
+
+    def adaptive_dispatch_guard(self, leased: LeasedJob, expected: AdaptiveCheckpoint) -> None:
+        """Fence and compare persisted intent immediately before a mock/read effect."""
+        with self._begin(True) as connection:
+            self._fence(connection, leased, _now())
+            current = self._run(connection, leased.run_id)
+            if current is None or current.job.checkpoint != expected:
+                raise StaleLease('Adaptive intent changed')
+            if current.status == 'cancelling':
+                raise AdaptiveCancelled()
+
+    def advance_adaptive(self, leased: LeasedJob, expected: AdaptiveCheckpoint | None,
+                         checkpoint: AdaptiveCheckpoint, budget: BudgetUsage,
+                         events: list[tuple[str, dict]],
+                         result: AdaptiveJobResult | None = None) -> None:
+        """Commit checkpoint, usage, trace and optional terminal result atomically."""
+        now = _now()
+        stamp = _iso(now)
+        with self._begin(True) as connection:
+            self._fence(connection, leased, now)
+            current = self._run(connection, leased.run_id)
+            if current is None or current.job.checkpoint != expected:
+                raise StaleLease('Adaptive checkpoint changed')
+            cancelled = checkpoint.adaptive_state.reason == 'cancelled_by_user'
+            if current.status == 'cancelling' and not cancelled:
+                raise AdaptiveCancelled()
+            if cancelled and current.status != 'cancelling':
+                raise ValueError('Cancellation was not requested')
+            state = checkpoint.adaptive_state
+            if (budget.model_decisions != state.model.attempted or budget.tool_calls != state.tool.attempted
+                    or budget.http_requests != 0 or budget.model_decisions > current.config.limits.model_decisions
+                    or budget.tool_calls > current.config.limits.tool_calls):
+                raise ValueError('Invalid adaptive usage')
+            if (state.phase == 'stopped') != (result is not None):
+                raise ValueError('Terminal state and result must commit together')
+            job_values = {'checkpoint_json': checkpoint.model_dump_json(), 'updated_at': stamp}
+            run_values = {'budget_json': budget.model_dump_json(), 'updated_at': stamp}
+            if result is not None:
+                run_status = 'cancelled' if cancelled else ('failed' if result.outcome == 'error' else result.outcome)
+                job_status = 'cancelled' if cancelled else ('failed' if run_status == 'failed' else 'succeeded')
+                job_values.update(state=job_status, stop_reason=state.reason, result_json=result.model_dump_json(),
+                                  lease_owner=None, lease_expires_at=None)
+                run_values.update(status=run_status, stop_reason=state.reason, completed_at=stamp)
+                events = [*events, ('JOB_TERMINATED', {'status': job_status}),
+                          ('RUN_TERMINATED', {'status': run_status, 'stop_reason': state.reason})]
+            connection.execute(update(self.jobs).where(self.jobs.c.id == leased.job_id).values(**job_values))
+            connection.execute(update(self.runs).where(self.runs.c.id == leased.run_id).values(**run_values))
+            self.append_event(connection, leased.run_id, 'CHECKPOINT_SAVED', job_id=leased.job_id,
+                              attempt=leased.attempt, payload={'phase': state.phase,
+                                  'model_attempted': state.model.attempted, 'tool_attempted': state.tool.attempted,
+                                  'model_confirmed': state.model.confirmed, 'model_ambiguous': state.model.ambiguous,
+                                  'tool_confirmed': state.tool.confirmed, 'tool_ambiguous': state.tool.ambiguous}, now=now)
+            for event_type, payload in events:
+                self.append_event(connection, leased.run_id, event_type, job_id=leased.job_id,
+                                  attempt=leased.attempt, payload=payload, now=now)
 
     def save_checkpoint(self, leased: LeasedJob, checkpoint: CheckpointValue,
                         now: datetime | None = None) -> None:
@@ -316,7 +376,8 @@ class RunStore:
                 update(self.jobs).where(self.jobs.c.id == leased.job_id,
                                         self.jobs.c.state == 'running',
                                         self.jobs.c.lease_owner == leased.lease_owner,
-                                        self.jobs.c.fencing_token == leased.fencing_token)
+                                        self.jobs.c.fencing_token == leased.fencing_token,
+                                        self.jobs.c.lease_expires_at > stamp)
                 .values(state=job_state, stop_reason=stop_reason,
                         result_json=None if result is None else result.model_dump_json(),
                         lease_owner=None, lease_expires_at=None, updated_at=stamp))
