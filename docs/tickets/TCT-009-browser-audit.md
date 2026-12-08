@@ -2,7 +2,7 @@
 
 - Milestone: M2
 - Track: Core
-- Status: IN_REVIEW
+- Status: DONE (on merge)
 - Owner: @ThunderKhan
 - Blocked by: [TCT-007](TCT-007-http-audit.md)
 - Suggested parallel partner: [TCT-010](TCT-010-provider-settings.md)
@@ -26,10 +26,10 @@ Paths mapped to the existing flat feature organization. Shared edits: app/router
 
 ## Acceptance and verification
 
-- [ ] Bound pages, time, resources, public-only egress including subresources, safe artifact paths; missing/blocked/untested explicit; test screenshot and cleanup, no intrusive scans.
+- [x] Bound pages, time, resources, deny external network transport for the controlled synthetic fixtures (including subresources), safe artifact paths; missing/blocked/untested explicit; test screenshot and cleanup, no intrusive scans. Accepted synthetic scope only: live public-only egress enforcement remains unverified and live browser mode disabled.
 - [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
 - [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
-- [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
+- [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR (recorded below and in prepared PR body; publication pending maintainer action if connector lacks permission).
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [08_WEBSITE_AUDIT.md](../08_WEBSITE_AUDIT.md), [12_SECURITY.md](../12_SECURITY.md), [13_OPERATIONS.md](../13_OPERATIONS.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
 
@@ -107,3 +107,13 @@ Owner-provided PowerShell transcript at exact code revision `a4f6401978c6aad7160
 - Remote comparison verified seven implementation/follow-up commits ahead, zero behind upstream main at `3dbff55a4e9088aaed75200398c00d97659af190`, 27 changed files within designated feature/shared-write scope, no TCT-010 paths. This evidence-only update does not change tested code.
 - Supersedes prior Windows and integration NOT RUN entries, and the specific active WebSocket interception and sampled hung-renderer termination gaps for the tested fixtures. No universal descendant containment, production public-only egress enforcement, live network acquisition, independent human review or adversarial filesystem-race guarantee. Synthetic-only scope unchanged. The remaining security acceptance checkbox includes production egress wording, which is not proven and must be explicitly scoped by the human reviewer. No blanket approval inferred from the test transcript or manual UI confirmation.
 - Review disposition: IN_REVIEW, awaiting distinct human review or exact-revision documented narrow risk acceptance under ENGINEERING.md and ticket workflow. Draft upstream PR attempts returned 403 connector permission restriction; maintainer must publish the single implementation PR. No merge or successor ticket authorized.
+
+
+### Final scoped coordinator acceptance — 2026-12-08
+
+@ThunderKhan explicitly accepted the tested implementation revision `a4f6401978c6aad716013a552cdaaabbc1eccc5e` for the controlled synthetic browser-audit scope, including the documented residual limitations, and requested DONE (on merge) and preparation of the final single implementation PR, with no automatic merge. This is exact-revision documented narrow risk acceptance under ENGINEERING.md and docs/tickets/README.md, not independent human security certification.
+
+- Accepted evidence: 179 passing application/M0 tests (209 passing executions including repeated focused suites), no failures, one skipped actual Windows file-symlink test; five additional Windows security tests passed. Prior locked dependency, frontend typecheck/build and manual visual verification apply to unchanged frontend/manifests. Tested migration, backup/restore, persistence, scoped API/CLI, contextual UI, actual screenshots and measurements, active synthetic HTTP/WebSocket interception, hard-link/Windows junction rejection and sampled hung Chromium process termination.
+- Accepted limitations: no live browsing or production public-only egress certification; live browser mode remains disabled. Actual Windows file-symlink rejection test skipped for host privilege; successful junction/hard-link tests are complementary. Sampled process termination is not universal descendant containment; filesystem checks do not establish protection against adversarial local races or a hostile administrator. No claim of independent review, physical-device testing, accessibility certification or complete real-user performance evaluation. No requirement for live/paid external requests is waived.
+- Supersedes historical pending acceptance and follow-up verification dispositions above. Technical implementation is accepted only for this bounded synthetic scope; production/live acquisition remains a separate gated concern. No code or dependency changes since the tested revision; evidence and acceptance records only. No further implementation or successor ticket authorized by this acceptance.
+- Ticket status DONE (on merge) is prospective until the human maintainer merges the single implementation PR into upstream main. PR publication is still an administrative action if the connector cannot create it. No merge authorized.
