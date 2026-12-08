@@ -21,6 +21,8 @@ from .durable_run.router import router as durable_run_router
 from .durable_run.service import DurableRunService
 from .contact_research.router import router as contact_router
 from .contact_research.service import ContactService
+from .qualification.router import router as qualification_router
+from .qualification.service import QualificationService
 from .skill_draft.router import router as skill_draft_router
 from .browser_audit.router import router as browser_audit_router
 from .browser_audit.service import BrowserAuditService
@@ -48,6 +50,8 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
             app.state.search_compare = SearchCompareService(engine, app.state.discovery, app.state.audit)
             app.state.durable_run = DurableRunService(engine, app.state.discovery, app.state.audit)
             app.state.contacts = ContactService(engine, app.state.discovery)
+            app.state.qualification = QualificationService(engine, app.state.discovery, app.state.audit,
+                app.state.browser_audit, app.state.durable_run, app.state.contacts)
             app.state.provider_settings = provider_service_for(db or default_db())
             yield
         finally:
@@ -99,6 +103,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
     app.include_router(search_compare_router)
     app.include_router(durable_run_router)
     app.include_router(contact_router)
+    app.include_router(qualification_router)
     app.include_router(skill_draft_router)
     app.include_router(browser_audit_router)
     app.include_router(provider_settings_router)

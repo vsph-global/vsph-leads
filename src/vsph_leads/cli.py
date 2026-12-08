@@ -21,6 +21,10 @@ from .browser_audit.capture import Fixture as BrowserFixture
 from .browser_audit.contracts import BrowserRequest
 from .browser_audit.service import BrowserAuditService
 from .durable_run.worker import run_worker
+from .durable_run.service import DurableRunService
+from .contact_research.service import ContactService
+from .qualification.contracts import EvaluateRequest
+from .qualification.service import QualificationService
 from .provider_settings.cli import register as register_providers, run as run_providers
 from .provider_settings.service import service_for as provider_service_for
 
@@ -72,6 +76,16 @@ def main(argv: list[str] | None = None) -> int:
     browser_evidence.add_argument('company_id')
     browser_evidence.add_argument('audit_id')
     browser_evidence.add_argument('evidence_id')
+    qualify = commands.add_parser('qualify-recorded')
+    qualify.add_argument('company_id')
+    qualify.add_argument('--http-audit-id')
+    qualify.add_argument('--browser-audit-id')
+    qualify.add_argument('--adaptive-run-id')
+    qualify.add_argument('--confirm', action='store_true')
+    opportunities = commands.add_parser('opportunities')
+    opportunities.add_argument('--company-id')
+    opportunities.add_argument('--limit', type=int, default=25)
+    opportunities.add_argument('--offset', type=int, default=0)
     worker = commands.add_parser('run-worker')
     worker.add_argument('--once', action='store_true')
     worker.add_argument('--poll-seconds', type=float, default=0.2)
@@ -103,7 +117,18 @@ def main(argv: list[str] | None = None) -> int:
                                            max_jobs=args.max_jobs)
                     print(json.dumps({'processed': processed}))
                     return 0
-                if args.command == 'import-seed':
+                if args.command in ('qualify-recorded', 'opportunities'):
+                    http = AuditService(engine, service)
+                    qualification = QualificationService(engine, service, http,
+                        BrowserAuditService(engine, service, http, args.db),
+                        DurableRunService(engine, service, http), ContactService(engine, service))
+                    if args.command == 'qualify-recorded':
+                        result = qualification.evaluate(args.company_id, EvaluateRequest(confirmed=args.confirm,
+                            http_audit_id=args.http_audit_id, browser_audit_id=args.browser_audit_id,
+                            adaptive_run_id=args.adaptive_run_id))
+                    else:
+                        result = qualification.page(company_id=args.company_id, limit=args.limit, offset=args.offset)
+                elif args.command == 'import-seed':
                     with args.seed.open('rb') as file:
                         raw = file.read(16385)
                     if len(raw) > 16384:

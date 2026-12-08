@@ -2,8 +2,8 @@
 
 - Milestone: M4
 - Track: Core
-- Status: OPEN (dependency-gated)
-- Owner: Unassigned
+- Status: IN_REVIEW (implementation complete; automated verification passed; final acceptance and merge pending)
+- Owner: @ThunderKhan
 - Blocked by: [TCT-013](TCT-013-adaptive-research.md), [TCT-014](TCT-014-contact-research.md)
 - Suggested parallel partner: [TCT-016](TCT-016-overview.md)
 - Shared-file writer: Eligible for the shared-write slot when coordinated; exact paths confirmed on start.
@@ -14,8 +14,8 @@ Apply versioned deterministic qualification and score interval to supported find
 
 ## Write boundary
 
-- `src/vsph_leads/features/qualification/**`
-- `frontend/src/features/qualification/**`
+- `src/vsph_leads/qualification/**`
+- `frontend/src/qualification/**`
 - `tests/features/qualification/**`
 - This ticket record; all other feature paths read-only.
 - Shared registration, migrations, manifests or contracts only if needed for this outcome and explicitly coordinated under [parallel rules](PARALLEL.md).
@@ -31,6 +31,27 @@ Paths are proposed until verified against the actual tree. No unrelated scaffold
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [10_DATA.md](../10_DATA.md), [11_EVALUATION.md](../11_EVALUATION.md), [03_PRD.md](../03_PRD.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
 
-## Evidence and handoff
+## Evidence and handoff — 2026-12-08
 
-Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
+- Branch: `tct/TCT-015-qualification`; base: `2f6acb01d9bcf6633b4ca7ce68dade0a26f159a4`.
+- Draft vertical slice: authoritative predecessor reads; fixture-only identity and evidence gates; provisional service mapping, fixed-denominator score interval, conservative ranking; immutable SQLite assessments; canonical opportunity DTO; local API/CLI; Discover and company profile integration.
+- Shared write paths: app.py, db.py, cli.py, new 0007 migration, Discover.tsx and CompanyProfile.tsx. TCT-016's inspected remote branch was feature-local and its ticket specifies serialized shared integration. No TCT-016 files modified; teammate's uncommitted work and direct acknowledgement are unavailable.
+- Actual isolated scratch verification: Python 3.13.5, pytest 9.0.2, `PYTHONPATH=src pytest -q tests/features/qualification/test_qualification_scoring.py`: initial missing-module collection failure, followed by 19 passing cases. Scoring and test Git blob hashes match remote. This was not a full repository checkout.
+- Migration-backed integration cases authored, not executed: public API, identity, missing/cross-company evidence, blocked/healthy/finding audit, artifact integrity, persisted rank and history, contact uncertainty, migration, restart, rollback, concurrent idempotency and backup/restore.
+- See [qualification README](../../src/vsph_leads/qualification/README.md) for contract, provisional rubric, expected synthetic examples and Windows verification. Examples are expected outcomes, not observed end-to-end output or human-reviewed calibration.
+- Direct Git clone/archive unavailable in execution environment; locked dependency install, actual migration, full pytest, typecheck, build, browser checks, visual screenshots and independent human review remain pending. START and ticket/parallel rules read; qualification requirements and predecessor contract excerpts inspected; full required document/source review incomplete.
+- No external research, inference, outreach, paid calls, production changes or operator data. No PR opened or merge performed.
+- **Do not merge or unblock dependent tickets before technical verification and owner acceptance.** TCT-016 remains independently eligible.
+
+### Windows verification and regression correction — 2026-12-08
+
+- Owner-supplied Windows PowerShell output for `1857b6d762ded18f13b432769b0ffff72312255b`: locked Python dependencies, Chromium installation, npm ci, 19 scoring tests, TypeScript typecheck, Vite build, and 4 qualification integration tests passed. Full `uv run pytest -q`: 226 passed, 7 failed, 1 skipped, 1 dependency deprecation warning in 128.14 s. Final Git diff checks not reached.
+- Seven failures were stale `0006_contact_research` assertions after successful upgrade to `0007_qualification`. Correction within this ticket's designated shared-write slot: `tests/features/discovery/test_seed_recovery.py` and `tests/features/http-audit/test_http_audit_service.py` use the application `REVISION` constant for current-schema checks, preserving historical migration targets and all integrity/recovery assertions. Inspected TCT-016 remote head `7cf158df84756804fe1154a5999830c4b2a11c47`; no overlapping changed paths. Local uncommitted work and direct teammate acknowledgement remain unavailable.
+- Correction not yet executed on Windows; rerun both affected modules and full suite, then Git diff checks. Visual verification and independent review still pending; remain IN_REVIEW.
+
+### Final automated verification — 2026-12-08
+
+- Owner-supplied Windows PowerShell results at exact code revision `9589f17aaaed576708a0d92229e6ed350d0f6a24` (Python 3.12.10): discovery recovery 6/6, HTTP audit 2/2, qualification 23/23, TypeScript typecheck and Vite production build passed. Full `uv run pytest -q`: **233 passed, 0 failed, 1 skipped, 1 warning in 132.09 s**. All seven previous failures resolved. Committed, unstaged and staged `git diff --check` checks passed after fetching upstream main.
+- Commands: `uv run pytest -v tests/features/discovery/test_seed_recovery.py`, `uv run pytest -v tests/features/http-audit/test_http_audit_service.py`, `uv run pytest -v tests/features/qualification`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `uv run pytest -q`, `git diff --check upstream/main...HEAD`, `git diff --check`, `git diff --cached --check`.
+- One skip reason not shown in output; Starlette/AnyIO deprecation warning and untracked generated `src/vsph_leads.egg-info/` noted. No production activity. Manual sample/visual acceptance and distinct human review or documented exact-revision narrow risk acceptance for migration/shared-contract changes remain unrecorded.
+- Implementation and automated verification complete. Owner requested closure; [implementation PR #27](https://github.com/vsph-global/vsph-leads/pull/27) is open, not merged. Formal DONE (on merge) remains gated by repository review rules. This documentation-only update does not change the tested code.
