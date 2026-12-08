@@ -1,4 +1,4 @@
-import {runStatuses, jobStates, eventTypes, terminalStatuses, type Run, type RunEvent, type RunStatus} from '../durable-run/api';
+import {ownedHandlerRows, runStatuses, jobStates, eventTypes, terminalStatuses, type Run as AuditRun, type RunEvent, type RunStatus} from '../durable-run/api';
 
 interface ContactLimits {model_decisions:number;tool_calls:number;http_requests:number}
 export interface ContactConfig {
@@ -8,6 +8,7 @@ export interface ContactConfig {
   policy_version:'synthetic-contact-v1';catalog_version:'contact-v1';limits:ContactLimits;
 }
 export interface ContactDraft {id:string;company_id:string;created_at:string;config:ContactConfig}
+type Run = Omit<AuditRun,'config'|'job'> & {config:ContactConfig;job:Omit<AuditRun['job'],'checkpoint'|'result'> & {checkpoint:unknown;result:unknown}};
 const scenarios = ['positive','ambiguous','missing','blocked'] as const;
 export type ContactScenario = typeof scenarios[number];
 export const contactScenarios = scenarios;
@@ -45,9 +46,16 @@ export async function listContactDrafts(company:string,signal:AbortSignal):Promi
   const r=await fetch(companyPath(company)+'/drafts?limit=100&offset=0',{signal,redirect:'error'});
   if(!r.ok)throw new Error('Stored drafts unavailable.');
   const value:unknown=await r.json();
-  if(!record(value)||!Array.isArray(value.items)||!value.items.every(v=>contactDraft(v,company)))
-    throw new Error('Invalid or foreign draft data.');
-  return value.items;
+  const rows=ownedHandlerRows(value,company,'synthetic_contact_research_v1');
+  if(!rows.every((v):v is ContactDraft=>contactDraft(v,company)))throw new Error('Invalid contact drafts.');
+  return rows;
+}
+export async function listContactRuns(company:string,signal:AbortSignal):Promise<Run[]>{
+  const r=await fetch(companyPath(company)+'/runs?limit=100&offset=0',{signal,redirect:'error'});
+  if(!r.ok)throw new Error('Stored contact runs unavailable.');
+  const rows=ownedHandlerRows(await r.json(),company,'synthetic_contact_research_v1');
+  if(!rows.every((v):v is Run=>contactRun(v,company)))throw new Error('Invalid contact runs.');
+  return rows;
 }
 export async function saveContactDraft(company:string,scenario:ContactScenario,pageLimit:number,signal:AbortSignal):Promise<ContactDraft>{
   const session=await fetch('/api/session',{signal,redirect:'error'});

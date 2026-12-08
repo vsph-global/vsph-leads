@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {getContacts,contactScenarios,saveContactDraft,startContactRun,cancelContactRun,contactEventsPath,
+import {getContacts,contactScenarios,saveContactDraft,startContactRun,cancelContactRun,contactEventsPath,listContactDrafts,listContactRuns,
   terminalStatuses,type ContactDraft,type ContactPage,type ContactScenario,type Run,type RunEvent} from './api';
 
 const label = (value:string) => value.replaceAll('_',' ');
@@ -34,12 +34,7 @@ export function ContactSection({companyId}:{companyId:string}) {
   const mutation=useRef<AbortController|null>(null);
 
   const load=useCallback((signal:AbortSignal)=>Promise.all([
-    getContacts(companyId,signal),fetch('/api/durable/companies/'+encodeURIComponent(companyId)+'/drafts?limit=100&offset=0',{signal,redirect:'error'})
-      .then(async r=>{if(!r.ok)throw new Error();const v:unknown=await r.json();return v;})
-      .then((v:any)=>v.items.filter((d:any)=>d.config.handler==='synthetic_contact_research_v1')),
-    fetch('/api/durable/companies/'+encodeURIComponent(companyId)+'/runs?limit=100&offset=0',{signal,redirect:'error'})
-      .then(async r=>{if(!r.ok)throw new Error();const v:unknown=await r.json();return v;})
-      .then((v:any)=>v.items)
+    getContacts(companyId,signal),listContactDrafts(companyId,signal),listContactRuns(companyId,signal)
   ]), [companyId]);
 
   useEffect(()=>{
@@ -62,8 +57,7 @@ export function ContactSection({companyId}:{companyId:string}) {
 
   const refreshRuns=useCallback(async()=>{
     const controller=new AbortController();
-    try{const r=await fetch('/api/durable/companies/'+encodeURIComponent(companyId)+'/runs?limit=100&offset=0',{signal:controller.signal,redirect:'error'});
-      if(r.ok){const v:unknown=await r.json();setRuns((v as {items:unknown[]}).items as Run[]);}}
+    try{setRuns(await listContactRuns(companyId,controller.signal));}
     catch{/* keep last persisted state */}
   },[companyId]);
 
