@@ -1,0 +1,144 @@
+import {useEffect, useRef, useState} from 'react';
+import {loadSkills, previewDraft, type DraftRequest, type InputField, type Inputs, type PlanPreview, type Skill, type Value} from './api';
+import './skill-draft.css';
+
+const display = (v: Value | undefined) => v === null || v === undefined || v === '' ? 'Not specified' : String(v);
+const choiceLabel = (v: string) => ({synthetic_directory_v1: 'Synthetic directory recording', none: 'No provider selected', ollama: 'Ollama (unavailable)', openai: 'OpenAI (unavailable)', website_modernization: 'Website modernization', homepage: 'Homepage only', public_business_channel: 'Public business channels'}[v] ?? v);
+const fieldValue = (field: InputField, draft: Inputs) => Object.hasOwn(draft, field.key) ? draft[field.key] : field.default;
+
+function ConfigurationField({field, value, error, companyId, onChange}: {
+  field: InputField; value: Value; error?: string; companyId: string | null; onChange: (v: Value) => void;
+}) {
+  const id = 'research-' + field.key;
+  const attributes = {id, 'aria-invalid': Boolean(error), 'aria-describedby': error ? id + '-error' : undefined, required: field.required};
+  return <div className="skill-field">
+    <label htmlFor={id}>{field.label}{field.required ? ' (required)' : ''}</label>
+    {field.kind === 'choice'
+      ? <select {...attributes} value={value ?? ''} onChange={e => onChange(e.target.value)}>{field.choices.map(v => <option key={v} value={v}>{choiceLabel(v)}</option>)}</select>
+      : <input {...attributes} type={field.kind === 'integer' ? 'number' : 'text'} value={value ?? ''}
+        min={field.minimum ?? undefined} max={field.maximum ?? undefined} step={field.kind === 'integer' ? 1 : undefined}
+        maxLength={field.kind === 'integer' ? undefined : 200} onChange={e => {
+          const raw = e.target.value;
+          onChange(field.kind === 'integer' ? raw === '' ? null : Number.isSafeInteger(Number(raw)) ? Number(raw) : raw : raw);
+        }}/>}
+    {field.kind === 'integer' && <small>Range {field.minimum}–{field.maximum}; default {field.default}</small>}
+    {field.kind === 'company' && companyId && value !== companyId && <button type="button" className="secondary" onClick={() => onChange(companyId)}>Use selected company</button>}
+    {field.kind === 'company' && !companyId && <small>Select a stored business in Discover or enter its stable ID.</small>}
+    {error && <span className="skill-error" id={id + '-error'}>{error}</span>}
+  </div>;
+}
+function Preview({plan, skill}: {plan: PlanPreview; skill: Skill}) {
+  return <>
+    <h3>{plan.valid ? 'Valid configuration · execution unavailable' : 'Configuration needs revision'}</h3>
+    {!plan.valid && <ul className="skill-error">{Object.entries(plan.errors).map(([k,v]) => <li key={k}>{skill.fields.find(f => f.key === k)?.label ?? k}: {v}</li>)}</ul>}
+    {plan.effective !== null && <div className="skill-effective"><dl>{skill.fields.map(f => <div key={f.key}><dt>{f.label}</dt>
+      <dd>{f.kind === 'choice' && typeof plan.effective?.[f.key] === 'string' ? choiceLabel(String(plan.effective[f.key])) : display(plan.effective?.[f.key])}
+      {plan.applied_defaults.includes(f.key) && <small> · default applied</small>}</dd></div>)}</dl></div>}
+    {plan.stored_target && <div className="notice"><strong>{plan.stored_target.business_name ?? plan.stored_target.company_id}</strong>
+      <p>Stored website: {plan.stored_target.website_url ?? 'Not discovered'}</p><p>Identity: {plan.stored_target.identity_status} · Website: {plan.stored_target.website_status}</p></div>}
+    <h3>Execution blockers</h3><ul>{plan.blockers.map(b => <li key={b}>{b}</li>)}</ul>
+    <h3>Enforced restrictions</h3><ul>{plan.restrictions.map(r => <li key={r}>{r}</li>)}</ul>
+    <dl><dt>Authorized external requests</dt><dd>{plan.authorized_external_requests}</dd>
+      <dt>Authorized model calls</dt><dd>{plan.authorized_model_calls}</dd>
+      <dt>Intended provider</dt><dd>{plan.provider_selection ? choiceLabel(plan.provider_selection) : 'Not validated'}</dd></dl>
+    <details><summary>Requested configuration and policy</summary>
+      <dl>{Object.entries(plan.requested.inputs).map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{display(v)}</dd></div>)}</dl>
+      <p>Draft v{plan.schema_version} · Skill v{plan.requested.skill_version}</p>
+      <ul>{plan.policy_refs.map(p => <li key={p}>{p}</li>)}</ul>
+      <h4>Evidence required</h4><ul>{plan.evidence_requirements.map(e => <li key={e}>{e}</li>)}</ul>
+    </details>
+  </>;
+}
+export function SkillLauncher({companyId}: {companyId: string | null}) {
+  const [skills, setSkills] = useState<Skill[]>([]);
+  const [registryError, setRegistryError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, Inputs>>({});
+  const [plan, setPlan] = useState<PlanPreview | null>(null);
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const triggers = useRef(new Map<string, HTMLButtonElement>());
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previewHeading = useRef<HTMLHeadingElement>(null);
+  const active = skills.find(s => s.skill_id === activeId);
+  const draft = active ? drafts[active.skill_id] ?? {} : {};
+  useEffect(() => {
+    const controller = new AbortController();
+    setRegistryError('');
+    loadSkills(controller.signal).then(result => {if (!controller.signal.aborted) setSkills(result);})
+      .catch((err: unknown) => {if (!controller.signal.aborted) setRegistryError(err instanceof Error ? err.message : 'Skills unavailable.');});
+    return () => controller.abort();
+  }, [retry]);
+  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {if (activeId) heading.current?.focus();}, [activeId]);
+  useEffect(() => {if (plan) previewHeading.current?.focus();}, [plan]);
+  function invalidate() {
+    request.current?.abort(); request.current = null;
+    setPending(false); setPlan(null); setError('');
+  }
+  function select(skill: Skill) {
+    if (activeId === skill.skill_id) {heading.current?.focus(); return;}
+    invalidate();
+    setDrafts(old => Object.hasOwn(old, skill.skill_id) ? old : {...old, [skill.skill_id]:
+      companyId && skill.fields.some(f => f.kind === 'company') ? {company_id: companyId} : {}});
+    setActiveId(skill.skill_id);
+  }
+  function dismiss() {
+    invalidate();
+    if (activeId) {
+      const id = activeId;
+      setDrafts(old => {const next = {...old}; delete next[id]; return next;});
+      triggers.current.get(id)?.focus();
+    }
+    setActiveId(null);
+  }
+  function update(skill: Skill, key: string, value: Value) {
+    invalidate();
+    setDrafts(old => ({...old, [skill.skill_id]: {...old[skill.skill_id], [key]: value}}));
+  }
+  async function submit(skill: Skill) {
+    invalidate();
+    const controller = new AbortController();
+    request.current = controller; setPending(true);
+    const payload: DraftRequest = {schema_version: 1, skill_id: skill.skill_id, skill_version: skill.version, inputs: {...draft}};
+    try {
+      const result = await previewDraft(payload, controller.signal);
+      if (request.current === controller && !controller.signal.aborted) setPlan(result);
+    } catch (err: unknown) {
+      if (request.current === controller && !controller.signal.aborted) setError(err instanceof Error ? err.message : 'Preview unavailable.');
+    } finally {
+      if (request.current === controller) {request.current = null; setPending(false);}
+    }
+  }
+  return <section className="search-panel skill-launcher" aria-label="Research skills">
+    <div className="mode"><strong>New research · plan only</strong><span>Configuration does not change stored search or start a run.</span></div>
+    {registryError ? <div role="alert" className="notice">{registryError} <button className="secondary" type="button" onClick={() => setRetry(n => n+1)}>Retry skills</button></div>
+      : skills.length === 0 ? <p role="status">Loading research skills…</p> : <div className="skill-chips">{skills.map(skill =>
+        <button type="button" key={skill.skill_id} ref={el => {if (el) triggers.current.set(skill.skill_id, el); else triggers.current.delete(skill.skill_id);}}
+          className="secondary" aria-pressed={activeId === skill.skill_id} onClick={() => select(skill)}>{skill.label}</button>)}</div>}
+    {active && <div className="skill-panel" onKeyDown={e => {if (e.key === 'Escape') {e.stopPropagation(); dismiss();}}}>
+      <div className="section-title"><h2 ref={heading} tabIndex={-1}>{active.label} · draft</h2><button className="secondary" type="button" onClick={dismiss}>Close draft</button></div>
+      <p>{active.description} Skill version {active.version}.</p>
+      <div className="skill-layout">
+        <form noValidate onSubmit={e => {e.preventDefault(); void submit(active);}}>
+          {active.fields.length === 0 && <p>This skill has no supported configuration fields yet.</p>}
+          <div className="skill-fields">{active.fields.map(f => <ConfigurationField key={active.skill_id + f.key} field={f}
+            value={fieldValue(f, draft)} error={plan?.errors[f.key]} companyId={companyId} onChange={v => update(active, f.key, v)}/>)}</div>
+          <h3>Required capabilities</h3>
+          <ul className="skill-capabilities">{active.capabilities.map(c => <li key={c.id}><strong>{c.available ? 'Available' : 'Unavailable'}</strong> — {c.reason}</li>)}</ul>
+          <p>Sources: {active.source_requirements.join(', ') || 'None'}<br/>Model requirements: {active.model_requirements.map(choiceLabel).join(', ') || 'None'}</p>
+          <button type="submit" disabled={pending}>{pending ? 'Validating…' : 'Preview effective plan'}</button>
+        </form>
+        <section className="skill-preview" aria-label="Effective research plan" aria-busy={pending}>
+          <h2 ref={previewHeading} tabIndex={-1}>Effective plan</h2>
+          <div role="status">{pending ? 'Validating locally.' : plan ? plan.valid ? 'Configuration is valid. Execution is disabled.' : 'Validation found errors.' : 'No current preview. Review inputs and request validation.'}</div>
+          {error && <p role="alert" className="skill-error">{error}</p>}
+          {plan && <Preview plan={plan} skill={active}/>}
+          <p>{active.reason}</p><button type="button" disabled>Start research (unavailable)</button>
+        </section>
+      </div>
+    </div>}
+  </section>;
+}

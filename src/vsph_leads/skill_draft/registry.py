@@ -62,7 +62,7 @@ class Skill(Frozen):
 REPLAY = Capability(id='recorded_source', available=True, reason='Synthetic recording only; not live coverage.')
 STORED = Capability(id='stored_company', available=True, reason='Read-only stored identity and provenance.')
 LIVE = Capability(id='approved_live_source', available=False, reason='No live source approved under restricted M0.')
-PROVIDER = Capability(id='model_provider', available=False, reason='No model provider authorized for this preview.')
+PROVIDER = Capability(id='model_provider', available=False, reason='Provider configuration is not available in this slice; no provider is authorized.')
 AUDIT = Capability(id='audit_execution', available=False, reason='Website audit execution is outside this preview contract.')
 RUN = Capability(id='durable_run', available=False, reason='Durable research execution service is not available (TCT-011).')
 
@@ -139,6 +139,9 @@ class PlanPreview(BaseModel):
     valid: bool = False
     errors: dict[str, str] = Field(default_factory=dict)
     capabilities: tuple[Capability, ...] = ()
+    source_requirements: tuple[str, ...] = ()
+    model_requirements: tuple[str, ...] = ()
+    provider_selection: Literal['none', 'ollama', 'openai'] | None = None
     policy_refs: tuple[str, ...] = ()
     evidence_requirements: tuple[str, ...] = ()
     blockers: list[str] = Field(default_factory=list)
@@ -158,9 +161,10 @@ def preview(draft: DraftRequest, get_company: Callable[[str], 'CompanyRead | Non
         plan.errors['skill_id'] = 'Unsupported skill or version.'
         return plan
     plan.capabilities, plan.policy_refs, plan.evidence_requirements = skill.capabilities, skill.policy_refs, skill.evidence_requirements
+    plan.source_requirements, plan.model_requirements = skill.source_requirements, skill.model_requirements
     plan.blockers = list(dict.fromkeys([skill.reason] + [c.reason for c in skill.capabilities if not c.available]))
     fields = {f.key: f for f in skill.fields}
-    for key in draft.inputs.keys() - fields.keys():
+    for key in sorted(draft.inputs.keys() - fields.keys()):
         plan.errors[key] = 'Unsupported input for this skill.'
     effective: dict[str, Value] = {}
     for field in skill.fields:
@@ -206,6 +210,9 @@ def preview(draft: DraftRequest, get_company: Callable[[str], 'CompanyRead | Non
             website_status=details.website_resolution if details else company.website_status)
         if skill.skill_id == 'website_audit':
             plan.blockers.append('Website identity is not verified; stored hints are not audit permission.')
+    provider = effective.get('provider', 'none')
+    if provider in ('none', 'ollama', 'openai'):
+        plan.provider_selection = provider
     plan.valid = True
     plan.effective = effective
     return plan
