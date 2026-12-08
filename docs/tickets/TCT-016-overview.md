@@ -40,3 +40,11 @@ Feature-local draft authored through the GitHub connector. Actual flat paths: `s
 - Repository baseline and prerequisites: PASS (remote comparison and PR metadata).
 - Local Windows worktree, dependency checks, actual SQLite test suite, typecheck, build, browser screenshots and visual review: NOT RUN; local filesystem unavailable and direct Git clone blocked in this environment.
 - Production router/shell and exact run navigation: BLOCKED pending serialized shared integration. No acceptance checkbox is checked, and no human acceptance or demo readiness is claimed. No automatic merge.
+
+
+### Limited connector-only verification
+
+- Executable draft revision: `2f1f6b662251dfd04bddc6ee16637969d09288a8` (isolated checks of unchanged API, service and contract blobs only).
+- PASS — exact-blob strict TypeScript API compilation and 10 isolated validator/arithmetic checks; exact-blob Python SQL and contract execution against a schema-shaped in-memory SQLite fixture, 6 assertion groups. Not the repository regression suite or real migration verification.
+- PASS — remote write-boundary inspection; initial changed-file whitespace scan. Minor feature-local semantic/focus corrections made after static self-review.
+- NOT RUN — locked project install, actual migration-backed pytest, full typecheck/build, integration/browser, visual and Windows verification. Required integration is still BLOCKED by the shared-write slot. See feature README for exact commands and synthetic demo steps. Acceptance remains pending.

@@ -10,7 +10,7 @@
 .overview-metric{border-top:3px solid var(--light);padding:12px 0;min-width:0}
 .overview-metric dt{font-size:14px}
 .overview-metric dd{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0}
-.overview-metric span{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.overview-metric .overview-metric-note{font-size:13px;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
 .overview-columns{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}
 .overview-stack{display:grid;gap:24px;align-content:start;min-width:0}
 .overview-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
@@ -24,6 +24,7 @@
 .overview-state{display:inline-block;margin-left:8px;font-size:13px;text-transform:capitalize;color:var(--muted)}
 .overview-stage+ .overview-stage{border-top:1px solid var(--border)}
 .overview-table-wrap{overflow-x:auto}
+.overview-table-wrap:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .overview-table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}
 .overview-table th,.overview-table td{border-bottom:1px solid var(--grey);padding:12px 10px;vertical-align:top;overflow-wrap:anywhere}
 .overview-table thead th{font-size:13px;color:var(--muted)}

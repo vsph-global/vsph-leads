@@ -21,7 +21,7 @@ const sections: Record<Action, 'Overview' | 'Audit' | 'Evidence'> = {
   inspect_evidence_gap: 'Audit', review_audit: 'Audit',
 };
 function Metric({label, value, note}: {label: string; value: number; note: string}) {
-  return <div className="overview-metric"><dt>{label}</dt><dd>{value.toLocaleString()}</dd><span>{note}</span></div>;
+  return <div className="overview-metric"><dt>{label}</dt><dd>{value.toLocaleString()}</dd><dd className="overview-metric-note">{note}</dd></div>;
 }
 function AuditLabel({audit}: {audit: AuditSummary | null}) {
   return audit ? <><strong>{human(audit.status)}</strong><small><time dateTime={audit.completed_at}>{new Date(audit.completed_at).toISOString()}</time></small></> : <span>No recorded audit</span>;
@@ -88,6 +88,7 @@ export function Overview({onDiscover, onCompany, onRun}: OverviewNavigation) {
             <h3>{stage} · {attemptCount(counts)} attempts</h3><dl className="overview-status-grid">{Object.entries(counts).filter(([s]) => stage === 'HTTP' || s !== 'blocked').map(([s, n]) => <div key={s}><dt>{human(s)}</dt><dd>{n}</dd></div>)}</dl>
           </div>)}</section>
         <section className="overview-panel"><h2>Next actions</h2><p>Based on the displayed recent companies and active runs. No action starts research.</p>
+          {!data.active_runs.some(r => r.status === 'queued' || r.status === 'recoverable') && !data.recent_companies.some(c => c.next_action !== null) && <p>No specific next actions are supported by these records.</p>}
           <ul className="overview-list">{data.active_runs.filter(r => r.status === 'queued' || r.status === 'recoverable').map(r => <li key={r.id}>
             <div><strong>{r.status === 'recoverable' ? 'Inspect recoverable run' : 'Inspect queued run'}</strong><small>{r.business_name ?? r.company_id}</small></div>
             <button className="secondary" onClick={() => onRun(r.company_id, r.id)}>Inspect</button></li>)}
@@ -101,7 +102,7 @@ export function Overview({onDiscover, onCompany, onRun}: OverviewNavigation) {
     <section className="overview-panel" aria-labelledby="recent-heading"><h2 id="recent-heading">Recent intelligence</h2>
       <p className="overview-timestamp">Up to eight distinct businesses by latest recorded source or audit activity. Details read through <time dateTime={data.details_read_at}>{new Date(data.details_read_at).toISOString()}</time> (UTC); concurrent writes may make details newer than aggregate counts.</p>
       {data.recent_companies.length === 0 ? <p>No stored intelligence yet.</p> :
-        <div className="overview-table-wrap"><table className="overview-table"><thead><tr><th scope="col">Business</th><th scope="col">Website status</th><th scope="col">Evidence</th><th scope="col">Latest HTTP</th><th scope="col">Latest browser</th><th scope="col">Last activity (UTC)</th></tr></thead>
+        <div className="overview-table-wrap" role="region" aria-label="Recent intelligence table" tabIndex={0}><table className="overview-table"><thead><tr><th scope="col">Business</th><th scope="col">Website status</th><th scope="col">Evidence</th><th scope="col">Latest HTTP</th><th scope="col">Latest browser</th><th scope="col">Last activity (UTC)</th></tr></thead>
           <tbody>{data.recent_companies.map(c => <tr key={c.id}>
             <th scope="row"><button className="secondary" onClick={() => onCompany(c.id, 'Overview')}>{companyName(c)}</button><small>{human(c.identity_resolution)} identity</small></th>
             <td>{c.website_resolution === 'ambiguous' ? 'Conflicting hints' : c.website_resolution === 'candidate_unverified' ? 'Candidate · unverified' : 'Not discovered'}</td>
