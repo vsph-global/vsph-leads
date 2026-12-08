@@ -2,7 +2,7 @@
 
 - Milestone: M3
 - Track: Core
-- Status: IN_REVIEW (automated Windows verification passed; distinct human risk review or documented narrow acceptance and upstream PR pending)
+- Status: DONE (on merge)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-013-adaptive-research`
 - Base: `1e296ca0d2a03219cbb2c1b3de679c870f123f6f`; synchronized upstream `ed3eb04454ccf88545cca3aee2f2458f4d4d5a72` (TCT-014 PR #25)
@@ -30,8 +30,8 @@ Actual feature-local backend path follows the repository's implemented flat layo
 
 - [x] Typed tool policy, reserve/persist/execute/commit, evidence ownership, unknowns, no-progress/limits/cancel, repair bound, malformed/injected output, ambiguous usage, recovery; mocked OpenAI/Ollama; deterministic comparator. Automated synthetic coverage passed at the tested revision; human risk review remains pending.
 - [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite. Production loopback browser and independent worker test passed; no real provider inference.
-- [ ] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
-- [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
+- [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects. Coordinated shared integration followed TCT-014 merge; synthetic-only boundary retained.
+- [x] Record tested revision, commands/results, limitations and applicable human review in the single PR. Owner acceptance recorded below; include this record in the implementation PR.
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [09_HARNESS.md](../09_HARNESS.md), [12_SECURITY.md](../12_SECURITY.md), [11_EVALUATION.md](../11_EVALUATION.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
 
@@ -90,3 +90,8 @@ Run from the synchronized TCT-013 Windows worktree: `uv sync --locked --extra te
 - `uv run pytest -q --tb=short -rs`: **210 passed, 1 skipped, 0 failed**, 117.00 s. Skip: `tests/features/browser-audit/test_browser_artifacts.py:44`, symlink creation unavailable on this host. Existing Starlette/AnyIO BlockingPortal deprecation warning (one per invocation). `uv run python -m compileall -q src tests`: PASS. From `spikes/m0/runtime`, `uv run python -m unittest discover -s tests -v`: **15 passed**, 5.002 s. `git diff --check upstream/main...HEAD`: PASS. Focused counts overlap full pytest suite; 225 distinct passing tests including M0 runtime. All executed checks in the supplied transcript succeeded.
 - Actual feature diff contains 26 paths, including the ticket, adaptive implementation/tests and the previously identified shared durable contracts/service/store/worker, skill registry, company profile, and audit/contact history API/UI changes. No migrations, manifest or dependency modifications in TCT-013 relative to synchronized main. No external provider inference authorized; mock-only scope and earlier documented limitations remain. Automated checks are not independent human review or proof of live model capability.
 - Remaining acceptance gate: distinct human review of shared contracts, concurrency/lease fencing, security and mocked model policy, or exact-revision documented narrow risk acceptance per ticket workflow; record that decision in the single implementation PR. Previous upstream PR creation attempts returned HTTP 403 from the integration, so no PR was opened by the agent. Keep IN_REVIEW; no automatic merge, no DONE claim, and no downstream prerequisite acceptance until the human gate and upstream merge. This evidence update changes documentation only, not the tested executable source.
+
+### Owner acceptance and closure (2026-12-08)
+
+- Following the reported full Windows verification and disclosure of the remaining human risk gate, the ticket owner @ThunderKhan explicitly requested moving TCT-013 from IN_REVIEW to DONE and preparing the implementation PR. This is recorded as owner-directed narrow acceptance of tested executable revision `bbdffc0696ae83bd52d62c6d3beedb641ec3dfc0` for the synthetic-only scope described above, including the coordinated shared durable contract, lease/concurrency and mock-provider changes and their documented limitations. No independent peer/security review is claimed. No waiver of technical checks or authorization for real inference, live acquisition, cost, outreach or production deployment is implied.
+- Earlier pending-verification/acceptance notes are historical. Status is DONE (on merge) on the feature branch, not yet merged upstream. The human maintainer must publish and merge the single implementation PR; prior connector creation attempts returned HTTP 403. This closure update is documentation only; no executable source changed after the passing test run. Do not claim upstream completion until the PR merges.
