@@ -69,9 +69,10 @@ export function BrowserAuditSection({companyId,parents}: {companyId:string;paren
     mutation.current=controller;
     setRunning(true);setRunError('');setMessage('');
     const key=parent.auditId+':'+parent.evidenceId+':'+fixture;
-    if(attempt.current?.key!==key)attempt.current={key,id:crypto.randomUUID()};
+    const attemptId=attempt.current?.key===key?attempt.current.id:crypto.randomUUID();
+    attempt.current={key,id:attemptId};
     try{
-      const result=await runBrowserAudit(companyId,parent,fixture,attempt.current.id,controller.signal);
+      const result=await runBrowserAudit(companyId,parent,fixture,attemptId,controller.signal);
       if(!controller.signal.aborted){
         attempt.current=null;setConfirmed(false);setOffset(0);setRefresh(n=>n+1);
         setMessage('Synthetic browser audit saved: '+result.status+'.');

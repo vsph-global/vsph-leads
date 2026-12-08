@@ -23,7 +23,7 @@ def capture_bounded(fixture: Fixture, target: str) -> list[Capture]:
                              stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,**options)
     try:
         raw,_=process.communicate(timeout=WALL_SECONDS)
-    except subprocess.TimeoutExpired:
+    except BaseException as exc:
         if os.name=='nt':
             # Scope termination to this subprocess and descendants; no global browser kill.
             try:
@@ -39,7 +39,9 @@ def capture_bounded(fixture: Fixture, target: str) -> list[Capture]:
         if process.poll() is None:
             process.kill()
         process.communicate(timeout=5)
-        raise RuntimeError('Synthetic browser deadline exceeded')
+        if isinstance(exc,subprocess.TimeoutExpired):
+            raise RuntimeError('Synthetic browser deadline exceeded') from exc
+        raise
     if process.returncode or len(raw)>6*1024*1024:
         raise RuntimeError('Synthetic browser unavailable or exceeded limits')
     items=json.loads(raw)

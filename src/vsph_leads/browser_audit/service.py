@@ -10,6 +10,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import MetaData, Table, func, select
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import SQLAlchemyError
 
 from ..discovery.service import DiscoveryService
 from ..http_audit.service import AuditService, eligibility
@@ -122,9 +123,11 @@ class BrowserAuditService:
         if company is None: raise LookupError('Company not found')
         return eligibility(company)
 
-    def _read(self, conn, raw: str) -> BrowserAuditRead:
+    def _read(self, conn, raw: str, company_id: str, audit_id: str) -> BrowserAuditRead:
         import json
         record=json.loads(raw)
+        if (record.get('company_id'),record.get('id'))!=(company_id,audit_id):
+            raise ValueError('Audit scope mismatch')
         a=self.artifacts.c
         rows=conn.execute(select(a.id,a.capture_json).where(a.audit_id==record['id'],
             a.company_id==record['company_id']).order_by(a.ordinal)).all()
@@ -135,13 +138,13 @@ class BrowserAuditService:
             captures.append(capture)
         return BrowserAuditRead.model_validate({**record,'captures':captures})
 
-    def _existing(self, conn, audit_id, spec):
+    def _existing(self, conn, company_id, audit_id, spec):
         row=conn.execute(select(self.audits.c.request_json,self.audits.c.result_json)
-                         .where(self.audits.c.id==audit_id)).one_or_none()
+                         .where(self.audits.c.id==audit_id,self.audits.c.company_id==company_id)).one_or_none()
         if row:
             if BrowserRequest.model_validate_json(row.request_json)!=spec:
                 raise ValueError('Request ID reused with different configuration')
-            return self._read(conn,row.result_json)
+            return self._read(conn,row.result_json,company_id,audit_id)
         return None
 
     def run(self, company_id: str, spec: BrowserRequest) -> BrowserAuditRead:
@@ -154,11 +157,11 @@ class BrowserAuditService:
             raise ValueError('Passing scoped HTTP homepage evidence required')
         audit_id=identifier(f'vsph:browser-audit:v1:{company_id}:{spec.request_id}')
         with self.engine.connect() as conn:
-            existing=self._existing(conn,audit_id,spec)
+            existing=self._existing(conn,company_id,audit_id,spec)
             if existing: return existing
         with heavy_slot(self.db):
             with self.engine.connect() as conn:
-                existing=self._existing(conn,audit_id,spec)
+                existing=self._existing(conn,company_id,audit_id,spec)
                 if existing: return existing
             started=datetime.now(timezone.utc)
             captures=[]
@@ -186,7 +189,7 @@ class BrowserAuditService:
             try:
                 with self.engine.connect() as conn:
                     conn.exec_driver_sql('BEGIN IMMEDIATE')
-                    existing=self._existing(conn,audit_id,spec)
+                    existing=self._existing(conn,company_id,audit_id,spec)
                     if existing: return existing
                     if images:
                         self.storage.reconcile(set(conn.execute(select(self.artifacts.c.id)).scalars()),
@@ -208,7 +211,7 @@ class BrowserAuditService:
                             committed=set(conn.execute(select(self.artifacts.c.id)).scalars())
                             self.storage.reconcile(committed,0)
                             conn.commit()
-                    except (OSError,ValueError,RuntimeError):
+                    except (OSError,ValueError,RuntimeError,SQLAlchemyError):
                         pass
                 raise
             return result
@@ -217,13 +220,13 @@ class BrowserAuditService:
         if not 1<=limit<=20 or not 0<=offset<=10000:
             raise ValueError('Invalid history bounds')
         target=self._eligibility(company_id)
-        q=select(self.audits.c.result_json).where(self.audits.c.company_id==company_id)
+        q=select(self.audits.c.id,self.audits.c.result_json).where(self.audits.c.company_id==company_id)
         with self.engine.connect() as conn:
             conn.exec_driver_sql('BEGIN')
             total=conn.execute(select(func.count()).select_from(q.subquery())).scalar_one()
             rows=conn.execute(q.order_by(self.audits.c.completed_at.desc(),self.audits.c.id)
-                              .limit(limit).offset(offset)).scalars()
-            items=[self._read(conn,raw) for raw in rows]
+                              .limit(limit).offset(offset)).all()
+            items=[self._read(conn,row.result_json,company_id,row.id) for row in rows]
         return BrowserPage(eligibility=target,items=items,total=total,limit=limit,offset=offset)
 
     def _audit(self,company_id,audit_id):
@@ -232,7 +235,7 @@ class BrowserAuditService:
             raw=conn.execute(select(self.audits.c.result_json).where(
                 self.audits.c.company_id==company_id,self.audits.c.id==audit_id)).scalar_one_or_none()
             if raw is None: raise LookupError('Browser audit not found')
-            audit=self._read(conn,raw)
+            audit=self._read(conn,raw,company_id,audit_id)
         if (audit.company_id,audit.id)!=(company_id,audit_id): raise ValueError('Audit scope mismatch')
         return audit
 

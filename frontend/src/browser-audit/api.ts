@@ -74,10 +74,12 @@ function audit(v:unknown,company:string):v is BrowserAudit {
     new Set(cs.map(c=>c.artifact.id)).size===2;
 }
 function page(v:unknown,company:string,offset:number):v is BrowserPage {
-  if(!record(v)||!record(v.eligibility)||!str(v.eligibility.reason,512)||
-    !['supported_fixture','candidate_unverified','conflicting_website','missing_website','ambiguous_identity','policy_denied'].some(s=>s===v.eligibility.status)||
-    !(v.eligibility.target===null||str(v.eligibility.target))||
-    (v.eligibility.status==='supported_fixture'&&v.eligibility.target!==target)||
+  if(!record(v)||!record(v.eligibility))return false;
+  const e=v.eligibility;
+  if(!str(e.reason,512)||
+    !['supported_fixture','candidate_unverified','conflicting_website','missing_website','ambiguous_identity','policy_denied'].some(s=>s===e.status)||
+    !(e.target===null||str(e.target))||
+    (e.status==='supported_fixture'&&e.target!==target)||
     !integer(v.total,Number.MAX_SAFE_INTEGER)||v.limit!==10||v.offset!==offset||
     !Array.isArray(v.items)||v.items.length>10)return false;
   const ids=new Set<string>();
