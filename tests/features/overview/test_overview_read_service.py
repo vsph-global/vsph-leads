@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from vsph_leads.app import create_app
-from vsph_leads.db import engine_for, initialize
+from vsph_leads.db import initialize
 from vsph_leads.overview.contracts import OverviewRead
 
 BASE = 'http://127.0.0.1:8765'
@@ -20,13 +20,8 @@ ASTER_ID = '8cfa50e0-19b8-518d-90f4-930801a7d103'
 def workspace(tmp_path):
     db = tmp_path / 'overview.sqlite3'
     initialize(db)
-    engine = engine_for(db)
-    try:
-        with TestClient(create_app(db), base_url=BASE) as client:
-            state = client.app.state
-            yield db, client, state.overview
-    finally:
-        engine.dispose()
+    with TestClient(create_app(db), base_url=BASE) as client:
+        yield db, client, client.app.state.overview
 
 
 def headers(client):
@@ -39,9 +34,10 @@ def dump(db):
 
 
 def test_empty_workspace_has_real_zero_counts(workspace):
-    db, _, overview = workspace
+    db, client, overview = workspace
     before = dump(db)
     snapshot = overview.read()
+    assert OverviewRead.model_validate(client.get('/api/overview').json()).metrics == snapshot.metrics
     assert snapshot.scope == 'all_stored_workspace'
     assert snapshot.qualification.total == snapshot.qualification.pending_review == 0
     assert snapshot.metrics.businesses == 0
@@ -82,6 +78,7 @@ def test_distinct_companies_attempts_evidence_and_run_states(workspace):
     assert m.runs.terminal == 1 and m.runs.cancelled == 1 and m.runs.completed == 0
     assert [r.id for r in snapshot.active_runs] == [queued['id']]
     assert snapshot.active_runs[0].last_event == 'RUN_QUEUED'
+    assert snapshot.active_runs[0].handler == 'synthetic_http_audit_v1'
     assert [r.id for r in snapshot.recent_terminal_runs] == [cancelled['id']]
     companies = {c.id: c for c in snapshot.recent_companies}
     assert companies[ASTER_ID].latest_http.status == 'blocked'
