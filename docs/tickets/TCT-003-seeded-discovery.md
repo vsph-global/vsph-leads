@@ -2,7 +2,7 @@
 
 - Milestone: M1
 - Track: Core
-- Status: IN_REVIEW (Windows vertical slice and regressions passed; remaining applicable checks and human risk review pending)
+- Status: DONE (on merge)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-003-seeded-discovery`
 - Base: `15fa8de3a3527906f7ef77348000b96741ac5678`
@@ -104,3 +104,7 @@ Owner @ThunderKhan supplied terminal evidence from the isolated Windows PowerShe
 - Remote verification by agent: upstream and fork main both `15fa8de3a3527906f7ef77348000b96741ac5678`; branch at tested `9f2eaa5ddb1be6a886718fa4132f171a9e8de9e0` two commits ahead and zero behind; 33 changed paths, all within authorized scope including two explicitly approved historical reconciliation files. Package manifest and npm lock agree on exact Vite 6.4.6. All 71 non-root npm lock entries use official npm registry URLs and have integrity hashes (optional platform packages included); install-script flags present for esbuild and optional fsevents. uv lock lists 30 packages including editable local application, registry PyPI only. Full transitive license/install-script code inspection and Python advisory audit not performed.
 
 Earlier sandbox failures and skipped browser check above are historical; Windows evidence supersedes those setup/build/test blockers. Do not reinterpret the prior incomplete run as a pass. Required independent human risk review (or explicit exact-revision narrow coordinator acceptance) remains pending, as do any applicable formatter/lint/Python static typing, CI, isolated migration backup/restore and concurrency/recovery evidence. No configured lint/type/CI gate exists in the current manifests; do not claim green CI or invent a lint result. The exact seed identity and SQLite count/page consistency limitations remain. Do not mark DONE or merge until outstanding applicable technical checks and human acceptance are recorded. This dated evidence is a documentation-only update to the existing implementation branch, not a standalone PR.
+
+## Coordinator-directed status — 2026-12-08
+
+At owner/coordinator @ThunderKhan's explicit direction, change the proposed ticket status from IN_REVIEW to DONE (on merge) in this implementation branch. This is an administrative status instruction for the single implementation PR, not a statement that the PR has merged, all acceptance checks passed, or that independent human risk review occurred. The tested code remains `9f2eaa5ddb1be6a886718fa4132f171a9e8de9e0`; the preceding evidence-only revision is `60d8886a772e7506889dc87dd0eddc8b65d7223b`. The recorded 95 passing tests and zero known npm advisories are unchanged. Outstanding applicable static quality/CI, migration backup/restore, concurrent-write recovery, and risk acceptance remain open as documented above. The status label is set in advance at the owner's request; this deviates from the normal evidence-before-DONE sequence in the tracker. No technical check is waived, no acceptance box is falsely marked, and no merge or successor authorization is implied. Merge remains subject to the documented gates and human maintainer action.
