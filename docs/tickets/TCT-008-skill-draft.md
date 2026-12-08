@@ -2,7 +2,7 @@
 
 - Milestone: M2
 - Track: Core
-- Status: IN_REVIEW (production integration committed; integrated verification pending)
+- Status: IN_REVIEW (integrated technical verification passed; visual review and owner acceptance pending)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-008-skill-draft`
 - Base: `73ecc5f2d4f1e9490bf8c35ca2f13c42a5fb3bcb`
@@ -26,9 +26,9 @@ Paths are proposed until verified against the actual tree. No unrelated scaffold
 
 ## Acceptance and verification
 
-- [ ] Registry version/typed schema; invalid or unavailable inputs denied; read-only preview no inference or execution; explicit start disabled until run service is available; frozen draft DTO fixture shared with worker.
-- [ ] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
-- [ ] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
+- [x] Registry version/typed schema; invalid or unavailable inputs denied; read-only preview no inference or execution; explicit start disabled until run service is available; frozen draft DTO fixture shared with worker.
+- [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
+- [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
 - [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [15_SKILLS.md](../15_SKILLS.md), [16_DISCOVERY_WORKSPACE.md](../16_DISCOVERY_WORKSPACE.md), [04_TRD.md](../04_TRD.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
@@ -86,3 +86,14 @@ Integrated locked build, production API and browser regression, screenshot visua
 Owner-supplied Windows transcript at `b30732a9f1a23c69a1f3fc9eeb3bda8f24efd45d`: npm typecheck and production build PASS (40 modules, 729 ms); production API PASS, including actual local company reads, CSRF/origin rejection and unchanged SQLite logical snapshot. Focused integration: 1 passed, 1 failed. Full suite: 63 passed, 1 failed, zero skips (33.08 s). Browser test successfully rendered valid and invalid previews, disabled start and captured desktop-plan.png, then failed at Playwright wait_for_function because strict CSP forbids string eval. Narrow screenshot and remaining stale-response/context assertions were not reached. Compileall and git diff --check succeeded. Manual link navigation from ChatGPT returned local_origin_required (403); server startup and seed import succeeded. Cross-site header is the likely cause, not the query parameter itself; direct address-bar navigation should be used. Added a cross-site navigation rejection regression and direct-navigation API allowance assertion. No production security policy changes.
 
 Test-only correction: use a DOM hold marker plus Playwright locator assertion, buffer the real preview JSON before releasing the deliberately stale response, and allow the resulting microtasks/render to settle before checking that the stale plan is absent. Retain the strict CSP, real server, no-external-request and database invariants. Re-run corrected browser/API and full suite. The correction is not yet verified on Windows; ticket remains IN_REVIEW.
+
+## Final integrated technical verification — 2026-12-08
+
+Owner @ThunderKhan supplied the successful Windows PowerShell transcript at exact revision `c0f4717d6993d3ff7f689cb839e6c27dbd4935c5`, Python 3.12.10 / pytest 9.0.2. Fast-forward from b30732a succeeded. The preceding production build and Node contract results remain applicable to unchanged frontend production and contract code; the CSP correction modified only the integration test and this ticket.
+
+- uv run pytest -v tests/features/skill-draft/test_skill_draft_integration.py --basetemp $testDir: **2 passed**, 1 warning, 5.43 s. The corrected stale-response browser test and production API/SQLite test both passed without weakening CSP.
+- uv run pytest -q: **64 passed**, 0 failed, 0 skipped, 1 warning, 32.65 s. This includes both focused integration tests and all prior Python feature regressions. Earlier unchanged Node contract suite: 4 passed; 68 distinct passing tests across these suites, not counting repeated focused tests twice.
+- git diff --check upstream/main...HEAD: PASS (no output). Both main branches independently verified at 65d60feaaf68db0ed0e1765b12096a22a9c31ee6. The Starlette/AnyIO BlockingPortal deprecation warning is non-blocking.
+- Desktop and narrow screenshots produced: desktop-plan.png (203484 bytes), narrow-plan.png (183235 bytes). The transcript establishes creation, not visual inspection. Responsive width, focus, stale-preview isolation, stored context, local-only traffic, and database snapshot assertions passed. Screenshots have not been supplied for visual review; manual browser navigation after the prior cross-site rejection has not been independently confirmed.
+
+Technical checks pass for the tested revision. Remaining: inspect actual screenshots and obtain owner acceptance; record final review in the single implementation PR. No PR was opened by the agent (previous connector creation attempt returned HTTP 403); use the GitHub compare page to open it. No automatic merge. Keep IN_REVIEW until coordinator acceptance. This evidence-only documentation update changes no executable code or test behavior.
