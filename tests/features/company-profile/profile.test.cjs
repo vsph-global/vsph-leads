@@ -60,3 +60,55 @@ test('deep link round trip keeps search and offset; absent selection differs fro
   assert.equal(readWorkspace(new URL('http://localhost/?offset=-2')).offset,0);
   assert.equal(readWorkspace(new URL('http://localhost/?offset=26')).offset,0);
 });
+
+const {connectWorkspace} = require(require('node:path').join(require('node:path').dirname(process.env.PROFILE_MODULE), 'navigation.js'));
+function browserAt(href) {
+  const entries = [{url:new URL(href), state:null}];
+  let index=0;
+  const listeners=new Set();
+  return {
+    scrollY:370, location:{get href(){return entries[index].url.href;}},
+    history:{scrollRestoration:'auto', get state(){return entries[index].state;},
+      get length(){return entries.length;},
+      replaceState(state,_,url){entries[index]={state,url:new URL(url)};},
+      pushState(state,_,url){entries.splice(index+1);entries.push({state,url:new URL(url)});index++;},
+      back(){if(index>0){index--;listeners.forEach(fn=>fn());}},
+      forward(){if(index+1<entries.length){index++;listeners.forEach(fn=>fn());}}},
+    addEventListener(type,fn){assert.equal(type,'popstate');listeners.add(fn);},
+    removeEventListener(type,fn){assert.equal(type,'popstate');listeners.delete(fn);},
+  };
+}
+test('selection changes retain result query, page and scroll; back and forward restore selected identity', () => {
+  const browser=browserAt('http://localhost/?q=Aster&offset=25');
+  let last;
+  const nav=connectWorkspace((location,restore)=>{last={location,restore};},browser);
+  assert.equal(browser.history.scrollRestoration,'manual');
+  nav.openCompany('first');
+  nav.openCompany('second');
+  assert.equal(browser.history.length,2);
+  assert.deepEqual(last.location,{query:'Aster',offset:25,companyId:'second'});
+  browser.history.back();
+  assert.deepEqual(last,{location:{query:'Aster',offset:25,companyId:null},restore:{focusId:'second',scrollY:370}});
+  browser.history.forward();
+  assert.equal(last.location.companyId,'second');
+  nav.closeCompany();
+  assert.equal(last.restore.focusId,'second');
+  nav.dispose();assert.equal(browser.history.scrollRestoration,'auto');
+});
+test('direct-link close does not leave the app and search/page navigation is independent', () => {
+  const browser=browserAt('http://localhost/?company=opaque');
+  let last;
+  const nav=connectWorkspace((location,restore)=>{last={location,restore};},browser);
+  nav.closeCompany();
+  assert.equal(browser.history.length,1);
+  assert.deepEqual(last.restore,{focusId:'opaque',scrollY:0});
+  nav.navigateResults('new search',25);
+  nav.openCompany('a');
+  nav.navigateResults('next search',0);
+  browser.history.back();
+  assert.deepEqual(last.location,{query:'new search',offset:25,companyId:'a'});
+  nav.closeCompany();
+  assert.equal(last.location.companyId,null);
+  assert.equal(last.location.offset,25);
+  nav.dispose();
+});

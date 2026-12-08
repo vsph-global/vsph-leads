@@ -2,8 +2,10 @@
 
 - Milestone: M1
 - Track: Core
-- Status: OPEN (dependency-gated)
-- Owner: Unassigned
+- Status: IN_REVIEW (draft; partial implementation, integration blocked)
+- Owner: @ThunderKhan
+- Branch: `tct/TCT-006-company-profile`
+- Base: `6e6ddf9564998b6ded6f79f27324f691362cf753`
 - Blocked by: [TCT-003](TCT-003-seeded-discovery.md)
 - Suggested parallel partner: [TCT-005](TCT-005-source-discovery.md)
 - Shared-file writer: No; consume accepted interfaces. Coordinate/serialize any unavoidable shared edit.
@@ -15,7 +17,7 @@ Open selected stored company in contextual detail with identity, official site s
 ## Write boundary
 
 - `src/vsph_leads/features/company_profile/**`
-- `frontend/src/features/company-profile/**`
+- `frontend/src/company-profile/**` (actual flat feature organization)
 - `tests/features/company-profile/**`
 - This ticket record; all other feature paths read-only.
 - No shared registration, migration, manifest or contract edits while peer holds the slot; use accepted extension seam or serialize a short integration step in the same PR.
@@ -34,3 +36,31 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [06_design.md](../06_
 ## Evidence and handoff
 
 Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
+
+## Partial implementation evidence — 2026-12-08
+
+Explicit coordinator assignment authorizes feature-local development only; TCT-005 retains the shared writer slot. TCT-003 merged #15 with Windows 5 application and 90 M0 regression tests recorded, but its DONE label did not resolve outstanding formal contract approval, applicable migration recovery/concurrency evidence or human risk acceptance. Restricted M0 GO remains local synthetic only. This ticket does not amend historical evidence. Reproduce current single-seed read without treating outstanding foundation risk as accepted; combined contract and coordinator disposition remain required before integration. The current inner join and unique seed_evidence.company_id mean the baseline does not demonstrate multi-observation or orphan recovery.
+
+- Feature-local code under frontend/src/company-profile (matches existing flat discovery feature): typed GET by stable opaque ID, explicit invalid/missing/not-found/error states, evidence ownership/duplicate/status validation, UTC time, cancellation, and additive-field compatibility. Overview, Evidence and History use stored records only, URLs as inert text, Audit/Contacts explicitly unavailable. React request keyed by ID, feature-local responsive styles. No backend/schema/manifests changes.
+- URL helpers and history adapter preserve search/page and return focus/scroll metadata; actual DOM restoration requires the shared Discover integration. Existing Discover.tsx remains unchanged; no production profile or deep-link journey is claimed yet. No new research, paid calls, source fetches or external data transfer.
+- Reconstructed nine upstream backend files/seed verified identical Git blob hashes at base; Linux Python 3.13.5 (FastAPI 0.128.2, Pydantic 2.13.5, SQLAlchemy 2.0.50, Alembic 1.18.4, pytest 9.0.2, HTTPX 0.28.1): PYTHONPATH=src python -m pytest -q tests/features/company-profile/test_read.py: 1 passed. Covers persisted seed exact ID and evidence ID, UTC, unknowns, search, second company, 404 and Host check, restart via fresh app lifespan. No full checkout.
+- Node 22.16.0 / global TypeScript 5.8.3: strict standalone compilation of profile.ts/navigation.ts, then node --test tests/features/company-profile/profile.test.cjs with PROFILE_MODULE set to compiled company-profile/profile.js: 8 passed, 0 failed. Includes local fetch contract, rejected foreign/duplicate evidence, malformed IDs, unknown status, empty evidence, cancellation and simulated history transitions. This is not an integrated browser test. React TSX syntax-only transpile passed; full locked frontend typecheck/build and browser runs BLOCKED by unavailable React/Vite packages and GitHub DNS in sandbox. No screenshot or visual acceptance claimed.
+- Remote branch created from synchronized base. First feature commit 2e7d861bc5fa10ce1de2a2649afa7524255fdccf; remote blob hashes match local four files. Current revision adds navigation, focused tests and this record; compare/diff and final review follow. Local Windows checkout and locked installs NOT RUN. No shared tracker or historical edits.
+- Skills read: implement, tdd, verification-before-completion (repository vendored); no scripts installed/run. Independent human review pending. Formal acceptance checkboxes remain unchecked.
+
+### Windows reproduction (from isolated feature checkout)
+```powershell
+uv sync --locked --extra test
+uv run pytest -q tests/features/company-profile/test_read.py
+Push-Location frontend
+npm ci
+npm run typecheck
+npm run build
+$build = Join-Path $env:TEMP ("vsph-profile-" + [guid]::NewGuid())
+& .\node_modules\.bin\tsc.cmd --target ES2022 --module commonjs --lib ES2022,DOM --strict --noUnusedLocals --noUnusedParameters --outDir $build src/company-profile/profile.ts src/company-profile/navigation.ts
+Pop-Location
+$env:PROFILE_MODULE = Join-Path $build "company-profile\profile.js"
+node --test tests/features/company-profile/profile.test.cjs
+Remove-Item Env:PROFILE_MODULE
+```
+Do not interpret the existing Discover UI build as an integrated profile demonstration. Next: coordinator resolve narrow read-contract disposition and serialize the Discover integration with TCT-005, run actual locked build and browser/regression tests, record screenshots and review within the same PR. No merge.
