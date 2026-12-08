@@ -55,6 +55,8 @@ NOT RUN: full application and M0 regressions, service/API/CLI integration, migra
 
 BLOCKED by design: live browser mode and real public-only egress verification. Offline fixture controls do not establish production security. No real prospect or external website requests authorized.
 
+Remote scope check: 23 changed paths, five candidate commits, zero commits behind synchronized upstream and fork main at 3dbff55a4e9088aaed75200398c00d97659af190 before this documentation-only correction. No TCT-010 paths changed. This is a changed-path review, not a fresh full integration test.
+
 ### Review handoff
 
 Run from isolated worktree against temporary databases:
@@ -72,7 +74,9 @@ uv run pytest -q
 uv run python -m compileall -q src migrations tests
 git diff --check upstream/main...HEAD
 foreach ($suite in @("integration","runtime","website","contacts")) {
-    uv run python -B -m pytest "spikes/m0/$suite/tests" -q
+    Push-Location "spikes/m0/$suite"
+    uv run python -B -m unittest discover -s tests -v
+    Pop-Location
 }
 uv run python -B -m pytest spikes/m0/discovery/tests -q
 ```
