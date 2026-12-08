@@ -3,6 +3,7 @@
 - Milestone: M2
 - Track: Core
 - Status: DONE (on merge)
+- Implementation PR: [#21](https://github.com/vsph-global/vsph-leads/pull/21)
 - Owner: @ThunderKhan
 - Blocked by: [TCT-007](TCT-007-http-audit.md)
 - Suggested parallel partner: [TCT-010](TCT-010-provider-settings.md)
@@ -29,7 +30,7 @@ Paths mapped to the existing flat feature organization. Shared edits: app/router
 - [x] Bound pages, time, resources, deny external network transport for the controlled synthetic fixtures (including subresources), safe artifact paths; missing/blocked/untested explicit; test screenshot and cleanup, no intrusive scans. Accepted synthetic scope only: live public-only egress enforcement remains unverified and live browser mode disabled.
 - [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
 - [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
-- [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR (recorded below and in prepared PR body; publication pending maintainer action if connector lacks permission).
+- [x] Record tested revision, commands/results, limitations and applicable human review in the single implementation [PR #21](https://github.com/vsph-global/vsph-leads/pull/21).
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [08_WEBSITE_AUDIT.md](../08_WEBSITE_AUDIT.md), [12_SECURITY.md](../12_SECURITY.md), [13_OPERATIONS.md](../13_OPERATIONS.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
 
@@ -117,3 +118,7 @@ Owner-provided PowerShell transcript at exact code revision `a4f6401978c6aad7160
 - Accepted limitations: no live browsing or production public-only egress certification; live browser mode remains disabled. Actual Windows file-symlink rejection test skipped for host privilege; successful junction/hard-link tests are complementary. Sampled process termination is not universal descendant containment; filesystem checks do not establish protection against adversarial local races or a hostile administrator. No claim of independent review, physical-device testing, accessibility certification or complete real-user performance evaluation. No requirement for live/paid external requests is waived.
 - Supersedes historical pending acceptance and follow-up verification dispositions above. Technical implementation is accepted only for this bounded synthetic scope; production/live acquisition remains a separate gated concern. No code or dependency changes since the tested revision; evidence and acceptance records only. No further implementation or successor ticket authorized by this acceptance.
 - Ticket status DONE (on merge) is prospective until the human maintainer merges the single implementation PR into upstream main. PR publication is still an administrative action if the connector cannot create it. No merge authorized.
+
+### PR publication — 2026-12-08
+
+The coordinator opened [PR #21](https://github.com/vsph-global/vsph-leads/pull/21). Verified the open PR targets the official repository and contains the accepted revision, verification results, residual limitations and scoped human acceptance. This supersedes the earlier PR-publication blocker. All acceptance checkboxes are complete for the explicitly accepted synthetic scope. Status remains DONE (on merge) until the human-controlled upstream merge; no merge performed. This update changes only the ticket record.
