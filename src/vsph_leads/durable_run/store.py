@@ -305,9 +305,9 @@ class RunStore:
                          events: list[tuple[str, dict]],
                          result: AdaptiveJobResult | None = None) -> None:
         """Commit checkpoint, usage, trace and optional terminal result atomically."""
-        now = _now()
-        stamp = _iso(now)
         with self._begin(True) as connection:
+            now = _now()
+            stamp = _iso(now)
             self._fence(connection, leased, now)
             current = self._run(connection, leased.run_id)
             if current is None or current.job.checkpoint != expected:

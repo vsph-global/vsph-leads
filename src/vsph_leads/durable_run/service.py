@@ -7,6 +7,8 @@ from sqlalchemy.engine import Engine
 
 from ..discovery.service import DiscoveryService
 from ..adaptive_research.evidence import scope_for_audit
+from ..adaptive_research.preflight import eligible as mock_eligible, mock_preflight
+from ..provider_settings.adapters import ProviderFailure
 from ..http_audit.service import AuditService, eligibility
 from ..skill_draft.registry import DraftRequest, preview
 from .contracts import (AdaptiveRunConfig, BudgetLimits, ContactRunConfig, DraftRead, EventBatch, RunConfig,
@@ -70,11 +72,12 @@ class DurableRunService:
             audit_id = effective['audit_id']
             try:
                 scope = scope_for_audit(self.audit, company.id, audit_id)
-            except (LookupError, ValueError):
+                preflight = mock_preflight(provider)
+            except (LookupError, ValueError, ProviderFailure):
                 raise DraftInvalid('Select an eligible stored synthetic audit.') from None
             config = AdaptiveRunConfig(
                 company_id=company.id, business_name=company.business_name, website_target=target.target,
-                provider=provider, model_id=f'fixture-{provider}-v1', audit_id=audit_id, scope=scope,
+                provider=provider, model_id=f'fixture-{provider}-v1', audit_id=audit_id, scope=scope, preflight=preflight,
                 effective=effective, limits=BudgetLimits(model_decisions=effective['model_limit'],
                     tool_calls=effective['tool_limit'], http_requests=0))
             canonical = json.dumps(config.model_dump(mode='json'), sort_keys=True, separators=(',', ':'))
@@ -139,6 +142,8 @@ class DurableRunService:
             raise RunConflict('The saved target is no longer eligible: '
                               + (target.reason if target is not None else 'company not found'))
         if isinstance(draft.config, AdaptiveRunConfig):
+            if not mock_eligible(draft.config.preflight, draft.config.provider, draft.config.model_id):
+                raise RunConflict('Frozen mock preflight is not eligible.')
             try:
                 current_scope = scope_for_audit(self.audit, draft.company_id, draft.config.audit_id)
             except (ValueError, LookupError):

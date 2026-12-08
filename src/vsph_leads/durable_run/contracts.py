@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from ..http_audit.checks import Fixture
 from ..adaptive_research.steps import Evidence, State, Usage
 from ..adaptive_research.decisions import Provider
+from ..provider_settings.adapters import Preflight
 from ..skill_draft.registry import DraftRequest
 
 Id = Annotated[str, StringConstraints(min_length=1, max_length=80, pattern=r'^[A-Za-z0-9_-]+$')]
@@ -91,6 +92,7 @@ class AdaptiveRunConfig(Frozen):
     provider: Provider
     model_id: Literal['fixture-openai-v1', 'fixture-ollama-v1']
     scope: tuple[Evidence, ...] = Field(max_length=32)
+    preflight: Preflight
     skill_id: Literal['deep_investigation'] = 'deep_investigation'
     skill_version: Literal[1] = 1
     effective: dict[str, Any]
@@ -181,6 +183,21 @@ class AdaptiveCheckpoint(BaseModel):
     adaptive_state: State
 
 
+class BaselineComparison(Frozen):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    rule_version: Literal['measured-findings-v1'] = 'measured-findings-v1'
+    termination: Literal['deterministic_complete'] = 'deterministic_complete'
+    supported: tuple[Id, ...]
+    omitted_by_model: tuple[Id, ...]
+    additional_by_model: tuple[Id, ...]
+    unmeasured: tuple[Id, ...]
+    model_decisions: Literal[0] = 0
+    tool_calls: Literal[0] = 0
+    http_requests: Literal[0] = 0
+    evidence_reference_valid: Literal[True] = True
+    quality_claim: Literal[False] = False
+
+
 class AdaptiveJobResult(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     adaptive_status: Literal['completed', 'partial', 'error']
@@ -191,6 +208,7 @@ class AdaptiveJobResult(BaseModel):
     reason: str
     findings: tuple[Id, ...]
     baseline_findings: tuple[Id, ...]
+    comparison: BaselineComparison
     observed: tuple[Id, ...]
     unknowns: tuple[Id, ...]
     unobserved: tuple[Id, ...]

@@ -6,10 +6,12 @@ const HANDLER = 'synthetic_adaptive_research_v1';
 interface Evidence {company_id:string;audit_id:string;evidence_id:string;status:string;coverage:string}
 interface Limits {model_decisions:number;tool_calls:number;http_requests:number}
 interface Usage {attempted:number;confirmed:number;ambiguous:number;input_tokens:number;output_tokens:number}
-interface Config {handler:typeof HANDLER;company_id:string;audit_id:string;provider:Provider;model_id:string;
+interface Preflight {model_id:string;structured_output:{status:'supported';basis:'tested';evidence:'mocked'};tool_calling:{status:'supported';basis:'tested';evidence:'mocked'}}
+interface Config {preflight:Preflight;handler:typeof HANDLER;company_id:string;audit_id:string;provider:Provider;model_id:string;
   evidence:'mocked';scope:Evidence[];limits:Limits}
 export interface Draft {id:string;company_id:string;created_at:string;config:Config}
-interface Result {adaptive_status:'completed'|'partial'|'error';audit_id:string;provider:Provider;model_id:string;
+interface Comparison {rule_version:'measured-findings-v1';termination:'deterministic_complete';supported:string[];omitted_by_model:string[];additional_by_model:string[];unmeasured:string[];model_decisions:0;tool_calls:0;http_requests:0;evidence_reference_valid:true;quality_claim:false}
+interface Result {comparison:Comparison;adaptive_status:'completed'|'partial'|'error';audit_id:string;provider:Provider;model_id:string;
   evidence:'mocked';reason:string;findings:string[];baseline_findings:string[];observed:string[];
   unknowns:string[];unobserved:string[];model_usage:Usage;tool_usage:Usage;requests_used:0}
 export interface Run {id:string;company_id:string;draft_id:string;config:Config;status:RunStatus;stop_reason:string|null;
@@ -28,6 +30,8 @@ function config(v:unknown,company:string):v is Config {
      v.policy_version!=='synthetic-adaptive-v1'||v.catalog_version!=='http-v1'||v.skill_id!=='deep_investigation'||
      v.skill_version!==1||!id(v.audit_id)||!providers.some(p=>p===v.provider)||v.model_id!=='fixture-'+v.provider+'-v1'||
      !limits(v.limits)||!Array.isArray(v.scope)||v.scope.length>32)return false;
+  const cap=(c:unknown)=>rec(c)&&c.status==='supported'&&c.basis==='tested'&&c.evidence==='mocked';
+  if(!rec(v.preflight)||v.preflight.model_id!==v.model_id||!cap(v.preflight.structured_output)||!cap(v.preflight.tool_calling))return false;
   const audit=v.audit_id;
   const ids=new Set<string>();
   for(const e of v.scope){
@@ -50,6 +54,13 @@ function result(v:unknown,c:Config):v is Result{
   const scoped=(x:unknown):x is string[]=>Array.isArray(x)&&x.length<=32&&x.every(i=>id(i)&&ids.has(i))&&new Set(x).size===x.length;
   if(!scoped(v.findings)||!scoped(v.baseline_findings)||!scoped(v.observed)||!scoped(v.unknowns)||!scoped(v.unobserved))return false;
   const observed=new Set(v.observed);
+  const cmp=v.comparison;
+  if(!rec(cmp)||cmp.rule_version!=='measured-findings-v1'||cmp.termination!=='deterministic_complete'||
+    cmp.model_decisions!==0||cmp.tool_calls!==0||cmp.http_requests!==0||cmp.evidence_reference_valid!==true||cmp.quality_claim!==false||
+    !scoped(cmp.supported)||!scoped(cmp.omitted_by_model)||!scoped(cmp.additional_by_model)||!scoped(cmp.unmeasured))return false;
+  const found=new Set(v.findings);
+  if(cmp.supported.length!==measured.size||!cmp.supported.every(x=>measured.has(x))||cmp.additional_by_model.length!==0||
+    cmp.omitted_by_model.length!==[...measured].filter(x=>!found.has(x)).length||!cmp.omitted_by_model.every(x=>measured.has(x)&&!found.has(x)))return false;
   return v.findings.every(i=>measured.has(i)&&observed.has(i))&&v.baseline_findings.length===measured.size&&
     v.baseline_findings.every(i=>measured.has(i));
 }

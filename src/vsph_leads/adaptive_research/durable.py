@@ -3,10 +3,11 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import json
 
-from ..durable_run.contracts import AdaptiveCheckpoint, AdaptiveJobResult, AdaptiveRunConfig, BudgetUsage
+from ..durable_run.contracts import AdaptiveCheckpoint, AdaptiveJobResult, AdaptiveRunConfig, BaselineComparison, BudgetUsage
 from ..durable_run.store import AdaptiveCancelled, LeasedJob, RunStore
 from ..http_audit.service import AuditService
 from .effects import execute_reserved
+from .preflight import eligible
 from .steps import State, baseline, reserve, stop
 
 
@@ -51,7 +52,7 @@ def _validate(state: State, config: AdaptiveRunConfig, leased: LeasedJob) -> Non
             or state.company_id != config.company_id or state.provider != config.provider
             or state.model_id != config.model_id or state.scope != config.scope
             or state.model_limit != config.limits.model_decisions or state.tool_limit != config.limits.tool_calls
-            or config.model_id != f'fixture-{config.provider}-v1' or config.limits.http_requests != 0
+            or not eligible(config.preflight, config.provider, config.model_id) or config.limits.http_requests != 0
             or any(e.audit_id != config.audit_id for e in state.scope)
             or state.repair_limit != 2 or not 0 <= state.repairs <= state.repair_limit
             or not 0 <= state.no_progress <= 2):
@@ -77,8 +78,12 @@ def _result(state: State, config: AdaptiveRunConfig) -> AdaptiveJobResult:
               'error' if reason in ('policy_denied', 'invalid_model_output', 'evidence_mismatch',
                                     'evidence_unavailable', 'provider_failure', 'live_inference_denied', 'invalid_request')
               else 'partial')
+    base = baseline(state)
+    unknowns = tuple(sorted(e.evidence_id for e in state.scope if e.coverage != 'measured_fixture'))
+    comparison = BaselineComparison(supported=base, omitted_by_model=tuple(sorted(set(base)-set(state.findings))),
+                                    additional_by_model=tuple(sorted(set(state.findings)-set(base))), unmeasured=unknowns)
     return AdaptiveJobResult(adaptive_status=status, audit_id=config.audit_id, provider=state.provider,
-        model_id=state.model_id, reason=reason, findings=state.findings, baseline_findings=baseline(state),
+        model_id=state.model_id, reason=reason, findings=state.findings, baseline_findings=base, comparison=comparison,
         observed=state.observed, unknowns=tuple(sorted(e.evidence_id for e in state.scope
             if e.coverage != 'measured_fixture')), unobserved=tuple(sorted(e.evidence_id for e in state.scope
             if e.evidence_id not in state.observed)), model_usage=state.model, tool_usage=state.tool)
@@ -165,9 +170,12 @@ class AdaptiveJobHandler:
             failed = next_state.reason in ('provider_failure', 'invalid_request', 'live_inference_denied',
                 'evidence_mismatch', 'evidence_unavailable', 'invalid_model_output', 'policy_denied')
             events = [('MODEL_FAILED' if failed else 'MODEL_COMPLETED', {'action_id': action_id,
-                'reason': next_state.reason, 'phase': next_state.phase})] if model else [
+                'reason': next_state.reason, 'phase': next_state.phase, 'provider_call_id': next_state.provider_call_id,
+                'repair_attempts': next_state.repairs, 'model_confirmed': next_state.model.confirmed,
+                'model_ambiguous': next_state.model.ambiguous})] if model else [
                 ('TOOL_FAILED' if failed else 'TOOL_COMPLETED', {'action_id': action_id,
-                    'reason': next_state.reason, 'observed': list(next_state.observed)})]
+                    'reason': next_state.reason, 'observed': list(next_state.observed),
+                    'provider_call_id': state.provider_call_id})]
             if next_state.reason == 'policy_denied':
                 events.append(('ACTION_DENIED', {'action_id': action_id, 'reason': 'policy_denied'}))
             if commit(next_state, events):

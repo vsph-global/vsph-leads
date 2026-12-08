@@ -110,7 +110,7 @@ export function AdaptiveSection({companyId}:{companyId:string}){
         <span>{d.config.limits.model_decisions} model decisions · {d.config.limits.tool_calls} lookups · 0 HTTP requests</span>
       </li>)}</ul>}
       {selected&&<div className="evidence profile-source">
-        <p>Frozen model: {selected.config.model_id}. {selected.config.scope.length} scoped observations.</p>
+        <p>Frozen model: {selected.config.model_id}. {selected.config.scope.length} scoped observations. Native mock preflight: structured output and tool calling supported in fixtures only.</p>
         <p><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Confirm mock investigation</label></p>
         <button disabled={busy||!confirmed||!eligible} onClick={start}>Start investigation</button>
         <ul className="profile-observations">{runs.filter(r=>r.draft_id===selected.id).map(r=><li key={r.id}>
@@ -131,6 +131,7 @@ export function AdaptiveSection({companyId}:{companyId:string}){
           <p>Mock token counters: {run.job.result.model_usage.input_tokens} input · {run.job.result.model_usage.output_tokens} output (no real inference).</p>
           <p>Tool calls: {run.job.result.tool_usage.attempted} attempted · {run.job.result.tool_usage.confirmed} confirmed · {run.job.result.tool_usage.ambiguous} ambiguous.</p>
           <p>Adaptive findings: {run.job.result.findings.length} · Deterministic measured findings: {run.job.result.baseline_findings.length}. Mock comparison, not model quality.</p>
+          <p>Baseline: {run.job.result.comparison.rule_version} · 0 model decisions · 0 tool calls · 0 HTTP requests. Omitted by adaptive run: {run.job.result.comparison.omitted_by_model.length} · additional: {run.job.result.comparison.additional_by_model.length}.</p>
           <ul className="profile-observations">{run.job.result.findings.map(id=><li key={id}>
             <strong>{selectedAudit?.observations.find(e=>e.evidence_id===id)?.check_id??'Stored finding'}</strong>
             <span>{id}</span><p>{selectedAudit?.observations.find(e=>e.evidence_id===id)?.excerpt??'Inspect the selected audit for provenance.'}</p>

@@ -30,7 +30,7 @@ def build_request(state: State) -> MockRequest:
                  'excerpt_untrusted': e.excerpt[:120], 'limitation_untrusted': e.limitation[:80]}
                 if e.evidence_id in state.observed else {})} for e in state.scope]
     context = json.dumps({'company_id': state.company_id, 'evidence_catalog': catalog,
-                          'schema_repair': bool(state.repairs)}, separators=(',', ':'))
+                          'schema_repair': bool(state.repairs), 'last_provider_call_id': state.provider_call_id}, separators=(',', ':'))
     if len(context.encode()) > 8192:
         raise ValueError('Context exceeds synthetic bound')
     policy = ('Synthetic evidence only. Use one native lookup_evidence call to inspect listed IDs. '

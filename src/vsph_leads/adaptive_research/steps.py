@@ -65,6 +65,7 @@ class State:
     no_progress: int = 0
     findings: tuple[str, ...] = ()
     reason: str | None = None
+    provider_call_id: str | None = None
 
     def __post_init__(self):
         if (self.provider not in ('openai', 'ollama') or not self.job_id or not self.company_id or not self.model_id
@@ -126,7 +127,9 @@ def model_result(state: State, action_id: str, response: object) -> State:
     tokens = _usage_tokens(state.provider, response)
     state = replace(state, phase='ready', model=state.model.settle(tokens is not None, *(tokens or (0, 0))))
     try:
-        proposal = normalize(state.provider, response).proposal
+        decision = normalize(state.provider, response)
+        proposal = decision.proposal
+        state = replace(state, provider_call_id=decision.call_id)
     except PolicyDenied:
         return stop(state, 'policy_denied')
     except InvalidDecision:

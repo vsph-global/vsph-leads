@@ -43,6 +43,8 @@ def make_run(client, company, audit, provider='openai', models=4, tools=2, reque
     assert saved.status_code == 201, saved.text
     draft = saved.json()
     assert draft['config']['evidence'] == 'mocked'
+    assert draft['config']['preflight']['tool_calling']['evidence'] == 'mocked'
+    assert draft['config']['preflight']['structured_output']['status'] == 'supported'
     assert draft['config']['limits']['http_requests'] == 0
     endpoint = '/api/durable/drafts/'+draft['id']+'/runs'
     assert client.post(endpoint, json={'request_id':request_id}, headers=headers(client)).status_code == 409
@@ -74,6 +76,9 @@ def test_public_seam_and_mixed_history(workspace, provider):
         run = store.get_run(run_id)
         assert run.status == 'completed' and run.stop_reason == 'assessment'
         assert run.job.result.findings == run.job.result.baseline_findings
+        assert run.job.result.comparison.omitted_by_model == ()
+        assert run.job.result.comparison.additional_by_model == ()
+        assert run.job.result.comparison.model_decisions == 0 and not run.job.result.comparison.quality_claim
         assert run.job.result.findings and run.job.result.evidence == 'mocked'
         assert run.job.result.model_usage.confirmed == 2
         assert run.job.result.model_usage.ambiguous == 0
