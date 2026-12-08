@@ -2,8 +2,10 @@
 
 - Milestone: M2
 - Track: Core
-- Status: OPEN (dependency-gated)
-- Owner: Unassigned
+- Status: IN_REVIEW (feature-local implementation; production integration and verification pending)
+- Owner: @ThunderKhan
+- Branch: `tct/TCT-008-skill-draft`
+- Base: `73ecc5f2d4f1e9490bf8c35ca2f13c42a5fb3bcb`
 - Blocked by: [TCT-003](TCT-003-seeded-discovery.md), [TCT-006](TCT-006-company-profile.md)
 - Suggested parallel partner: [TCT-007](TCT-007-http-audit.md)
 - Shared-file writer: No; consume accepted interfaces. Coordinate/serialize any unavoidable shared edit.
@@ -14,8 +16,8 @@ Render the skill launcher and configure typed targeting/source/provider/limits w
 
 ## Write boundary
 
-- `src/vsph_leads/features/skill_draft/**`
-- `frontend/src/features/skill-draft/**`
+- `src/vsph_leads/skill_draft/**` (actual flat package structure)
+- `frontend/src/skill-draft/**` (actual flat feature structure)
 - `tests/features/skill-draft/**`
 - This ticket record; all other feature paths read-only.
 - No shared registration, migration, manifest or contract edits while peer holds the slot; use accepted extension seam or serialize a short integration step in the same PR.
@@ -34,3 +36,32 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [15_SKILLS.md](../15_
 ## Evidence and handoff
 
 Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
+
+## Feature-local implementation evidence — 2026-12-08
+
+Coordinator explicitly assigned TCT-008 and accepted its direct prerequisites (TCT-003 and TCT-006); TCT-005's historical administrative status does not block work. No predecessor ticket was edited. At initial and repeated inspection, official main and fork main matched at 73ecc5f2d4f1e9490bf8c35ca2f13c42a5fb3bcb. TCT-007 retains the shared-write slot and has an active branch; its local working changes cannot be observed. The feature branch was created from this immutable revision using the GitHub connector. Windows checkout and Git clone in the Linux container were unavailable (DNS failure); no shared primary checkout was changed.
+
+- Registry v1: six reviewed skills, four typed configuration schemas, two capability-only previews, explicit source/model/policy/evidence requirements, trusted caps and availability reasons. Recorded-source ID, version and bounds reuse the accepted SourceRequest contract. Stored audit/contact targets resolve through the existing company read seam; no arbitrary URL or claim of verified identity. Proposed audit/contact cap 0–1 is draft-only, not an approved network budget.
+- DraftRequest / PlanPreview v1: strict bounded envelope, field-level semantic errors, normalized effective inputs, applied defaults, stored target, source/provider intent, capability and policy decisions. Invalid effective plan is null. Preview is structurally read-only; all authorized external requests/model calls are zero and execution is always disabled. No run engine, migration, source execution, model inference or contact collection. Existing replay endpoint is unchanged.
+- Feature-local router exposes GET /api/research-skills and POST /api/research-skills/preview; production middleware remains untouched. React launcher loads registry, configures fields, uses selected company context without replacing stored search, caches per-skill inputs, aborts and guards asynchronous previews, shows field errors, effective inputs and reasons, restores trigger focus on dismissal, and disables start. Comparison is not treated as a run. Responsive CSS uses existing VSPH tokens.
+- TCT-011 handoff: src/vsph_leads/skill_draft/README.md and tests/features/skill-draft/fixtures/research-draft-v1.json (three complete representative request/response pairs). Future run service must revalidate trusted inputs/capabilities/policy on the server; a client preview cannot confer authority.
+
+### Focused verification
+
+Tested registry/API/contract code revision: 9cf4f2bcf4f89f1f34de376c337a58e179b2d6ed (feature-local subset). Linux Python 3.13.5, Pydantic 2.13.5, FastAPI 0.128.2, pytest 9.0.2; reconstructed the relevant recorded-source request contract, not the full repository or real storage. Before implementation the first test failed at import/collection because the module did not yet exist; this is not a full behavioral red-green cycle. Fresh focused commands:
+
+- PYTHONPATH=src python -m pytest -q tests/features/skill-draft/test_skill_draft.py tests/features/skill-draft/test_skill_draft_api.py — PASS, 4 passed in 0.31 s. Domain + feature-only FastAPI router with controlled read-only company lookup, not production middleware or SQLite.
+- tsc --target ES2022 --module commonjs --lib ES2022,DOM --strict --noUnusedLocals --noUnusedParameters --outDir api-build frontend/src/skill-draft/api.ts — PASS (global TS 5.8.3).
+- SKILL_API_MODULE pointing at compiled api.js, node --test tests/features/skill-draft/contract.test.cjs — PASS, 4 passed, 0 failed, 0 skipped (Node v22.16.0). Registry validation, shared fixtures, stale/mismatched response rejection, zero-effect invariants, local session/preview endpoint and signal propagation. No React DOM interaction verified.
+- python -m compileall -q src/vsph_leads/skill_draft tests/features/skill-draft — PASS for reconstructed local domain/router/focused test subset only.
+- Git blob identity: registry.py 18aaa53e9fe0324f55ec6bca91c0005e59ada134, router.py 569e2cc75842c9a0de4af08066f22b6527ce7c01, api.ts 9d899a7c8d8ede253679fe0ed7a01b5ee6017cfb, test_skill_draft.py 7771877feeb9eed14e5b050c63e33f63a3f39e18, test_skill_draft_api.py 4b821db8ea331dc735873c643c856d6367f52754, contract.test.cjs d4c9e9357cd40cb8c6dc4a5c6cd3086a57341699, research-draft-v1.json 735e3178394f2c7abb4e371c6a1238605c80e754. Fixture parity checked via actual feature API and Node tests. Full Git working-tree diff check NOT RUN.
+
+### Pending production integration and review
+
+BLOCKED: shared app.py and Discover.tsx registration while TCT-007 retains the slot. The two minimal shared edits and handoff are described in the feature README. Do not merge this branch as if the launcher were already reachable. The same implementation PR must contain serialized integration after upstream sync. The production regression module tests Host/Origin/CSRF, actual stored-company reads, SQLite logical snapshots before/after preview, stale async response, switching, focus, narrow viewport and external-request exclusion; NOT RUN. It explicitly skips when the production router is not yet registered; browser also requires built frontend. Remove the temporary registration skip after integration.
+
+NOT RUN/BLOCKED: full locked dependency installation, full TypeScript/React build, integrated API/SQLite/browser regressions, desktop/narrow screenshots, real visual/accessibility review, full app/M0 regression, Windows checks, independent human review, configured CI. No claim of actual UI acceptance or no persisted side effects at the production seam. No real data, live research, paid calls, deployments or outreach. No new run/campaign ID is generated by preview.
+
+Skills actually read: vendored implement, tdd, interface-design, code-review and verification-before-completion entrypoints. Applied domain/API/client contract seams, VSPH tokens/native controls, scoped comparison and evidence-first handoff; independent sub-agent code review was not available. Complete START and selected ticket read; longer required specifications were fetched and targeted sections inspected, but not every line of the longer/truncated documents was independently reviewed. No skill installers/scripts executed. No automatic merge.
+
+Next authorized action: coordinator release/serialize shared integration with TCT-007, synchronize base, register router and launcher, execute locked build and full verification in isolated checkout, inspect actual screenshots, update this same PR and obtain explicit TCT-008 acceptance. All acceptance boxes remain unchecked.
