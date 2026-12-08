@@ -2,7 +2,7 @@
 
 - Milestone: M2
 - Track: Core
-- Status: IN_REVIEW
+- Status: DONE
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-007-http-audit`
 - Base: `73ecc5f2d4f1e9490bf8c35ca2f13c42a5fb3bcb`
@@ -26,10 +26,10 @@ Paths are proposed until verified against the actual tree. No unrelated scaffold
 
 ## Acceptance and verification
 
-- [ ] Controlled transport checks URL/DNS/redirect/actual egress, limits, robots/policy, statuses; evidence timestamp and coverage; blocked != broken; no raw HTML; artifact safety; negative network tests.
-- [ ] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
-- [ ] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
-- [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
+- [x] Controlled synthetic transport checks URL/simulated DNS/peer/redirect, limits, recorded robots/policy, statuses; evidence timestamp and coverage; blocked != broken; no raw HTML; negative network tripwires. Live transport and production egress validation remain outside the accepted synthetic scope.
+- [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
+- [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
+- [x] Record tested revision, commands/results, limitations and scoped coordinator disposition in this ticket for inclusion in the single implementation PR.
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [08_WEBSITE_AUDIT.md](../08_WEBSITE_AUDIT.md), [12_SECURITY.md](../12_SECURITY.md), [10_DATA.md](../10_DATA.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
 
@@ -45,12 +45,12 @@ Coordinator authorized implementation and scoped TCT-005 closure, not live acqui
 - Additive `0003_http_audit`: immutable audit metadata plus ordered company-scoped observations with composite FK, atomic transaction, request-ID idempotency and history. No raw HTML, screenshots or artifact files. UTC replay capture time, policy/catalog/check versions, stable audit/evidence IDs, bounded excerpts, source URL, coverage and limitations. Prior migrations unchanged. No destructive downgrade; restore reviewed backup.
 - Public seam for later TCT-009/TCT-014: `AuditRequest`, `AuditRead`, `ObservationRead`, `AuditService.run/history/get_evidence`; typed company-scoped retrieval and bounded HTTP-specific write. Later browser/contact writers need their own exercised typed extensions and policy enforcement, not arbitrary insertion into HTTP records. API GET/POST /api/companies/{company_id}/audits; GET /api/companies/{company_id}/audits/{audit_id}/evidence/{evidence_id}; CLI audit-recorded, audit-history, audit-evidence. Existing loopback Host/Origin/CSRF middleware retained. Profile Audit tab reads history only unless explicitly confirmed synthetic replay; text-only evidence, no active website content.
 
-### Fresh verification and limitations
+### Initial implementation verification and limitations (historical)
 
 - PASS: reconstructed three exact candidate blobs in Linux, checked their Git blob SHA: checks.py `8161d5bfe0a7fc12279d5d4d695c6efd8407b07d`, transport.py `33d5284fae82378fe5b2e7064351390f5975b7db`, test_http_audit_transport.py `68c9ac7df07cac985f618df3a76bdb27fd8a3dce`. `PYTHONPATH=src python -m pytest -q tests/features/http-audit/test_http_audit_transport.py`: 30 passed, 0.09s (Python 3.13.5). Includes simulated egress controls, bounds, malicious HTML, blocked/unknown semantics and socket/DNS tripwires. Direct healthy replay: three requests, 15 observations, six distinct measured checks.
 - NOT RUN: service/API/CLI/migration/backup-restore integration tests and contextual Playwright test authored but not executed here; full application and M0 regression suites, frontend build/typecheck, full compile, CI/lint and Windows verification not run. Full checkout blocked by DNS. The 30 tests are fresh core-only evidence, not proof of complete vertical-slice acceptance. The service integration test expected coverage was corrected to six based on direct core output; integration assertion remains unexecuted.
 - Actual live egress, real DNS, TLS, robots retrieval/parser and browser checks NOT RUN and disabled/not implemented by design. Offline replay limits do not establish production network security. No cross-run global scheduler/concurrency; no real prospect collection, external website requests or paid calls. Human review and technical integration verification remain pending. Standards/spec self-review only; no independent peer review or full security certification. Skills consulted: implement, tdd, security-threat-model, database-migration, code-review and verification-before-completion (no spawned parallel review agents). Full mandated documentation review not claimed where connector output truncated.
-- Acceptance boxes remain open until remaining evidence is supplied. Do not merge automatically.
+- At initial handoff, acceptance boxes remained open pending Windows evidence and coordinator disposition. Superseded for the synthetic slice by the closure record below. No automatic merge.
 
 ### Windows verification and demonstration
 
@@ -86,4 +86,14 @@ uv run vsph-leads audit-history $company
 uv run vsph-leads serve
 ```
 
-Manually navigate to http://127.0.0.1:8765/, select Aster Forge, open Audit, inspect stored evidence, explicitly confirm another fixture replay and verify history. Never use operator database or real websites. Human review of exact implementation revision, integration and security limitations required before DONE (on merge).
+Manually navigate to http://127.0.0.1:8765/, select Aster Forge, open Audit, inspect stored evidence, explicitly confirm another fixture replay and verify history. Never use operator database or real websites. The original handoff requested human review before closure; see the scoped coordinator disposition below. Manual UI inspection is recommended but is not claimed as completed.
+
+### Windows verification and coordinator closure — 2026-12-08
+
+Owner-provided Windows PowerShell transcript verifies exact implementation revision `158ac815f11a249e8797c53fa0a275a2166a0f2a` on `tct/TCT-007-http-audit` (Python 3.12.10). Remote comparison at review confirmed one implementation commit ahead and zero behind upstream `main` at `73ecc5f2d4f1e9490bf8c35ca2f13c42a5fb3bcb`, with 19 changed paths matching the documented boundary, including the authorized TCT-005 reconciliation.
+
+- PASS: `uv sync --locked --extra test`, frontend `npm ci`, `npm run typecheck`, `npm run build`, Chromium installation, `uv run pytest tests/features/http-audit -v` (33 passed), `uv run pytest -q` (58 passed, including contextual Playwright and service/API/CLI/migration/backup-restore coverage), `uv run python -m compileall -q src migrations tests`, and `git diff --check upstream/main...HEAD`.
+- PASS: M0 unittest regressions (integration 10, runtime 15, website 20, contacts 25) and discovery pytest regressions (20). Total: 148 tests across full application and M0 suites; 181 successful executions including the repeated focused suite. Starlette/AnyIO deprecation and uv hardlink fallback warnings were non-blocking.
+- PASS: temporary database initialization, fictional seed import, initial empty audit history, healthy replay (completed, 3/8 requests, 6/14 measured checks), repeated request-ID idempotency, broken replay (partial, 2/8 requests, 5/14 measured checks), missing metadata/noindex/recorded HTTP 404 findings and history containing exactly two audits. Local server and frontend assets returned HTTP 200. No manual Audit-tab inspection is evidenced; the automated contextual Playwright test passed. No remote CI, independent peer review, live DNS/TLS/robots retrieval or production egress validation is claimed.
+
+The human coordinator explicitly requested TCT-007 be marked DONE after reviewing the supplied Windows verification, for the bounded synthetic implementation, before opening its single upstream PR. This is a scoped coordinator disposition, not independent peer review or production security certification. The initial pending integration/Windows verification and acceptance status are superseded by the results and disposition above; residual synthetic-only limitations remain in force. No real website acquisition, scoring or lead qualification is authorized. Subsequent tickets may proceed on the accepted synthetic interface once the implementation is integrated; no stale IN_REVIEW status blocks them. DONE records accepted ticket scope, not an assertion that the PR has already merged. Merge remains a separate coordinator action.
