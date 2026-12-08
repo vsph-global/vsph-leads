@@ -1,10 +1,12 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import {getAudits,type Audit} from '../http-audit/api';
 import {eventTypes,eventsPath,runEvent,terminalStatuses,type RunEvent} from '../durable-run/api';
 import {providers,listDrafts,listRuns,saveDraft,startRun,cancelRun,getRun,type Draft,type Run,type Provider} from './api';
 
 const label=(s:string)=>s.replaceAll('_',' ');
 export function AdaptiveSection({companyId}:{companyId:string}){
+  const auditControlId=useId();
+  const providerControlId=useId();
   const [audits,setAudits]=useState<Audit[]>([]);
   const [eligible,setEligible]=useState(false);
   const [drafts,setDrafts]=useState<Draft[]>([]);
@@ -92,11 +94,11 @@ export function AdaptiveSection({companyId}:{companyId:string}){
       {eligible&&<div className="evidence profile-source">
         <h4>Save an investigation draft</h4>
         {!audits.length&&<p>Run a synthetic HTTP audit in the Audit tab first.</p>}
-        <p><label>Stored audit <select value={auditId} disabled={busy} onChange={e=>setAuditId(e.target.value)}>
+        <p><label htmlFor={auditControlId}>Stored audit</label> <select id={auditControlId} value={auditId} disabled={busy} onChange={e=>setAuditId(e.target.value)}>
           <option value="">Select a stored audit</option>{audits.map(a=><option key={a.id} value={a.id}>{a.fixture} · {a.completed_at}</option>)}
-        </select></label></p>
-        <p><label>Mock provider <select value={provider} disabled={busy} onChange={e=>{const p=providers.find(v=>v===e.target.value);if(p)setProvider(p);}}>
-          {providers.map(p=><option key={p} value={p}>{p}</option>)}</select></label></p>
+        </select></p>
+        <p><label htmlFor={providerControlId}>Mock provider</label> <select id={providerControlId} value={provider} disabled={busy} onChange={e=>{const p=providers.find(v=>v===e.target.value);if(p)setProvider(p);}}>
+          {providers.map(p=><option key={p} value={p}>{p}</option>)}</select></p>
         <p><label>Model decision limit (0–8) <input type="number" min={0} max={8} value={models} disabled={busy}
           onChange={e=>setModels(Math.max(0,Math.min(8,Math.trunc(Number(e.target.value)||0))))}/></label></p>
         <p><label>Evidence lookup limit (0–12) <input type="number" min={0} max={12} value={tools} disabled={busy}
