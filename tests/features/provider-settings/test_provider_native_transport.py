@@ -54,7 +54,12 @@ def test_local_fixed_host_and_no_authentication_or_proxy(monkeypatch):
         assert conn.request.call_count == 2
 
 
-@pytest.mark.parametrize('body,encoding', [(b'x'*(MAX_BYTES+1),'identity'),(b'bad JSON','identity'),(b'{}','gzip'),(b'[]','identity')])
+@pytest.mark.parametrize('body,encoding', [
+    pytest.param(b'x'*(MAX_BYTES+1), 'identity', id='oversized-body'),
+    pytest.param(b'bad JSON', 'identity', id='malformed-json'),
+    pytest.param(b'{}', 'gzip', id='unsupported-encoding'),
+    pytest.param(b'[]', 'identity', id='non-object-json'),
+])
 def test_response_bounds_and_type(body,encoding):
     with patch('http.client.HTTPConnection') as connect:
         connect.return_value.getresponse.return_value = Response(200,body,encoding)
