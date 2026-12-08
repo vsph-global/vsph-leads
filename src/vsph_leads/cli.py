@@ -16,6 +16,9 @@ from .discovery.source import SOURCE_ID, SourceRequest
 from .http_audit.checks import Fixture
 from .http_audit.contracts import AuditRequest
 from .http_audit.service import AuditService
+from .browser_audit.capture import Fixture as BrowserFixture
+from .browser_audit.contracts import BrowserRequest
+from .browser_audit.service import BrowserAuditService
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -50,6 +53,21 @@ def main(argv: list[str] | None = None) -> int:
     evidence.add_argument('company_id')
     evidence.add_argument('audit_id')
     evidence.add_argument('evidence_id')
+    browser = commands.add_parser('browser-audit')
+    browser.add_argument('company_id')
+    browser.add_argument('http_audit_id')
+    browser.add_argument('http_evidence_id')
+    browser.add_argument('--fixture',choices=get_args(BrowserFixture),default='healthy')
+    browser.add_argument('--confirm',action='store_true')
+    browser.add_argument('--request-id')
+    browser_history=commands.add_parser('browser-audit-history')
+    browser_history.add_argument('company_id')
+    browser_history.add_argument('--limit',type=int,default=10)
+    browser_history.add_argument('--offset',type=int,default=0)
+    browser_evidence=commands.add_parser('browser-audit-evidence')
+    browser_evidence.add_argument('company_id')
+    browser_evidence.add_argument('audit_id')
+    browser_evidence.add_argument('evidence_id')
     commands.add_parser('serve')
     args = parser.parse_args(argv)
     try:
@@ -81,6 +99,18 @@ def main(argv: list[str] | None = None) -> int:
                         fixture=args.fixture,request_limit=args.request_limit))
                     print(result.model_dump_json())
                     return 0 if result.status in ('completed','partial') else 3
+                elif args.command.startswith('browser-audit'):
+                    browser_service=BrowserAuditService(engine,service,AuditService(engine,service),args.db)
+                    if args.command=='browser-audit':
+                        result=browser_service.run(args.company_id,BrowserRequest(
+                            request_id=args.request_id or str(uuid4()),confirmed=args.confirm,fixture=args.fixture,
+                            http_audit_id=args.http_audit_id,http_evidence_id=args.http_evidence_id))
+                        print(result.model_dump_json())
+                        return 0 if result.status in ('completed','partial') else 3
+                    elif args.command=='browser-audit-history':
+                        result=browser_service.history(args.company_id,args.limit,args.offset)
+                    else:
+                        result=browser_service.get_evidence(args.company_id,args.audit_id,args.evidence_id)
                 elif args.command == 'audit-history':
                     result = AuditService(engine,service).history(args.company_id,args.limit,args.offset)
                 elif args.command == 'audit-evidence':

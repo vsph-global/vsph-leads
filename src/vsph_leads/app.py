@@ -16,6 +16,8 @@ from .discovery.service import DiscoveryService
 from .http_audit.router import router as audit_router
 from .http_audit.service import AuditService
 from .skill_draft.router import router as skill_draft_router
+from .browser_audit.router import router as browser_audit_router
+from .browser_audit.service import BrowserAuditService
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:
@@ -34,6 +36,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
             require_initialized(engine)
             app.state.discovery = DiscoveryService(engine)
             app.state.audit = AuditService(engine, app.state.discovery)
+            app.state.browser_audit = BrowserAuditService(engine, app.state.discovery, app.state.audit, db or default_db())
             yield
         finally:
             engine.dispose()
@@ -82,6 +85,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
     app.include_router(router)
     app.include_router(audit_router)
     app.include_router(skill_draft_router)
+    app.include_router(browser_audit_router)
     dist = ROOT / 'frontend' / 'dist'
     if dist.is_dir():
         app.mount('/', StaticFiles(directory=dist, html=True), name='frontend')
