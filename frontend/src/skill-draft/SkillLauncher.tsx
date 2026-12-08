@@ -3,7 +3,8 @@ import {loadSkills, previewDraft, type DraftRequest, type InputField, type Input
 import './skill-draft.css';
 
 const display = (v: Value | undefined) => v === null || v === undefined || v === '' ? 'Not specified' : String(v);
-const choiceLabel = (v: string) => ({synthetic_directory_v1: 'Synthetic directory recording', none: 'No provider selected', ollama: 'Ollama (unavailable)', openai: 'OpenAI (unavailable)', website_modernization: 'Website modernization', homepage: 'Homepage only', public_business_channel: 'Public business channels'}[v] ?? v);
+const choiceLabels: Record<string, string> = {synthetic_directory_v1: 'Synthetic directory recording', none: 'No provider selected', ollama: 'Ollama (unavailable)', openai: 'OpenAI (unavailable)', website_modernization: 'Website modernization', homepage: 'Homepage only', public_business_channel: 'Public business channels'};
+const choiceLabel = (v: string) => choiceLabels[v] ?? v;
 const fieldValue = (field: InputField, draft: Inputs) => Object.hasOwn(draft, field.key) ? draft[field.key] : field.default;
 
 function ConfigurationField({field, value, error, companyId, onChange}: {
@@ -29,7 +30,7 @@ function ConfigurationField({field, value, error, companyId, onChange}: {
 }
 function Preview({plan, skill}: {plan: PlanPreview; skill: Skill}) {
   return <>
-    <h3>{plan.valid ? 'Valid configuration · execution unavailable' : 'Configuration needs revision'}</h3>
+    <h3>{plan.valid ? skill.fields.length ? 'Valid configuration · execution unavailable' : 'Capability preview · configuration unavailable' : 'Configuration needs revision'}</h3>
     {!plan.valid && <ul className="skill-error">{Object.entries(plan.errors).map(([k,v]) => <li key={k}>{skill.fields.find(f => f.key === k)?.label ?? k}: {v}</li>)}</ul>}
     {plan.effective !== null && <div className="skill-effective"><dl>{skill.fields.map(f => <div key={f.key}><dt>{f.label}</dt>
       <dd>{f.kind === 'choice' && typeof plan.effective?.[f.key] === 'string' ? choiceLabel(String(plan.effective[f.key])) : display(plan.effective?.[f.key])}
@@ -71,7 +72,7 @@ export function SkillLauncher({companyId}: {companyId: string | null}) {
       .catch((err: unknown) => {if (!controller.signal.aborted) setRegistryError(err instanceof Error ? err.message : 'Skills unavailable.');});
     return () => controller.abort();
   }, [retry]);
-  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => () => {request.current?.abort();}, []);
   useEffect(() => {if (activeId) heading.current?.focus();}, [activeId]);
   useEffect(() => {if (plan) previewHeading.current?.focus();}, [plan]);
   function invalidate() {
@@ -136,7 +137,7 @@ export function SkillLauncher({companyId}: {companyId: string | null}) {
           <div role="status">{pending ? 'Validating locally.' : plan ? plan.valid ? 'Configuration is valid. Execution is disabled.' : 'Validation found errors.' : 'No current preview. Review inputs and request validation.'}</div>
           {error && <p role="alert" className="skill-error">{error}</p>}
           {plan && <Preview plan={plan} skill={active}/>}
-          <p>{active.reason}</p><button type="button" disabled>Start research (unavailable)</button>
+          <p>{active.reason}</p>{active.skill_id === 'compare_leads' ? <button type="button" disabled>Compare stored leads (unavailable)</button> : <button type="button" disabled>Start research (unavailable)</button>}
         </section>
       </div>
     </div>}

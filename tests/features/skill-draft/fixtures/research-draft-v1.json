@@ -1,0 +1,252 @@
+[
+  {
+    "name": "valid_recorded",
+    "request": {
+      "schema_version": 1,
+      "skill_id": "business_discovery",
+      "skill_version": 1,
+      "inputs": {
+        "query": " Forge ",
+        "city": "Sample North"
+      }
+    },
+    "response": {
+      "schema_version": 1,
+      "requested": {
+        "schema_version": 1,
+        "skill_id": "business_discovery",
+        "skill_version": 1,
+        "inputs": {
+          "query": " Forge ",
+          "city": "Sample North"
+        }
+      },
+      "effective": {
+        "query": "forge",
+        "city": "sample north",
+        "industry": null,
+        "source_id": "synthetic_directory_v1",
+        "candidate_limit": 20,
+        "request_limit": 1
+      },
+      "applied_defaults": [
+        "source_id",
+        "candidate_limit",
+        "request_limit"
+      ],
+      "valid": true,
+      "errors": {},
+      "capabilities": [
+        {
+          "id": "recorded_source",
+          "available": true,
+          "reason": "Synthetic recording only; not live coverage."
+        },
+        {
+          "id": "durable_run",
+          "available": false,
+          "reason": "Durable research execution service is not available (TCT-011)."
+        }
+      ],
+      "source_requirements": [
+        "synthetic_directory_v1"
+      ],
+      "model_requirements": [],
+      "provider_selection": "none",
+      "policy_refs": [
+        "docs/12_SECURITY.md",
+        "docs/M0_FEASIBILITY.md",
+        "recorded-only-v1"
+      ],
+      "evidence_requirements": [
+        "Source attribution, observation timestamp and identity uncertainty"
+      ],
+      "blockers": [
+        "Durable research execution service is not available (TCT-011)."
+      ],
+      "stored_target": null,
+      "execution_eligible": false,
+      "authorized_external_requests": 0,
+      "authorized_model_calls": 0,
+      "restrictions": [
+        "Local synthetic scope only.",
+        "Preview cannot acquire, persist, audit, infer or dispatch.",
+        "Configured caps are not execution permission."
+      ]
+    }
+  },
+  {
+    "name": "invalid_policy",
+    "request": {
+      "schema_version": 1,
+      "skill_id": "business_discovery",
+      "skill_version": 1,
+      "inputs": {
+        "query": "forge",
+        "source_id": "unapproved_source",
+        "candidate_limit": 21
+      }
+    },
+    "response": {
+      "schema_version": 1,
+      "requested": {
+        "schema_version": 1,
+        "skill_id": "business_discovery",
+        "skill_version": 1,
+        "inputs": {
+          "query": "forge",
+          "source_id": "unapproved_source",
+          "candidate_limit": 21
+        }
+      },
+      "effective": null,
+      "applied_defaults": [
+        "request_limit"
+      ],
+      "valid": false,
+      "errors": {
+        "source_id": "Selection is not permitted for this skill.",
+        "candidate_limit": "Enter an integer from 1 to 20."
+      },
+      "capabilities": [
+        {
+          "id": "recorded_source",
+          "available": true,
+          "reason": "Synthetic recording only; not live coverage."
+        },
+        {
+          "id": "durable_run",
+          "available": false,
+          "reason": "Durable research execution service is not available (TCT-011)."
+        }
+      ],
+      "source_requirements": [
+        "synthetic_directory_v1"
+      ],
+      "model_requirements": [],
+      "provider_selection": null,
+      "policy_refs": [
+        "docs/12_SECURITY.md",
+        "docs/M0_FEASIBILITY.md",
+        "recorded-only-v1"
+      ],
+      "evidence_requirements": [
+        "Source attribution, observation timestamp and identity uncertainty"
+      ],
+      "blockers": [
+        "Durable research execution service is not available (TCT-011)."
+      ],
+      "stored_target": null,
+      "execution_eligible": false,
+      "authorized_external_requests": 0,
+      "authorized_model_calls": 0,
+      "restrictions": [
+        "Local synthetic scope only.",
+        "Preview cannot acquire, persist, audit, infer or dispatch.",
+        "Configured caps are not execution permission."
+      ]
+    }
+  },
+  {
+    "name": "unavailable_opportunity",
+    "request": {
+      "schema_version": 1,
+      "skill_id": "opportunity_finder",
+      "skill_version": 1,
+      "inputs": {
+        "query": "forge",
+        "provider": "ollama",
+        "request_limit": 0
+      }
+    },
+    "response": {
+      "schema_version": 1,
+      "requested": {
+        "schema_version": 1,
+        "skill_id": "opportunity_finder",
+        "skill_version": 1,
+        "inputs": {
+          "query": "forge",
+          "provider": "ollama",
+          "request_limit": 0
+        }
+      },
+      "effective": {
+        "query": "forge",
+        "city": null,
+        "industry": null,
+        "service": "website_modernization",
+        "source_id": "synthetic_directory_v1",
+        "provider": "ollama",
+        "candidate_limit": 20,
+        "request_limit": 0
+      },
+      "applied_defaults": [
+        "service",
+        "source_id",
+        "candidate_limit"
+      ],
+      "valid": true,
+      "errors": {},
+      "capabilities": [
+        {
+          "id": "recorded_source",
+          "available": true,
+          "reason": "Synthetic recording only; not live coverage."
+        },
+        {
+          "id": "approved_live_source",
+          "available": false,
+          "reason": "No live source approved under restricted M0."
+        },
+        {
+          "id": "model_provider",
+          "available": false,
+          "reason": "Provider configuration is not available in this slice; no provider is authorized."
+        },
+        {
+          "id": "qualification",
+          "available": false,
+          "reason": "Qualification is not implemented."
+        },
+        {
+          "id": "durable_run",
+          "available": false,
+          "reason": "Durable research execution service is not available (TCT-011)."
+        }
+      ],
+      "source_requirements": [
+        "synthetic_directory_v1",
+        "approved_live_source"
+      ],
+      "model_requirements": [
+        "ollama",
+        "openai"
+      ],
+      "provider_selection": "ollama",
+      "policy_refs": [
+        "docs/12_SECURITY.md",
+        "docs/M0_FEASIBILITY.md"
+      ],
+      "evidence_requirements": [
+        "Evidence-linked service fit, uncertainty and qualification rubric"
+      ],
+      "blockers": [
+        "Durable research execution service is not available (TCT-011).",
+        "No live source approved under restricted M0.",
+        "Provider configuration is not available in this slice; no provider is authorized.",
+        "Qualification is not implemented.",
+        "Recorded request cap is zero."
+      ],
+      "stored_target": null,
+      "execution_eligible": false,
+      "authorized_external_requests": 0,
+      "authorized_model_calls": 0,
+      "restrictions": [
+        "Local synthetic scope only.",
+        "Preview cannot acquire, persist, audit, infer or dispatch.",
+        "Configured caps are not execution permission."
+      ]
+    }
+  }
+]
