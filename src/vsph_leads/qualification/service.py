@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 from uuid import NAMESPACE_URL, uuid5
+from urllib.parse import urlsplit
 
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
@@ -77,6 +78,12 @@ class QualificationService:
             try:
                 valid = (ref.company_id == company_id and _utc(ref.captured_at) <= now
                          and ref.id not in {item.id for item in refs})
+                if ref.source_url is not None:
+                    url = urlsplit(ref.source_url)
+                    valid = valid and url.scheme in ('http', 'https') and bool(url.hostname and url.hostname.endswith('.test'))
+                    valid = valid and url.username is None and url.password is None
+                elif ref.kind != 'identity':
+                    valid = False
             except ValueError:
                 valid = False
             if not valid:
@@ -109,7 +116,8 @@ class QualificationService:
             health.append(AuditScopeRead(id=http.id, kind='http', status=http.status,
                                          measured_checks=http.measured_checks, intended_checks=http.intended_checks,
                                          completed_at=http.completed_at))
-            if http.catalog_version != 'http-v1' or http.policy_version != 'synthetic-http-v1':
+            if (http.catalog_version != 'http-v1' or http.policy_version != 'synthetic-http-v1'
+                    or (fixture and http.website_target != eligibility.target)):
                 evidence_problem = True
             for item in http.observations:
                 try:
@@ -121,7 +129,7 @@ class QualificationService:
                     continue
                 add(EvidenceRef(id=item.evidence_id, company_id=item.company_id, kind='http',
                                 parent_id=http.id, source_url=item.source_url, captured_at=item.captured_at,
-                                status=item.status if item.coverage == 'measured_fixture' else 'unmeasured',
+                                status=item.status, coverage=item.coverage,
                                 observation=item.excerpt, limitation=item.limitation,
                                 check_id=item.check_id, version=item.check_version))
 
@@ -133,7 +141,8 @@ class QualificationService:
             if (http is None or browser.http_audit_id != http.id
                     or browser.http_evidence_id not in {r.id for r in refs if r.kind == 'http'}):
                 raise ValueError('Browser audit is not associated with selected HTTP evidence')
-            if browser.catalog_version != 'browser-v1' or browser.policy_version != 'offline-fixture-v1':
+            if (browser.catalog_version != 'browser-v1' or browser.policy_version != 'offline-fixture-v1'
+                    or browser.website_target != http.website_target):
                 evidence_problem = True
             measured = 0
             for capture in browser.captures:
@@ -154,7 +163,7 @@ class QualificationService:
                         continue
                     if add(EvidenceRef(id=item.evidence_id, company_id=item.company_id, kind='browser',
                                        parent_id=browser.id, source_url=item.source_url, captured_at=item.captured_at,
-                                       status=item.status if item.coverage == 'measured_fixture' else 'unmeasured',
+                                       status=item.status, coverage=item.coverage,
                                        observation=item.excerpt, limitation=item.limitation,
                                        check_id=item.check_id, version=item.check_version,
                                        viewport=item.viewport, artifact_id=item.artifact_id)):
@@ -174,9 +183,14 @@ class QualificationService:
                 raise ValueError('Adaptive run does not match selected HTTP audit')
             result = run.job.result
             if isinstance(result, AdaptiveJobResult) and result.audit_id == http.id:
-                valid_ids = {r.id for r in refs if r.kind == 'http' and r.status == 'finding'}
+                valid_ids = {r.id for r in refs if r.kind == 'http' and r.status == 'finding' and r.coverage == 'measured_fixture'}
+                stored = {r.id: r for r in refs if r.kind == 'http'}
                 frozen_ids = {r.evidence_id for r in run.config.scope if r.company_id == company_id
-                              and r.audit_id == http.id}
+                              and r.audit_id == http.id and r.evidence_id in stored
+                              and (r.check_id, r.status, r.coverage, r.source_url, r.excerpt, r.limitation) ==
+                              (stored[r.evidence_id].check_id, stored[r.evidence_id].status,
+                               stored[r.evidence_id].coverage, stored[r.evidence_id].source_url,
+                               stored[r.evidence_id].observation, stored[r.evidence_id].limitation)}
                 if not set(result.findings) <= valid_ids & frozen_ids:
                     evidence_problem = True
                     limitations.append('Adaptive finding references could not be reproduced.')
@@ -198,14 +212,19 @@ class QualificationService:
                                status='supported', observation=item.relevance_reason,
                                limitation='; '.join(item.limitations))):
                 (contact_ids if item.kind == 'channel' else roles).append(item.id)
+        for item in contact_page.unknown_items:
+            add(EvidenceRef(id=item.id, company_id=item.company_id, kind='contact',
+                            source_url=item.source_url, captured_at=item.captured_at,
+                            status='unknown', observation=item.reason, limitation='; '.join(item.limitations)))
         contact_run_id = contact_page.latest.id if contact_page.latest else None
-        if contact_page.total > len(contact_page.items):
+        contact_run_status = contact_page.latest.status if contact_page.latest else None
+        if contact_page.total > len(contact_page.items) + len(contact_page.unknown_items):
             limitations.append('Contact availability reflects only the bounded stored page.')
         if not contact_ids:
             limitations.append('No supported public channel in the selected contact page; availability unknown.')
 
         measured_refs = [r for r in refs if (r.version, r.check_id) in MAPPING
-                         and r.status in ('pass', 'finding')]
+                         and r.coverage == 'measured_fixture' and r.status in ('pass', 'finding')]
         groups: dict[tuple, set[str]] = {}
         for ref in measured_refs:
             groups.setdefault((ref.version, ref.check_id, ref.source_url, ref.viewport), set()).add(ref.status)
@@ -223,6 +242,8 @@ class QualificationService:
         material_checked = bool(http and http.status == 'completed' and spec.browser_audit_id
                                 and all(h.status == 'completed' for h in health)
                                 and any(r.kind == 'http' and r.check_id == 'A-07' for r in measured_refs)
+                                and all(r.coverage == 'measured_fixture' and r.status == 'pass'
+                                        for r in refs if r.kind == 'http' and r.check_id == 'A-07')
                                 and {r.viewport for r in measured_refs if r.check_id == 'A-06'} == {'desktop', 'mobile'}
                                 and {r.viewport for r in measured_refs if r.kind == 'browser' and r.check_id == 'A-07'}
                                 == {'desktop', 'mobile'})
@@ -281,6 +302,7 @@ class QualificationService:
             sales_intent='contradictory' if contradictory else 'inferred_need' if supported else 'unknown',
             contact_availability='supported_channel' if contact_ids else 'unknown',
             adaptive_run_id=spec.adaptive_run_id, adaptive_findings=adaptive_findings, contact_run_id=contact_run_id,
+            contact_run_status=contact_run_status,
             evidence_recency=max((_utc(r.captured_at) for r in refs), default=None), evaluated_at=now,
             limitations=sorted(set(limitations)))
         # Hash only immutable assessment content; repeated identical evaluation retains

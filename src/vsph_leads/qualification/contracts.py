@@ -25,6 +25,7 @@ class EvidenceRef(BaseModel):
     source_url: str | None
     captured_at: datetime
     status: str
+    coverage: str | None = None
     observation: str
     limitation: str
     check_id: str | None = None
@@ -87,6 +88,7 @@ class OpportunityRead(BaseModel):
     adaptive_run_id: str | None
     adaptive_findings: list[str]
     contact_run_id: str | None
+    contact_run_status: str | None
     evidence_recency: datetime | None
     evaluated_at: datetime
     limitations: list[str]
