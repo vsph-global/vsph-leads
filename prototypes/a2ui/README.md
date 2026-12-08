@@ -19,11 +19,11 @@ In another terminal in the prototype directory run `node test_api.mjs`. Stop the
 
 ## Official integration
 
-Review registry metadata before installing; do not silently replace pins or run installs in the root repository. The npm versions were verified on Windows after initial registry access was blocked in the agent environment. Vite 6.4.6 was tested after patching; use the reviewed committed lockfile with npm ci --ignore-scripts once published.
+Review registry metadata before installing; do not silently replace pins or run installs in the root repository. The npm versions were verified on Windows after initial registry access was blocked in the agent environment. Vite 6.4.6 was tested after patching; use the published lockfile with npm ci --ignore-scripts. Clean-install regression verification remains pending.
 ```powershell
 npm view @a2ui/react@0.17.0 version license peerDependencies
 npm view @a2ui/web_core@0.17.0 version license
-npm install --ignore-scripts
+npm ci --ignore-scripts
 npm audit
 npm audit --omit=dev
 npm run build
@@ -39,7 +39,7 @@ Open http://127.0.0.1:8766 in a browser. In a second terminal:
 .\.venv\Scripts\python.exe test_browser.py
 Get-ChildItem dist\assets -File | Select-Object Name,Length
 ```
-If any candidate dependency is unavailable, stop and record the error. Do not treat fallback as successful official rendering. Review and commit the resolved lockfile only in this prototype after successful installation. Browser tests generate local PNGs; none are claimed here. No real model calls or credentials are required. Both npm audits report the residual Zod advisory (four affected dependency entries); do not run npm audit fix --force or force incompatible major overrides. Vite advisories cleared after the 6.4.6 upgrade.
+If any candidate dependency is unavailable, stop and record the error. Do not treat fallback as successful official rendering. The lockfile is committed within this prototype; review any future lockfile changes. Browser tests generate local PNGs; none are claimed here. No real model calls or credentials are required. Both npm audits report the residual Zod advisory (four affected dependency entries); do not run npm audit fix --force or force incompatible major overrides. Vite advisories cleared after the 6.4.6 upgrade.
 
 ## Scenarios
 
