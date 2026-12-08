@@ -66,6 +66,23 @@ LIMIT :limit
 """).bindparams(bindparam('states', expanding=True))
 
 
+# TCT-017 latest disposition per scoped opportunity, separate from the
+# qualification outcome. Saved/unsaved alone are not review decisions.
+REVIEW_SCOPE = """
+WITH opportunities AS (
+    SELECT DISTINCT company_id, opportunity_id FROM opportunity_assessments
+), reviews AS (
+    SELECT company_id, opportunity_id, disposition, ROW_NUMBER() OVER (
+        PARTITION BY company_id, opportunity_id ORDER BY created_at DESC, id DESC
+    ) AS position FROM opportunity_reviews
+), current_reviews AS (
+    SELECT o.company_id, o.opportunity_id, r.disposition FROM opportunities o
+    LEFT JOIN reviews r ON r.company_id = o.company_id
+        AND r.opportunity_id = o.opportunity_id AND r.position = 1
+)
+"""
+
+
 def _count(connection: Connection, sql: str) -> int:
     return connection.execute(text(sql)).scalar_one()
 
@@ -152,13 +169,30 @@ class OverviewService:
             terminal = [RunSummary.model_validate(dict(row)) for row in connection.execute(
                 RECENT_RUNS, {'states': TERMINAL, 'limit': RECENT_LIMIT}).mappings()]
         companies = [self._company(row.id, row.last_activity_at, bool(row.has_capture)) for row in rows]
-        # Accepted TCT-015 latest-per-opportunity read: all current review states
-        # are pending by contract, not evidence of a completed review workflow.
+        # Ranking comes from the accepted TCT-015 read service. Review totals
+        # and displayed dispositions share a separate read transaction.
         page = self.qualification.page(limit=RECENT_LIMIT)
-        qualification = QualificationSummary(total=page.total, pending_review=page.total,
-            read_at=datetime.now(timezone.utc), ranked=[
+        with self.engine.connect() as connection:
+            connection.exec_driver_sql('BEGIN')
+            counts = dict(connection.execute(text(REVIEW_SCOPE +
+                'SELECT disposition, COUNT(*) FROM current_reviews GROUP BY disposition')).tuples().all())
+            if not counts.keys() <= {None, 'saved', 'unsaved', 'approved', 'rejected', 'deferred'}:
+                raise ValueError('Unsupported persisted review disposition')
+            total = sum(counts.values())
+            if total != page.total:
+                raise ValueError('Opportunity membership changed during overview read; retry')
+            dispositions = {(row.company_id, row.opportunity_id): row.disposition
+                for row in connection.execute(text(REVIEW_SCOPE +
+                    'SELECT company_id, opportunity_id, disposition FROM current_reviews '
+                    'WHERE opportunity_id IN :ids').bindparams(bindparam('ids', expanding=True)),
+                    {'ids': [o.id for o in page.items]})}
+            read_at = datetime.now(timezone.utc)
+        qualification = QualificationSummary(total=total,
+            pending_review=sum(counts.get(state, 0) for state in (None, 'saved', 'unsaved')),
+            read_at=read_at, ranked=[
                 OpportunitySummary(id=o.id, company_id=o.company_id, business_name=o.business_name,
-                    outcome=o.outcome, review_state=o.review_state, lower=o.lower, upper=o.upper)
+                    outcome=o.outcome, review_disposition=dispositions[(o.company_id, o.id)],
+                    lower=o.lower, upper=o.upper)
                 for o in page.items])
         return OverviewRead(as_of=as_of, details_read_at=datetime.now(timezone.utc),
                             metrics=metrics, qualification=qualification, recent_companies=companies, active_runs=active,

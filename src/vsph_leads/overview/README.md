@@ -1,16 +1,16 @@
 # TCT-016 Overview — integration boundary
 
-Integrated against accepted main through TCT-015. The shared writer slot was used for the minimal registration/navigation handoff only after the owner confirmed TCT-015 merged. Final Windows and browser verification remain pending.
+Integrated against accepted main through TCT-017. The shared writer slot was used for the minimal registration/navigation handoff only after the owner confirmed TCT-015 merged. Final Windows and browser verification remain pending.
 
 ## Read contract
 
-GET /api/overview returns exact workspace-wide distinct company and audit/run status counts, up to eight recent companies, eight active runs and eight terminal runs. Captured evidence counts distinct companies with a measured-fixture HTTP observation or a stored browser capture. It does not count unmeasured HTTP rows as captured evidence. Audit attempts count every persisted HTTP/browser audit, including blocked/error. Run counts are based on runs.status, not jobs, durations or event guesses. Recent activity is the maximum recorded source, seed or audit timestamp, with company ID tie-break. Run ordering is updated_at descending, ID ascending. Counts and membership share a SQLite read transaction; accepted detail reads use separate short transactions, with a separate timestamp. Qualification uses the accepted latest-per-opportunity page (bounded top eight, total, pending review count under the current pending-only contract), with its own read timestamp. No inferred contact or sales metrics. Unknown is null for missing audit records/times.
+GET /api/overview returns exact workspace-wide distinct company and audit/run status counts, up to eight recent companies, eight active runs and eight terminal runs. Captured evidence counts distinct companies with a measured-fixture HTTP observation or a stored browser capture. It does not count unmeasured HTTP rows as captured evidence. Audit attempts count every persisted HTTP/browser audit, including blocked/error. Run counts are based on runs.status, not jobs, durations or event guesses. Recent activity is the maximum recorded source, seed or audit timestamp, with company ID tie-break. Run ordering is updated_at descending, ID ascending. Counts and membership share a SQLite read transaction; accepted detail reads use separate short transactions, with a separate timestamp. Qualification uses the accepted latest-per-opportunity page (bounded top eight, total, pending review count based on latest TCT-017 disposition; saved/unsaved/no disposition count as pending decisions), with its own read timestamp. No inferred contact or sales metrics. Unknown is null for missing audit records/times.
 
 ## Integrated public seam
 
 - GET /api/overview, using the existing local Host/Origin middleware and database error handling.
 - Root Discover remains backward-compatible; the workspace navigation opens `/?view=overview`. Search query, offset and session selection are preserved. Overview company links open the requested profile section; run links use the stored handler and exact run ID, validated by the existing handler-specific clients before any stream begins.
-- Qualification uses the accepted TCT-015 service; latest assessment per opportunity, pending-only review state, no speculative score or sale probability.
+- Qualification uses the accepted TCT-015 service; latest assessment per opportunity; current human disposition from TCT-017 is shown separately; no speculative score or sale probability.
 - Navigation reads only; existing confirmation controls and independent worker remain unchanged. Browser history restores the surface, and switching companies clears stale section/run links.
 - Owner's baseline Windows test results: 213 passed, 1 skipped at 7cf158d (before TCT-015 and integration). Post-integration verification and screenshots are pending.
 
@@ -84,3 +84,5 @@ $python = (Resolve-Path .\.venv\Scripts\python.exe).Path
 ```
 
 Refresh Overview to observe the persisted run and audit changes; inspect the run and open Discover to demonstrate stored filtering and comparison. Stop the local server with Ctrl+C. No model, real network target or real operator database is needed. To show the empty state first, start the server immediately after init and run the preparation commands in a second terminal using the same printed path. Do not present the demo as working until integration and actual browser verification pass.
+
+Review counts and displayed dispositions share a read transaction separate from the ranking read. If the opportunity total changes between the two reads, the API returns unavailable rather than reporting an inconsistent total. Approve/reject/defer are recorded decisions, not a change to machine qualification; saved/unsaved alone are pending under this latest-disposition interpretation.

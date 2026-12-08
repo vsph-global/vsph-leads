@@ -24,7 +24,7 @@ export function Discover({compareOpen, setCompareOpen}: {compareOpen: boolean; s
   const {query, offset, companyId} = workspace;
   const selected = companyId !== null;
   const params = new URL(window.location.href).searchParams;
-  const section = (['Overview','Audit','Evidence','History','Contacts','Investigation','Opportunity'] as const).find(s => s === params.get('section')) satisfies Section | undefined;
+  const section = (['Overview','Audit','Evidence','History','Contacts','Investigation','Opportunity','Review'] as const).find(s => s === params.get('section')) satisfies Section | undefined;
   const rawRun = params.get('run');
   const initialRunId = rawRun && /^[A-Za-z0-9_-]{1,80}$/.test(rawRun) ? rawRun : undefined;
   const [view, setView] = useState<View>(readView);

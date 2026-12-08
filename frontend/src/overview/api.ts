@@ -20,7 +20,7 @@ export type CompanySummary = {
 export type RunSummary = {id: string; company_id: string; business_name: string | null;
   status: RunStatus; handler: RunHandler; stop_reason: string | null; updated_at: string;
   last_event: string | null; last_sequence: number};
-type OpportunitySummary = {id:string; company_id:string; business_name:string|null; outcome:'qualified'|'inconclusive'|'rejected'; review_state:'pending';lower:number;upper:number};
+type OpportunitySummary = {id:string; company_id:string; business_name:string|null; outcome:'qualified'|'inconclusive'|'rejected'; review_disposition:'saved'|'unsaved'|'approved'|'rejected'|'deferred'|null;lower:number;upper:number};
 type QualificationSummary = {total:number;pending_review:number;ranked:OpportunitySummary[];read_at:string};
 export type OverviewData = {
   scope: 'all_stored_workspace'; as_of: string; details_read_at: string;
@@ -61,12 +61,12 @@ function run(v: unknown): v is RunSummary {
 }
 function opportunity(v:unknown):v is OpportunitySummary {
   return record(v)&&id(v.id)&&id(v.company_id)&&nullable(v.business_name)&&
-    member(v.outcome,['qualified','inconclusive','rejected'])&&v.review_state==='pending'&&
+    member(v.outcome,['qualified','inconclusive','rejected'])&&(v.review_disposition===null||member(v.review_disposition,['saved','unsaved','approved','rejected','deferred']))&&
     typeof v.lower==='number'&&Number.isFinite(v.lower)&&typeof v.upper==='number'&&Number.isFinite(v.upper)&&
     v.lower>=0&&v.upper<=100&&v.lower<=v.upper;
 }
 function qualification(v:unknown):v is QualificationSummary {
-  return record(v)&&count(v.total)&&v.pending_review===v.total&&stamp(v.read_at)&&Array.isArray(v.ranked)&&
+  return record(v)&&count(v.total)&&count(v.pending_review)&&v.pending_review<=v.total&&stamp(v.read_at)&&Array.isArray(v.ranked)&&
     v.ranked.length<=Math.min(8,v.total)&&v.ranked.every(opportunity)&&new Set(v.ranked.map(o=>o.id)).size===v.ranked.length;
 }
 export function validOverview(v: unknown): v is OverviewData {

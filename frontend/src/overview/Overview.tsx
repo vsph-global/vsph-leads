@@ -4,7 +4,7 @@ import './overview.css';
 
 export interface OverviewNavigation {
   onDiscover: () => void;
-  onCompany: (id: string, section: 'Overview' | 'Audit' | 'Evidence' | 'Opportunity') => void;
+  onCompany: (id: string, section: 'Overview' | 'Audit' | 'Evidence' | 'Opportunity' | 'Review') => void;
   onRun: (companyId: string, runId: string, handler: RunHandler) => void;
 }
 const companyName = (c: CompanySummary) => c.business_name ?? c.website_url ?? 'Unknown business';
@@ -101,11 +101,11 @@ export function Overview({onDiscover, onCompany, onRun}: OverviewNavigation) {
       </div>
     </div>
     <section className="overview-panel" aria-labelledby="qualification-heading"><h2 id="qualification-heading">Opportunity review</h2>
-      <p>{data.qualification.total} stored opportunities · {data.qualification.pending_review} pending review (current TCT-015 contract).</p>
-      <p className="overview-timestamp">Latest assessment per opportunity, ranked by the accepted qualification service. Read at <time dateTime={data.qualification.read_at}>{new Date(data.qualification.read_at).toISOString()}</time> (UTC). Score intervals are provisional synthetic rubric scores, not sale probabilities.</p>
+      <p>{data.qualification.total} stored opportunities · {data.qualification.pending_review} pending review (no current approve, reject or defer decision).</p>
+      <p className="overview-timestamp">Latest assessment per opportunity, ranked by the accepted qualification service; human disposition is separate. Review snapshot at <time dateTime={data.qualification.read_at}>{new Date(data.qualification.read_at).toISOString()}</time> (UTC). Score intervals are provisional synthetic rubric scores, not sale probabilities.</p>
       {data.qualification.ranked.length ? <ul className="overview-list">{data.qualification.ranked.map(o=><li key={o.id}>
-        <div><strong>{o.business_name ?? 'Unknown business'}</strong><small>{human(o.outcome)} · {o.lower}–{o.upper} · pending review</small></div>
-        <button className="secondary" onClick={()=>onCompany(o.company_id,'Opportunity')}>Inspect opportunity</button>
+        <div><strong>{o.business_name ?? 'Unknown business'}</strong><small>{human(o.outcome)} · {o.lower}–{o.upper} · {o.review_disposition ? 'Human disposition: '+human(o.review_disposition) : 'No human disposition'}</small></div>
+        <button className="secondary" onClick={()=>onCompany(o.company_id,'Opportunity')}>Inspect opportunity</button><button className="secondary" onClick={()=>onCompany(o.company_id,'Review')}>Inspect review</button>
       </li>)}</ul>:<p>No stored opportunity assessments.</p>}
     </section>
     <section className="overview-panel" aria-labelledby="recent-heading"><h2 id="recent-heading">Recent intelligence</h2>

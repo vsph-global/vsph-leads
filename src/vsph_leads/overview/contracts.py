@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from ..durable_run.contracts import RunStatus, TERMINAL_RUNS
+from ..review_collections.contracts import ReviewDisposition
 
 Count = Annotated[int, Field(ge=0)]
 AuditStatus = Literal['completed', 'partial', 'blocked', 'error']
@@ -110,7 +111,7 @@ class OpportunitySummary(BaseModel):
     company_id: str
     business_name: str | None
     outcome: Literal['qualified', 'inconclusive', 'rejected']
-    review_state: Literal['pending']
+    review_disposition: ReviewDisposition | None
     lower: float = Field(ge=0, le=100)
     upper: float = Field(ge=0, le=100)
 
@@ -129,8 +130,7 @@ class QualificationSummary(BaseModel):
 
     @model_validator(mode='after')
     def reconcile(self):
-        # TCT-015 currently supports only pending review; no review mutation.
-        if self.pending_review != self.total or len(self.ranked) > self.total:
+        if self.pending_review > self.total or len(self.ranked) > self.total:
             raise ValueError('Invalid qualification totals')
         return self
 

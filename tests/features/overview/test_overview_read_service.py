@@ -129,7 +129,20 @@ def test_public_overview_read_only_and_qualification(workspace):
     assert snapshot.qualification.total == snapshot.qualification.pending_review == 1
     assert snapshot.qualification.ranked[0].id == opportunity.json()['id']
     assert snapshot.qualification.ranked[0].company_id == ASTER_ID
+    assert snapshot.qualification.ranked[0].review_disposition is None
     assert dump(db) == before
+    oid = opportunity.json()['id']
+    endpoint = f'/api/companies/{ASTER_ID}/opportunities/{oid}/review'
+    for disposition, pending in (('saved', 1), ('approved', 0), ('deferred', 0), ('unsaved', 1)):
+        response = client.post(endpoint, headers=h, json={'disposition':disposition,
+            'reason':'Synthetic review regression', 'operator':'overview-test'})
+        assert response.status_code == 201, response.text
+        before = dump(db)
+        current = OverviewRead.model_validate(client.get('/api/overview').json()).qualification
+        assert current.total == 1 and current.pending_review == pending
+        assert current.ranked[0].review_disposition == disposition
+        assert current.ranked[0].outcome == opportunity.json()['outcome']
+        assert dump(db) == before
 
 
 def test_public_overview_unavailable(workspace, monkeypatch):
