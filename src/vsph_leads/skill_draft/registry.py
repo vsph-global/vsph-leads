@@ -107,6 +107,7 @@ def registry() -> tuple[Skill, ...]:
               workflow_id='qualify', result_view='opportunities', fields=TARGET + (choice('service', 'Service focus', ('website_modernization',), 'website_modernization'), SOURCE, MODEL) + CAPS,
               capabilities=(REPLAY, LIVE, PROVIDER, Capability(id='qualification', available=False, reason='Qualification is not implemented.'), RUN),
               source_requirements=(SOURCE_ID, 'approved_live_source'), model_requirements=('ollama', 'openai'),
+              policy_refs=('docs/12_SECURITY.md', 'docs/M0_FEASIBILITY.md', POLICY_VERSION),
               evidence_requirements=('Evidence-linked service fit, uncertainty and qualification rubric',)),
         Skill(skill_id='contact_research', label='Contact research', description='Draft public business-channel research without collecting contacts.',
               workflow_id='contacts', result_view='contact_evidence', fields=(COMPANY, choice('scope', 'Permitted channel scope', ('public_business_channel',), 'public_business_channel'), PROPOSED_LIMIT),

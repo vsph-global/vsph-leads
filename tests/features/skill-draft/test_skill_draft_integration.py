@@ -1,4 +1,5 @@
 """Production integration regression: synthetic DB only, no external work."""
+from contextlib import closing
 import json
 import os
 import sqlite3
@@ -27,7 +28,7 @@ def integrated_app(db):
 
 
 def snapshot(db):
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection:
         return tuple(connection.iterdump())
 
 

@@ -226,7 +226,8 @@
       "provider_selection": "ollama",
       "policy_refs": [
         "docs/12_SECURITY.md",
-        "docs/M0_FEASIBILITY.md"
+        "docs/M0_FEASIBILITY.md",
+        "recorded-only-v1"
       ],
       "evidence_requirements": [
         "Evidence-linked service fit, uncertainty and qualification rubric"
