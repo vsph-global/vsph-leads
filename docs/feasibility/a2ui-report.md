@@ -1,10 +1,10 @@
 # TCT-004 — A2UI feasibility report
 
-Date: 2026-12-07. Owner: @ThunderKhan. Base: 15fa8de3a3527906f7ef77348000b96741ac5678. Branch: tct/TCT-004-a2ui-feasibility. Review: pending.
+Date: 2026-12-07; Windows evidence updated 2026-12-08. Owner: @ThunderKhan. Base: 15fa8de3a3527906f7ef77348000b96741ac5678. Branch: tct/TCT-004-a2ui-feasibility. Review: pending.
 
 ## Executive summary
 
-Recommendation 3: **defer A2UI production integration until the application and provider layer mature**. A narrow fixture gate is reproducible and passes its semantic/authorization checks; actual official SDK validation, rendering, browser comparison and provider evaluation remain unverified. The evidence does not establish that A2UI is incompatible or offers measurable user value. TCT-023 is not authorized; TCT-003 remains independent.
+**Conditional technical feasibility; defer production integration.** The official Python SDK and React renderer now pass the isolated Windows fixture checks, including fallback and bounded confirmation. Vite was patched and regression-tested; Zod retains a high-severity runtime dependency advisory with no demonstrated compatible patched version. Human approval of the fixture-only risk is pending. User value, full browser resource cost and provider reliability remain unproven. TCT-023 is not authorized; TCT-003 remains independent.
 
 ## Sources and candidate versions
 
@@ -12,28 +12,28 @@ Official references reviewed: https://a2ui.org/ ; https://a2ui.org/introduction/
 
 | Item | Evidence |
 | --- | --- |
-| @a2ui/react and @a2ui/web_core | Source manifests declare 0.17.0, Apache-2.0; published npm metadata and runtime compatibility BLOCKED. |
-| a2ui-agent-sdk | PyPI 0.13.0 (Dec 1, 2026); Python >=3.10; Apache-2.0 project; install BLOCKED. |
+| @a2ui/react and @a2ui/web_core | Source manifests declare 0.17.0, Apache-2.0; published npm metadata and fixture runtime verified on Windows. |
+| a2ui-agent-sdk | PyPI 0.13.0 (Dec 1, 2026); Python >=3.10; Apache-2.0 project; installed and schema/topology probe passed on Windows. |
 | React renderer dependencies | React/ReactDOM peer ^17, ^18, ^19 and Zod ^3.25.76; Node >=18; source dependencies include markdown-it, clsx, web_core and A2UI markdown adapter. |
 | Web core dependencies | Lit, @lit/context, signals-core, Zod, zod-to-json-schema and validate-color in source manifest. |
 | Python SDK dependencies | a2ui-core >=0.8,<0.9, antlr4-python3-runtime 4.13, jsonschema >=4, pydantic >=2.11, PyYAML >=6 in source pyproject. |
-| Fixture frontend candidate | React/DOM 19.2.0, Zod 3.25.76, Vite 6.4.1; pins not resolved; transitive license audit and lockfile NOT RUN. |
+| Fixture frontend candidate | React/DOM 19.2.0, Zod 3.25.76, Vite 6.4.6 after patch (initially 6.4.1); Windows installation and build passed; lockfile generated locally, publication pending; full transitive license audit NOT RUN. |
 
-Official source/docs describe catalog-derived model instructions, schema and topology validation, component implementations, message processing and native React rendering. Candidate uses createComponentImplementation, Catalog, MessageProcessor and A2uiSurface, with a Python CatalogConfig/validate_payload probe. These calls were researched but not executed; released-package API compatibility is unproven. No mandatory Gemini inference is inherent to the declarative protocol. Actual catalog instruction generation is NOT RUN.
+Official source/docs describe catalog-derived model instructions, schema and topology validation, component implementations, message processing and native React rendering. Candidate uses createComponentImplementation, Catalog, MessageProcessor and A2uiSurface, with a Python CatalogConfig/validate_payload probe. Windows SDK and browser tests executed these integrations successfully for the fixture; provider generation and full protocol coverage remain unproven. No mandatory Gemini inference is inherent to the declarative protocol. Actual catalog instruction generation is NOT RUN.
 
 ## Architecture and scenarios
 
 Trusted fictional records -> bounded fixture message -> server semantic gate -> official renderer candidate or conventional React fallback. Two host components: ResearchPlan and LeadComparison. Root-only createSurface, protocol version 1.0, catalog identifier https://vsph.example.invalid/catalogs/fixture/v1 (identifier only, never fetched). Catalog schema, gate and Zod contracts are manually maintained, creating drift risk; consolidate only after a verified SDK integration. No catalog functions, arbitrary content, network resources or generated execution authority. Both render modes reuse trusted React views, not generated business facts. The conventional path is selected on disabled, invalid, unsupported, interrupted, stale, generation-failed or assistant-unavailable modes. The static browser path still requires a successful frontend build.
 
-A: manufacturing / North / business discovery; synthetic seed is the only approved source, no provider, cap 3 candidates and 0 requests, preview and one explicit draft confirmation. Scope and source choices are deliberately fixed; only the cap is editable. B: Aster Forge and Dune Tools fictional records, trusted identity, fit, health, confidence, contact and evidence IDs; blocked/unknown distinguished. C: static projection of same data for both scenarios; no research replay or side effect. The official renderer candidate is lazily imported; rendering failures fall back. It is not a verified A2UI POC yet.
+A: manufacturing / North / business discovery; synthetic seed is the only approved source, no provider, cap 3 candidates and 0 requests, preview and one explicit draft confirmation. Scope and source choices are deliberately fixed; only the cap is editable. B: Aster Forge and Dune Tools fictional records, trusted identity, fit, health, confidence, contact and evidence IDs; blocked/unknown distinguished. C: static projection of same data for both scenarios; no research replay or side effect. The official renderer candidate is lazily imported; rendering failures fall back. The Windows browser regression verifies this narrow A2UI POC.
 
 VSPH research skills determine bounded research tasks; component catalogs describe permitted presentation; catalog-derived model instructions guide generation, not authorization. Provider capabilities determine output quality and structured generation, not permissions. Application policy remains authoritative. ConfirmDraft is a host-owned JSON action, not a verified official A2UI action-event roundtrip. No production mutations exist.
 
 ## Trust boundary
 
-Server enforces exact message keys, known version/catalog/surface, one component, 4096-code-unit limit, scoped refs and evidence ownership; rejects extra properties/fabricated scores, arbitrary resources/code and update messages. Node server accepts loopback Host/Origin and bounded JSON bodies (8192 bytes); in-memory sessions limited to 128, TTL five minutes, random UUID; prior surface invalidated on replacement; one confirmation, explicit boolean, integer cap and event ID checked; no research start. CSP limits resource loading. Untrusted evidence text remains data. Gate tests cover malformed/version/catalog/component/property/reference/cross-company/nested/oversize/stale/replay/unauthorized/injection-shaped/failure conditions. Full protocol schema validation and real interrupted stream processing are NOT RUN (truncated payload simulation only; all incremental updates rejected). No authenticated user/session binding; surface IDs act as fixture bearer identifiers, and client-provided previous ID can invalidate another known surface. Rapid switching can leave sessions until TTL; fallback-to-generated replacement may reset unsaved form edits. Do not deploy or expose this server as production. Browser-side security, keyboard and error behavior remain unverified.
+Server enforces exact message keys, known version/catalog/surface, one component, 4096-code-unit limit, scoped refs and evidence ownership; rejects extra properties/fabricated scores, arbitrary resources/code and update messages. Node server accepts loopback Host/Origin and bounded JSON bodies (8192 bytes); in-memory sessions limited to 128, TTL five minutes, random UUID; prior surface invalidated on replacement; one confirmation, explicit boolean, integer cap and event ID checked; no research start. CSP limits resource loading. Untrusted evidence text remains data. Gate tests cover malformed/version/catalog/component/property/reference/cross-company/nested/oversize/stale/replay/unauthorized/injection-shaped/failure conditions. Official SDK schema/topology validation passed for both valid fixtures; exhaustive protocol validation and real interrupted stream processing are NOT RUN (truncated payload simulation only; all incremental updates rejected). No authenticated user/session binding; surface IDs act as fixture bearer identifiers, and client-provided previous ID can invalidate another known surface. Rapid switching can leave sessions until TTL; fallback-to-generated replacement may reset unsaved form edits. Do not deploy or expose this server as production. Windows browser regression passed scripted keyboard confirmation, narrow layout, fallback, no external requests or page errors; this is not a complete accessibility or security audit.
 
-## Execution evidence
+## Execution evidence (initial Linux sandbox; historical blockers superseded by Windows results below)
 
 Linux sandbox, Node v22.16.0, npm 10.9.2, Python 3.13.5. Remote branch content was copied for dependency-free execution; verified Git blob hashes: gate.mjs 3fd688031878bcb23e21a8f58c2528510cc39698; gate.test.mjs ec6f1eae686190ce08a871e508bedc2988971992; server.mjs 2f96e98a769fc2194968c0559a5fa48cc933b305; benchmark.mjs a1e14ab198ebac9ce054169d7fc0f98d4da5cf1c; test_api.mjs 6689569f987eb9cfcf3dd9ef174acce9537014d2.
 
@@ -56,12 +56,40 @@ No red-before-green execution captured. No independent review performed. Skills 
 
 ## Comparative benchmark
 
-20,000 projections per mode in one warmed Node process, 1,000 warm-up iterations; performance.now wall-clock. Static: 73.403 ms total (3.67 microseconds/op). Generated-message semantic gate plus same projection: 118.628 ms (5.93 microseconds/op). Additional 45.225 ms / 20,000 (~2.26 microseconds/op), ~1.62x. Wire fixture 242 bytes, checksum 80,000. Process peak RSS 33,160 KiB (~32.38 MiB), combined modes, not per-mode memory and not browser/application/system peak. Single run, no statistical confidence. This is not model generation, official schema validation, UI first-render/update latency or a Windows benchmark. Bundle size, dependency footprint, actual model latency/tokens/cost/reliability and resource behavior on 4 GB Windows: NOT RUN. See README for exact reproduction.
+20,000 projections per mode in one warmed Node process, 1,000 warm-up iterations; performance.now wall-clock. Static: 73.403 ms total (3.67 microseconds/op). Generated-message semantic gate plus same projection: 118.628 ms (5.93 microseconds/op). Additional 45.225 ms / 20,000 (~2.26 microseconds/op), ~1.62x. Wire fixture 242 bytes, checksum 80,000. Process peak RSS 33,160 KiB (~32.38 MiB), combined modes, not per-mode memory and not browser/application/system peak. Single run, no statistical confidence. This is not model generation, official schema validation, UI first-render/update latency or a Windows benchmark. Windows gate timing, combined Node RSS and build bundle sizes are recorded below; full browser memory, render latency and actual model latency/tokens/cost/reliability remain NOT RUN. See README for exact reproduction.
+
+## Windows verification and security follow-up — 2026-12-08
+
+Evidence source: developer-provided PowerShell transcripts, not an independently executed Windows session. Initial clean worktree HEAD `09ae090216ac4a7cfd0d73a01e43508ce61e14ec`; Node v22.16.0; Python 3.12 virtual environment; Playwright 1.57.0 and Chromium. Final regression ran on that revision plus local manifest change Vite 6.4.1 -> 6.4.6 and generated lockfile; final committed revision and lockfile contents not yet available remotely.
+
+| Command/check | Outcome |
+| --- | --- |
+| npm view @a2ui/react@0.17.0 / @a2ui/web_core@0.17.0 | PASS, Apache-2.0; React peer 17/18/19, Zod ^3.25.76 |
+| npm install --ignore-scripts | PASS; initial audit 5 high entries |
+| npm run check; npm test | PASS before and after patch; 32 checks |
+| node server.mjs + node test_api.mjs | PASS before and after patch; 14 fallback cases, confirmation/replay/duplicate/origin/stale/comparison checks |
+| Python pip install -r requirements-sdk.txt; python sdk_probe.py | PASS; a2ui-agent-sdk 0.13.0, a2ui-core 0.8.0; official schema/topology for plan and compare |
+| npm run build | PASS before and after patch; 253 modules; 1.98 s / 2.04 s |
+| python test_browser.py | PASS before and after patch; static/generated workflows, fallback modes, keyboard confirmation, narrow layout, no external requests/page errors |
+| npm install --save-dev --save-exact vite@6.4.6 --ignore-scripts | PASS; one changed package; manifest diff only Vite pin |
+| npm audit; npm audit --omit=dev | Both report 4 high entries after patch, all on Zod dependency chain; audit not clean |
+| npm view @a2ui/react@latest version peerDependencies; npm view @a2ui/web_core@latest version dependencies; npm explain zod | Both latest 0.17.0 at time of check; Zod 3.25.76 required by root, renderer and web core |
+| git status --short | Local package.json modified and package-lock.json untracked; no other changes reported |
+
+Windows benchmark before Vite patch (gate-only, 20,000 operations/mode): static 80.2711 ms (4.014 us/op), generated gate 117.2254 ms (5.861 us/op), delta 36.9543 ms (1.848 us/op, 1.46x); 242-byte wire fixture, checksum 80,000, combined Node peak RSS 39,220 KiB (38.30 MiB). Not renderer timing or per-mode/browser/system memory; single run. Vite patch does not change the dependency-free gate, but benchmark was not rerun after patch.
+
+Build output unchanged across patch: core JS 200.81 kB / 63.20 kB gzip, optional generated JS 398.00 kB / 105.07 kB gzip, CSS 1.13 kB / 0.58 kB gzip. Initial raw bytes 200,814 / 398,003 / 1,134 respectively. Generated chunk is lazy-loaded; build size is not a measured network or render latency. Browser script passed, but screenshot files have not been visually inspected here. No full browser memory measurement, manual assistive-technology review or actual OpenAI/Ollama calls.
+
+### Residual security risk
+
+Initial audit identified Vite/launch-editor advisories and Zod advisory [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) (oversized constrained collections may exhaust memory). The Vite pin was upgraded to 6.4.6; no Vite audit entry remains. The four remaining high entries are Zod and dependent A2UI packages (react, web_core, markdown adapter), not four independent application defects. Audit recommends a breaking renderer downgrade to 0.8.0; do not force-fix or override Zod to an unsupported major. No compatible patched A2UI release was demonstrated by the registry checks.
+
+Proposed fixture-only risk acceptance, pending human approval: loopback binding, synthetic data, 4,096-code-unit message cap, 8,192-byte HTTP body cap, exact root-only catalog/known references and bounded comparison arrays reduce exposure; they do not prove the advisory unreachable or remediate it. Do not expose the prototype, process real untrusted model output or integrate the dependencies into production. Reassess on a compatible upstream patch. No claim of clean audit or production security. Publish and review the actual lockfile; a clean npm ci reproduction remains pending.
 
 ## Provider and maintenance implications
 
-OpenAI BYOK could generate bounded protocol JSON via suitable structured outputs; local Ollama could use schema-guided output where supported by the chosen model. Neither is established by this experiment. No real inference, external company data, API cost or downloaded local models. Provider capability detection, prompt/catalog versioning, strict validation, retry bounds and deterministic fallback are prerequisites. A two-component catalog offers little demonstrated advantage over conventional React; additional dependency, schema drift, action lifecycle, accessibility, error handling and constrained-hardware overhead are unresolved. Reconsider after core flows and provider contracts stabilize, after verified package/lockfile and official schema/render integration, comparative browser measurements and authorized provider reliability evaluation. No production dependency adoption.
+OpenAI BYOK could generate bounded protocol JSON via suitable structured outputs; local Ollama could use schema-guided output where supported by the chosen model. Neither is established by this experiment. No real inference, external company data, API cost or downloaded local models. Provider capability detection, prompt/catalog versioning, strict validation, retry bounds and deterministic fallback are prerequisites. A two-component catalog offers little demonstrated advantage over conventional React; additional dependency, schema drift, action lifecycle, accessibility, error handling and constrained-hardware overhead are unresolved. Reconsider after core flows and provider contracts stabilize, a compatible patched dependency path is verified, comparative browser resource measurements are collected and authorized provider reliability evaluation is performed. No production dependency adoption.
 
 ## Handoff
 
-See [prototype README](../../prototypes/a2ui/README.md) for Windows setup, test commands and screenshot generation. Human acceptance pending. One draft implementation PR; do not merge before review and disposition of outstanding gates. The reduced experiment is evidence, not a completed official SDK/renderer feasibility demonstration.
+See [prototype README](../../prototypes/a2ui/README.md) for Windows setup, test commands and screenshot generation. Human acceptance pending. One draft implementation PR; do not merge before review and disposition of outstanding gates. The Windows evidence demonstrates narrow official SDK/renderer feasibility, not production readiness. Publish the locally generated lockfile and Vite patch, verify final scope/upstream compatibility, and obtain explicit human disposition of limitations before closing.
