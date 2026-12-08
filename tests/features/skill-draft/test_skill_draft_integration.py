@@ -44,6 +44,8 @@ def test_skill_draft_production_api(tmp_path):
         assert client.get(PATH).status_code == 200
         assert client.get(PATH, headers={'Host': 'evil.test'}).status_code == 403
         assert client.get(PATH, headers={'Origin': 'https://evil.test'}).status_code == 403
+        assert client.get('/?utm_source=chatgpt.com', headers={'Sec-Fetch-Site': 'cross-site'}).status_code == 403
+        assert client.get(PATH, headers={'Sec-Fetch-Site': 'none'}).status_code == 200
         draft = {'schema_version': 1, 'skill_id': 'website_audit', 'skill_version': 1,
                  'inputs': {'company_id': company['id']}}
         assert client.post(PATH + '/preview', json=draft).status_code == 403
@@ -106,7 +108,14 @@ def test_skill_draft_production_browser(tmp_path):
                     window.fetch = async (url, init) => {
                         if (url === '/api/research-skills/preview' && window.holdPreview) {
                             const result = await originalFetch(url, {...init, signal: undefined});
-                            await new Promise(resolve => {window.releasePreview = resolve;});
+                            // Buffer JSON before holding the response so the release
+                            // does not depend on a later network/body-read event.
+                            const payload = await result.json();
+                            result.json = async () => payload;
+                            await new Promise(resolve => {
+                                window.releasePreview = resolve;
+                                document.documentElement.setAttribute('data-test-preview', 'held');
+                            });
                             return result;
                         }
                         return originalFetch(url, init);
@@ -139,9 +148,16 @@ def test_skill_draft_production_browser(tmp_path):
                 # An old discovery result must not appear beneath Website audit.
                 page.evaluate('window.holdPreview = true')
                 submit.click()
-                page.wait_for_function("typeof window.releasePreview === 'function'")
+                # Locator assertions poll without evaluating a JS string under CSP.
+                expect(page.locator('html')).to_have_attribute('data-test-preview', 'held')
                 launcher.get_by_role('button', name='Website audit', exact=True).click()
-                page.evaluate('window.holdPreview = false; window.releasePreview()')
+                page.evaluate("""async () => {
+                    window.holdPreview = false;
+                    window.releasePreview();
+                    // Let the buffered response and React updates settle before
+                    // checking that the superseded preview cannot reappear.
+                    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                }""")
                 expect(launcher.get_by_text('No current preview.', exact=False)).to_be_visible()
                 expect(launcher.get_by_label('Stored company ID (required)')).to_have_value(company['id'])
                 submit.click()
