@@ -2,7 +2,7 @@
 
 - Milestone: M3
 - Track: Core
-- Status: IN_REVIEW (integrated implementation published; full verification and human acceptance pending; not merge-ready)
+- Status: IN_REVIEW (automated Windows verification passed; distinct human risk review or documented narrow acceptance and upstream PR pending)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-013-adaptive-research`
 - Base: `1e296ca0d2a03219cbb2c1b3de679c870f123f6f`; synchronized upstream `ed3eb04454ccf88545cca3aee2f2458f4d4d5a72` (TCT-014 PR #25)
@@ -28,8 +28,8 @@ Actual feature-local backend path follows the repository's implemented flat layo
 
 ## Acceptance and verification
 
-- [ ] Typed tool policy, reserve/persist/execute/commit, evidence ownership, unknowns, no-progress/limits/cancel, repair bound, malformed/injected output, ambiguous usage, recovery; mocked OpenAI/Ollama; deterministic comparator.
-- [ ] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
+- [x] Typed tool policy, reserve/persist/execute/commit, evidence ownership, unknowns, no-progress/limits/cancel, repair bound, malformed/injected output, ambiguous usage, recovery; mocked OpenAI/Ollama; deterministic comparator. Automated synthetic coverage passed at the tested revision; human risk review remains pending.
+- [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite. Production loopback browser and independent worker test passed; no real provider inference.
 - [ ] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
 - [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
 
@@ -82,3 +82,11 @@ Run from the synchronized TCT-013 Windows worktree: `uv sync --locked --extra te
 
 - Operator log on `e3eb85602cec6a6b23f972c4050515ecd023b02e`: local/fork/upstream main synchronized at `ed3eb04454ccf88545cca3aee2f2458f4d4d5a72`; locked Python dependencies and npm ci, TypeScript typecheck and production build all PASS. Focused Windows pytest: **61 passed, 1 failed**, 40.40 s, one existing AnyIO deprecation warning. All backend and stored-audit integration cases passed; loopback browser test timed out waiting for exact Stored audit label before any draft mutation. Fail-fast script stopped before remaining regression suites.
 - Reproduced the label problem in local Chromium/Playwright using the same nested label/select markup: exact label matches 0 before, 1 after an explicit associated sibling label; selecting a fixture option succeeds. Corrected both select labels with React useId and explicit htmlFor/id; browser test now additionally verifies exact accessible names and selected values. This isolated reproduction is not a full browser acceptance run. Rebuild and rerun the complete focused and regression suites on the new revision before acceptance; do not merge on the earlier result.
+
+### Final automated Windows verification (2026-12-08)
+
+- Exact executable and tested revision: `bbdffc0696ae83bd52d62c6d3beedb641ec3dfc0`; operator-supplied PowerShell transcript, Windows Python 3.12.10 / pytest 9.0.2 / Vite 6.4.6. Local and origin feature HEAD matched; worktree clean after generated egg-info cleanup. Upstream and fork main previously synchronized at `ed3eb04454ccf88545cca3aee2f2458f4d4d5a72`. Connector comparison following the transcript confirmed upstream main unchanged and feature branch 22 commits ahead, 0 behind before this documentation-only update.
+- `npm --prefix frontend run typecheck`: PASS; `npm --prefix frontend run build`: PASS. Previously failing browser test rerun via `uv run pytest tests/features/adaptive-research/test_adaptive_browser.py -v --tb=short -rs`: **1 passed**, 6.31 s. Full TCT-013 focused suite: **62 passed**, 13.13 s. TCT-014 contact: **9 passed**, 8.29 s. Durable run: **13 passed**, 11.91 s. Provider settings: **32 passed**, 6.54 s. Each feature suite used `uv run pytest tests/features/<feature> -q --tb=short -rs`.
+- `uv run pytest -q --tb=short -rs`: **210 passed, 1 skipped, 0 failed**, 117.00 s. Skip: `tests/features/browser-audit/test_browser_artifacts.py:44`, symlink creation unavailable on this host. Existing Starlette/AnyIO BlockingPortal deprecation warning (one per invocation). `uv run python -m compileall -q src tests`: PASS. From `spikes/m0/runtime`, `uv run python -m unittest discover -s tests -v`: **15 passed**, 5.002 s. `git diff --check upstream/main...HEAD`: PASS. Focused counts overlap full pytest suite; 225 distinct passing tests including M0 runtime. All executed checks in the supplied transcript succeeded.
+- Actual feature diff contains 26 paths, including the ticket, adaptive implementation/tests and the previously identified shared durable contracts/service/store/worker, skill registry, company profile, and audit/contact history API/UI changes. No migrations, manifest or dependency modifications in TCT-013 relative to synchronized main. No external provider inference authorized; mock-only scope and earlier documented limitations remain. Automated checks are not independent human review or proof of live model capability.
+- Remaining acceptance gate: distinct human review of shared contracts, concurrency/lease fencing, security and mocked model policy, or exact-revision documented narrow risk acceptance per ticket workflow; record that decision in the single implementation PR. Previous upstream PR creation attempts returned HTTP 403 from the integration, so no PR was opened by the agent. Keep IN_REVIEW; no automatic merge, no DONE claim, and no downstream prerequisite acceptance until the human gate and upstream merge. This evidence update changes documentation only, not the tested executable source.
