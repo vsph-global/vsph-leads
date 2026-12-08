@@ -14,6 +14,10 @@ class InvalidDecision(ValueError):
     """Invalid or unauthorized model proposal, without raw response content."""
 
 
+class PolicyDenied(InvalidDecision):
+    """The proposal asks for a tool outside the permitted vocabulary."""
+
+
 class Proposal(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True, frozen=True)
     schema_version: Literal[1]
@@ -99,7 +103,9 @@ def _decode(value: object) -> dict:
 
 
 def _tool(name: object, arguments: dict) -> dict:
-    _require(name == 'lookup_evidence' and 'kind' not in arguments and 'tool' not in arguments)
+    if name != 'lookup_evidence':
+        raise PolicyDenied('Unapproved tool')
+    _require('kind' not in arguments and 'tool' not in arguments)
     return {**arguments, 'kind': 'tool', 'tool': name}
 
 
@@ -110,11 +116,13 @@ def normalize(provider: Provider, response: object) -> Normalized:
         _require(len(json.dumps(response, allow_nan=False).encode()) <= MAX_BYTES)
         data = _object(response)
         call_id = None
+        native_tool = False
         _require(not data.get('error'))
         if provider == 'openai':
             _require(data.get('status') == 'completed' and not data.get('incomplete_details'))
             item = _one(data.get('output'))
             if item.get('type') == 'function_call':
+                native_tool = True
                 call_id = CALL_ID.validate_python(item.get('call_id'), strict=True)
                 raw = _tool(item.get('name'), _decode(item.get('arguments')))
             else:
@@ -126,6 +134,7 @@ def normalize(provider: Provider, response: object) -> Normalized:
             _require(data.get('done') is True and data.get('done_reason') == 'stop')
             message = _object(data.get('message'))
             if message.get('tool_calls'):
+                native_tool = True
                 _require(message.get('content', '') == '')
                 call = _one(message['tool_calls'])
                 if 'id' in call:
@@ -139,9 +148,12 @@ def normalize(provider: Provider, response: object) -> Normalized:
             raise InvalidDecision('Unsupported provider')
         _require(type(raw.get('schema_version')) is int)
         proposal = DECISION.validate_python(raw, strict=True)
+        _require(isinstance(proposal, Lookup) == native_tool)
         if isinstance(proposal, Proposal):
             _require(len(proposal.evidence_ids) == len(set(proposal.evidence_ids)))
         return Normalized(provider, proposal, call_id)
+    except PolicyDenied:
+        raise
     except (ValidationError, ValueError, TypeError, RecursionError, OverflowError):
         raise InvalidDecision('Invalid or unsupported decision') from None
 
