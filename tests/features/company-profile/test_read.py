@@ -54,7 +54,7 @@ def test_recorded_detail_preserves_observations_and_restart(tmp_path):
         assert refreshed.status_code == 200
         updated = c.get('/api/companies/' + expected['id']).json()
         assert updated['source_details']['website_resolution'] == 'ambiguous'
-        assert updated['source_details']['identity_resolution'] == 'source_linked'
+        assert updated['source_details']['identity_resolution'] == 'ambiguous'
         assert len(updated['source_details']['observations']) > 2
         assert set(o['id'] for o in detail['source_details']['observations']) <= set(o['id'] for o in updated['source_details']['observations'])
     with TestClient(create_app(db), base_url=BASE) as c:

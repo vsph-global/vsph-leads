@@ -62,7 +62,7 @@ export function Discover() {
         <div className="search-row"><input ref={searchInput} id="query" value={draft} maxLength={200} onChange={e => setDraft(e.target.value)} placeholder="Search stored businesses"/><button type="submit">Search</button></div>
       </form>
     </section>
-    <RecordedDiscovery onPersisted={() => {navigation.current?.navigateResults(query, 0); setReload(n => n + 1);}}/>
+    <RecordedDiscovery onPersisted={() => {navigation.current?.navigateResults(readWorkspace(new URL(window.location.href)).query, 0); setReload(n => n + 1);}}/>
     <div className={'workspace' + (selected ? ' has-selection' : '')}>
       <section className="results" aria-label="Business results" aria-busy={loading || (!matches && !error)}>
         <div className="section-title"><h2>Businesses</h2><button className="secondary" onClick={() => setReload(n => n + 1)}>Refresh</button></div>
