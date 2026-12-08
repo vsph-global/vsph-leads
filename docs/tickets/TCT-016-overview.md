@@ -2,13 +2,14 @@
 
 - Milestone: M5
 - Track: Core
-- Status: IN_REVIEW (draft; integration and verification pending)
+- Status: IN_REVIEW (integration implemented; final verification and human acceptance pending)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-016-overview`
-- Base: `1e296ca0d2a03219cbb2c1b3de679c870f123f6f`
+- Original base: `1e296ca0d2a03219cbb2c1b3de679c870f123f6f`
+- Synchronized main: `a1897d57536874e8dfc7a4ac725f2ae594f228a8` (TCT-015 accepted)
 - Blocked by: [TCT-011](TCT-011-durable-run.md), [TCT-012](TCT-012-stored-search-compare.md)
 - Suggested parallel partner: [TCT-015](TCT-015-qualification.md)
-- Shared-file writer: No; consume accepted interfaces. Coordinate/serialize any unavoidable shared edit.
+- Shared-file writer: short serialized integration after TCT-015 merged, explicitly requested by owner; no migrations, manifests, global contracts or dependency changes.
 
 ## Outcome
 
@@ -48,3 +49,11 @@ Feature-local draft authored through the GitHub connector. Actual flat paths: `s
 - PASS — exact-blob strict TypeScript API compilation and 10 isolated validator/arithmetic checks; exact-blob Python SQL and contract execution against a schema-shaped in-memory SQLite fixture, 6 assertion groups. Not the repository regression suite or real migration verification.
 - PASS — remote write-boundary inspection; initial changed-file whitespace scan. Minor feature-local semantic/focus corrections made after static self-review.
 - NOT RUN — locked project install, actual migration-backed pytest, full typecheck/build, integration/browser, visual and Windows verification. Required integration is still BLOCKED by the shared-write slot. See feature README for exact commands and synthetic demo steps. Acceptance remains pending.
+
+### Owner Windows verification and serialized integration
+
+Owner-provided terminal output at `7cf158df84756804fe1154a5999830c4b2a11c47` (through TCT-014): Python 3.12.10, dependency check, Chromium install, locked npm install, typecheck and build PASS; focused 3 passed; compatibility 167 passed, 1 skipped; full 213 passed, 1 skipped; AnyIO deprecation warning; git diff --check PASS. Untracked local .venv and egg-info are not commits. This evidence applies only to that baseline.
+
+TCT-015 merged and fork/upstream synchronized at `a1897d57536874e8dfc7a4ac725f2ae594f228a8`; non-force merge `7e5ab25af4cd14a9bf50334055cc7eb1309dc4ff`. Integrated router and service, workspace view selector, contextual profile section and exact run selection for all three accepted handlers, and qualification read projection in `f741a6515ab3e5514232cbcf578a3827e70f2078`. Root Discover remains the compatibility entry; Overview is available through navigation and ?view=overview. Only additive shared registration and navigation handoffs; no changes to accepted mutation confirmation or schema.
+
+Final integration adds real public API/security and loopback Playwright checks, including empty/error/retry, qualification, contextual links, history, no writes, narrow viewport and screenshots. These new tests and the post-TCT-015 full suite are NOT RUN in the connector-only environment. No screenshots, review, acceptance or merge claimed; leave checkboxes unchecked pending owner execution and review. Qualification read is a separate accepted service snapshot; all latest assessments are pending by the current contract, not a review workflow.

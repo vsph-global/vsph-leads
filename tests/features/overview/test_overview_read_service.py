@@ -133,3 +133,13 @@ def test_public_overview_read_only_and_qualification(workspace):
     assert snapshot.qualification.ranked[0].id == opportunity.json()['id']
     assert snapshot.qualification.ranked[0].company_id == ASTER_ID
     assert dump(db) == before
+
+
+def test_public_overview_unavailable(workspace, monkeypatch):
+    _, client, overview = workspace
+    def unavailable():
+        raise ValueError('bad stored record')
+    monkeypatch.setattr(overview, 'read', unavailable)
+    response = client.get('/api/overview')
+    assert response.status_code == 503
+    assert 'metrics' not in response.json()

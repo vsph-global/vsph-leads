@@ -9,6 +9,7 @@ export interface OverviewNavigation {
 }
 const companyName = (c: CompanySummary) => c.business_name ?? c.website_url ?? 'Unknown business';
 const human = (value: string) => value.replaceAll('_', ' ');
+const handlerLabels: Record<RunHandler,string> = {synthetic_http_audit_v1:'HTTP audit', synthetic_contact_research_v1:'Contact research', synthetic_adaptive_research_v1:'Adaptive investigation'};
 const labels: Record<Action, string> = {
   resolve_website: 'Inspect conflicting website hints',
   resolve_identity: 'Inspect ambiguous identity',
@@ -29,7 +30,7 @@ function AuditLabel({audit}: {audit: AuditSummary | null}) {
 function RunList({runs, onRun, empty}: {runs: RunSummary[]; onRun: OverviewNavigation['onRun']; empty: string}) {
   return runs.length ? <ul className="overview-list">{runs.map(r => <li key={r.id}>
     <div><strong>{r.business_name ?? 'Unknown business'}</strong><span className="overview-state">{human(r.status)}</span>
-      <small>{r.last_event ? human(r.last_event) + ' · sequence ' + r.last_sequence : 'No persisted event'}</small>
+      <small>{handlerLabels[r.handler]}</small><small>{r.last_event ? human(r.last_event) + ' · sequence ' + r.last_sequence : 'No persisted event'}</small>
       {r.stop_reason && <small>{human(r.stop_reason)}</small>}
       <small>Updated <time dateTime={r.updated_at}>{new Date(r.updated_at).toISOString()}</time></small></div>
     <button className="secondary" onClick={() => onRun(r.company_id, r.id, r.handler)} aria-label={'Open run ' + r.id}>Inspect run</button>

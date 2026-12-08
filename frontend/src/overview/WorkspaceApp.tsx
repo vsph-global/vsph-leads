@@ -6,6 +6,7 @@ const view = () => new URL(window.location.href).searchParams.get('view') === 'o
 
 export function WorkspaceApp() {
   const [surface, setSurface] = useState(view);
+  const [compareOpen, setCompareOpen] = useState(false);
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
     const pop = () => setSurface(view());
@@ -17,6 +18,7 @@ export function WorkspaceApp() {
     if (next === 'overview') url.searchParams.set('view', 'overview');
     else url.searchParams.delete('view');
     if (target) {
+      setCompareOpen(false);
       url.searchParams.set('company', target.id);
       url.searchParams.set('section', target.section);
       if (target.runId) url.searchParams.set('run', target.runId);
@@ -36,9 +38,9 @@ export function WorkspaceApp() {
   };
   return <>
     <nav className="workspace-nav" aria-label="Workspace navigation" ref={nav}>
-      <button data-view="overview" className="secondary" aria-current={surface === 'overview' ? 'page' : undefined} onClick={() => navigate('overview')}>Overview</button>
-      <button data-view="discover" className="secondary" aria-current={surface === 'discover' ? 'page' : undefined} onClick={() => navigate('discover')}>Discover</button>
+      <button data-view="overview" className="secondary" aria-label="Workspace Overview" aria-current={surface === 'overview' ? 'page' : undefined} onClick={() => navigate('overview')}>Overview</button>
+      <button data-view="discover" className="secondary" aria-label="Workspace Discover" aria-current={surface === 'discover' ? 'page' : undefined} onClick={() => navigate('discover')}>Discover</button>
     </nav>
-    {surface === 'overview' ? <Overview {...callbacks}/> : <Discover/>}
+    {surface === 'overview' ? <Overview {...callbacks}/> : <Discover compareOpen={compareOpen} setCompareOpen={setCompareOpen}/>}
   </>;
 }

@@ -19,7 +19,7 @@ const asOf = (value: string) => new Date(value).toISOString();
 
 type LoadedPage = {key: string; items: CompanySummary[]; total: number; asOf: string; facets: Facets};
 
-export function Discover() {
+export function Discover({compareOpen, setCompareOpen}: {compareOpen: boolean; setCompareOpen: (open: boolean) => void}) {
   const [workspace, setWorkspace] = useState(() => readWorkspace(new URL(window.location.href)));
   const {query, offset, companyId} = workspace;
   const selected = companyId !== null;
@@ -29,7 +29,6 @@ export function Discover() {
   const initialRunId = rawRun && /^[A-Za-z0-9_-]{1,80}$/.test(rawRun) ? rawRun : undefined;
   const [view, setView] = useState<View>(readView);
   const {filters, selected: selectedIds} = view;
-  const [compareOpen, setCompareOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectionNotice, setSelectionNotice] = useState('');
   const [draft, setDraft] = useState(query);

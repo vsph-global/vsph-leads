@@ -1,22 +1,18 @@
 # TCT-016 Overview — integration boundary
 
-Feature-local work, not yet wired into the production app. No shared writer slot was taken.
+Integrated against accepted main through TCT-015. The shared writer slot was used for the minimal registration/navigation handoff only after the owner confirmed TCT-015 merged. Final Windows and browser verification remain pending.
 
 ## Read contract
 
-GET /api/overview returns exact workspace-wide distinct company and audit/run status counts, up to eight recent companies, eight active runs and eight terminal runs. Captured evidence counts distinct companies with a measured-fixture HTTP observation or a stored browser capture. It does not count unmeasured HTTP rows as captured evidence. Audit attempts count every persisted HTTP/browser audit, including blocked/error. Run counts are based on runs.status, not jobs, durations or event guesses. Recent activity is the maximum recorded source, seed or audit timestamp, with company ID tie-break. Run ordering is updated_at descending, ID ascending. Counts and membership share a SQLite read transaction; accepted detail reads use separate short transactions, with a separate timestamp. No qualification or contact metrics. Unknown is null for missing audit records/times.
+GET /api/overview returns exact workspace-wide distinct company and audit/run status counts, up to eight recent companies, eight active runs and eight terminal runs. Captured evidence counts distinct companies with a measured-fixture HTTP observation or a stored browser capture. It does not count unmeasured HTTP rows as captured evidence. Audit attempts count every persisted HTTP/browser audit, including blocked/error. Run counts are based on runs.status, not jobs, durations or event guesses. Recent activity is the maximum recorded source, seed or audit timestamp, with company ID tie-break. Run ordering is updated_at descending, ID ascending. Counts and membership share a SQLite read transaction; accepted detail reads use separate short transactions, with a separate timestamp. Qualification uses the accepted latest-per-opportunity page (bounded top eight, total, pending review count under the current pending-only contract), with its own read timestamp. No inferred contact or sales metrics. Unknown is null for missing audit records/times.
 
-## Serialized integration work still required
+## Integrated public seam
 
-After TCT-014 releases the shared-write slot and current upstream is synchronized:
-
-1. In app.py, import OverviewService and the feature router; construct app.state.overview using the existing engine, discovery, audit and browser_audit services, and register the router before the static mount. Use the existing Host/Origin middleware and error handling.
-2. Register the Overview surface in the existing React entry point/shell. Preserve root Discover deep links (company, q, offset) and session comparison selection. A query-based view selector is compatible with the same-origin static root. Browser history must restore the intended surface.
-3. Wire OverviewNavigation callbacks to existing contextual CompanyProfile and DurableRunSection. Existing profile starts on Overview and durable run selection is internal; a minimal coordinated initial-section/initial-run handoff is needed. Do not duplicate the run monitor. Validate the exact company/run relationship and preserve existing explicit mutation confirmations.
-4. Execute feature-local tests and add integrated API/Host/Origin, navigation, browser, narrow layout, focus, invalid-response and security regression checks. Capture desktop and narrow screenshots and inspect them. Test the actual built app and complete the synthetic demo sequence.
-
-This is not a complete vertical slice, not a demo-ready application, and not accepted. Feature tests, frontend build and browser verification have not run in the connector-only session.
-
+- GET /api/overview, using the existing local Host/Origin middleware and database error handling.
+- Root Discover remains backward-compatible; the workspace navigation opens `/?view=overview`. Search query, offset and session selection are preserved. Overview company links open the requested profile section; run links use the stored handler and exact run ID, validated by the existing handler-specific clients before any stream begins.
+- Qualification uses the accepted TCT-015 service; latest assessment per opportunity, pending-only review state, no speculative score or sale probability.
+- Navigation reads only; existing confirmation controls and independent worker remain unchanged. Browser history restores the surface, and switching companies clears stale section/run links.
+- Owner's baseline Windows test results: 213 passed, 1 skipped at 7cf158d (before TCT-015 and integration). Post-integration verification and screenshots are pending.
 
 ## Isolated verification at implementation commit
 
@@ -26,9 +22,9 @@ The connector-only implementation commit is `2f1f6b662251dfd04bddc6ee16637969d09
 - PASS — exact `service.py` and `contracts.py` blobs `767125086aebbd2eada63ec6c770feb43b639deb` and `c0a4ac13e5a27233bc5bf370c5562968c738c3cc` exercised via Python 3.13.5, SQLAlchemy 2.0.50 and Pydantic 2.13.5 on in-memory SQLite with schema-shaped tables and import doubles for unavailable accepted services. Six assertion groups passed: empty workspace, distinct company/evidence counts, all eight run statuses/stage outcomes, bounded recent company ordering, run/event projection and rejection of unknown persisted status. This was not the actual migration-backed repository test suite.
 - PASS — remote diff scope inspection: exactly 10 paths within the approved feature directories and ticket. Static final-newline/trailing-whitespace scan passed on the initial published blobs. A small self-review correction gives the scrollable table a keyboard focus target, improves metric definition-list semantics, and supplies a clear no-action message; browser verification is still NOT RUN.
 
-No full checkout, actual migration-backed tests, React build, browser screenshots, Windows verification or independent human acceptance was available. These checks do not waive required verification. No CI workflow directory was found at the base.
+At the original connector-only revision no full checkout, actual migration-backed tests, React build, browser screenshots, Windows verification or independent human acceptance was available. These checks do not waive required verification. No CI workflow directory was found at the base.
 
-## Windows reproduction (after coordinating integration)
+## Windows reproduction (integrated branch)
 
 From the main checkout, inspect existing worktrees and branches first. If the proposed branch/worktree do not already exist locally:
 
@@ -78,7 +74,7 @@ $company = "8cfa50e0-19b8-518d-90f4-930801a7d103"
 & $python -m vsph_leads.cli --db $db serve
 ```
 
-Open http://127.0.0.1:8765/. In the integrated dashboard, show the distinct companies and audit counters. Open Aster Forge, enter its Audit section, choose the healthy recorded scenario, save a draft, check the explicit confirmation and start the durable run. The worker is separate: in a second PowerShell window set `$db` to the printed exact temporary path, then run:
+Open http://127.0.0.1:8765/?view=overview. In the integrated dashboard, show the distinct companies and audit counters. Open Aster Forge, enter its Audit section, choose the healthy recorded scenario, save a draft, check the explicit confirmation and start the durable run. The worker is separate: in a second PowerShell window set `$db` to the printed exact temporary path, then run:
 
 ```powershell
 Set-Location D:\Projects\vsph-leads-TCT-016
