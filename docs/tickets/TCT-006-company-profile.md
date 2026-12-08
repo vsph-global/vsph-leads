@@ -2,7 +2,7 @@
 
 - Milestone: M1
 - Track: Core
-- Status: IN_REVIEW (combined application verification passed; coordinator acceptance pending)
+- Status: DONE (on merge)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-006-company-profile`
 - Base: `6e6ddf9564998b6ded6f79f27324f691362cf753`
@@ -29,7 +29,7 @@ Paths are proposed until verified against the actual tree. No unrelated scaffold
 - [x] Seed fixture from TCT-003 renders; invalid/missing/cross-entity IDs; no new inference or fetch; unknowns visible; keyboard focus and back restore; read-only DTO contract.
 - [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
 - [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
-- [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
+- [x] Record tested revision, commands/results, limitations and applicable human review in the single PR.
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [06_design.md](../06_design.md), [16_DISCOVERY_WORKSPACE.md](../16_DISCOVERY_WORKSPACE.md), [10_DATA.md](../10_DATA.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
 
@@ -97,3 +97,7 @@ Owner @ThunderKhan supplied the terminal transcript at tested revision `5d2ef410
 - The test output directory lists desktop-evidence.png (72836 bytes), narrow-overview.png (37271 bytes), recorded-provenance.png (73932 bytes). Screenshot generation verified from transcript; pixels not supplied or visually reviewed. Automated browser assertions cover stored read-only GET, seed/recorded provenance, identity/site ambiguity, timestamps, invalid/missing/foreign data, retry, search/page/focus/scroll restoration, back/forward/reload, narrow viewport overflow, and no external requests or browser writes in tested profile flow.
 - Remote verification: upstream and fork main identical at 677960d53ca3a9c547b49e0cd874a5a41eadfd24; tested branch seven commits ahead, zero behind; **ten** changed paths (ticket, four profile frontend files, Discover.tsx, three profile test files, and existing recorded browser test). Scope is limited to profile implementation/tests, its ticket, coordinated Discover integration and corresponding reload expectation in TCT-005's browser regression. No backend/migration/manifest/global styles or live source changes.
 - Agent review of the implementation and published comparison: no blocking defect identified for the tested synthetic slice. Profile represents a snapshot from its GET; no real-time update guarantee. No full assistive-technology walkthrough, visual screenshot acceptance, configured CI/lint result, fresh M0 suite run or independent human review claimed. Earlier M0 verification belongs to TCT-005; application changes here do not edit M0. The current automated application checks are complete; coordinator acceptance and single PR publication remain pending. GitHub draft PR creation previously returned 403. Keep IN_REVIEW; no automatic merge. Earlier pending combined verification statements are superseded by the actual Windows results above.
+
+### Coordinator acceptance and closure — 2026-12-08
+
+**DONE (on merge).** Owner/coordinator @ThunderKhan explicitly directed setting TCT-006 to DONE and publishing the status commit to the existing branch for maintainer merge. Record this as scoped coordinator acceptance of the tested read-only synthetic company-profile slice, not independent peer review or blanket production-risk acceptance. All application acceptance checks above are satisfied by the recorded Windows evidence at `5d2ef410b584df0e2df1ec70ba629eb6d2731c36` (25 Python application tests, including three browser suites; 10 Node tests against unchanged frontend code at f044d01). The subsequent verification and closure commits are documentation-only. The single implementation PR is [#18](https://github.com/vsph-global/vsph-leads/pull/18), confirmed open against official main before this update. Previous IN_REVIEW, PR creation permission blocker and pending coordinator acceptance statements are historical and superseded by this entry. Residual verification boundaries remain as documented; no additional technical blocker is identified for this bounded slice. TCT-006 dependency is satisfied upon actual maintainer merge; successors still require their own prerequisites, scope and authorization. No merge performed by the agent.
