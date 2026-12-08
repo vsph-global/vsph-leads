@@ -1,6 +1,8 @@
 import argparse
 import sys
 from pathlib import Path
+from uuid import uuid4
+from typing import get_args
 
 import uvicorn
 from pydantic import ValidationError
@@ -11,6 +13,9 @@ from .db import default_db, engine_for, initialize, require_initialized
 from .discovery.contracts import Seed
 from .discovery.service import DiscoveryService
 from .discovery.source import SOURCE_ID, SourceRequest
+from .http_audit.checks import Fixture
+from .http_audit.contracts import AuditRequest
+from .http_audit.service import AuditService
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -31,6 +36,20 @@ def main(argv: list[str] | None = None) -> int:
     discover.add_argument('--cursor', type=int, default=0)
     discover.add_argument('--candidate-limit', type=int, default=20)
     discover.add_argument('--request-limit', type=int, default=1)
+    audit = commands.add_parser('audit-recorded')
+    audit.add_argument('company_id')
+    audit.add_argument('--fixture',choices=get_args(Fixture),default='healthy')
+    audit.add_argument('--confirm',action='store_true')
+    audit.add_argument('--request-id')
+    audit.add_argument('--request-limit',type=int,default=8)
+    history = commands.add_parser('audit-history')
+    history.add_argument('company_id')
+    history.add_argument('--limit',type=int,default=10)
+    history.add_argument('--offset',type=int,default=0)
+    evidence = commands.add_parser('audit-evidence')
+    evidence.add_argument('company_id')
+    evidence.add_argument('audit_id')
+    evidence.add_argument('evidence_id')
     commands.add_parser('serve')
     args = parser.parse_args(argv)
     try:
@@ -56,12 +75,22 @@ def main(argv: list[str] | None = None) -> int:
                         request_limit=args.request_limit))
                     print(result.model_dump_json())
                     return 0 if result.status in ('ok', 'empty', 'partial') else 3
+                elif args.command == 'audit-recorded':
+                    result = AuditService(engine,service).run(args.company_id,AuditRequest(
+                        request_id=args.request_id or str(uuid4()),confirmed=args.confirm,
+                        fixture=args.fixture,request_limit=args.request_limit))
+                    print(result.model_dump_json())
+                    return 0 if result.status in ('completed','partial') else 3
+                elif args.command == 'audit-history':
+                    result = AuditService(engine,service).history(args.company_id,args.limit,args.offset)
+                elif args.command == 'audit-evidence':
+                    result = AuditService(engine,service).get_evidence(args.company_id,args.audit_id,args.evidence_id)
                 else:
                     result = service.search(args.q)
                 print(result.model_dump_json())
             finally:
                 engine.dispose()
-    except (ValidationError, ValueError, OSError, RuntimeError, SQLAlchemyError):
+    except (ValidationError, ValueError, LookupError, OSError, RuntimeError, SQLAlchemyError):
         print('Local operation failed; check input, database initialization and permissions', file=sys.stderr)
         return 1
     return 0

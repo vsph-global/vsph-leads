@@ -13,6 +13,8 @@ from starlette.staticfiles import StaticFiles
 from .db import ROOT, default_db, engine_for, require_initialized
 from .discovery.router import router
 from .discovery.service import DiscoveryService
+from .http_audit.router import router as audit_router
+from .http_audit.service import AuditService
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:
@@ -30,6 +32,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
         try:
             require_initialized(engine)
             app.state.discovery = DiscoveryService(engine)
+            app.state.audit = AuditService(engine, app.state.discovery)
             yield
         finally:
             engine.dispose()
@@ -76,6 +79,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
         return {'csrf_token': token}
 
     app.include_router(router)
+    app.include_router(audit_router)
     dist = ROOT / 'frontend' / 'dist'
     if dist.is_dir():
         app.mount('/', StaticFiles(directory=dist, html=True), name='frontend')

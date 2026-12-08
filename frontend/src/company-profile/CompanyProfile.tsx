@@ -2,10 +2,11 @@ import {useEffect, useRef, useState} from 'react';
 import type {Company, Evidence, SourceObservation} from '../discovery/api';
 import {getCompany, ProfileError} from './profile';
 import './profile.css';
+import {AuditSection} from '../http-audit/AuditSection';
 
-type Section = 'Overview' | 'Evidence' | 'History';
+type Section = 'Overview' | 'Audit' | 'Evidence' | 'History';
 type Result = {id: string; attempt: number; company: Company} | {id: string; attempt: number; error: string};
-const sections: Section[] = ['Overview', 'Evidence', 'History'];
+const sections: Section[] = ['Overview', 'Audit', 'Evidence', 'History'];
 const messages = {
   'invalid-id': 'The company link is missing or invalid.',
   'not-found': 'This company could not be found in the local workspace.',
@@ -84,7 +85,7 @@ function Overview({company}: {company: Company}) {
       </li>)}</ul>
     </>}
     {company.source_details?.website_resolution === 'ambiguous' && <p className="notice">Stored website hints conflict. The original hint is not a confirmed official website; inspect Evidence for each observation.</p>}
-    <p className="notice">Identity and website are not confirmed. No website audit, service fit or purchase intent has been established.</p>
+    <p className="notice">Identity and website are not confirmed. Synthetic audit observations do not establish service fit or purchase intent.</p>
   </>;
 }
 function History({company}: {company: Company}) {
@@ -127,12 +128,13 @@ function SelectedProfile({companyId, onClose}: {companyId: string; onClose: () =
       <nav className="profile-sections" aria-label="Company detail sections">{sections.map(item => <button className="secondary" key={item} aria-pressed={section === item} onClick={() => setSection(item)}>{item}</button>)}</nav>
       <div className="profile-body">
         {section === 'Overview' && <Overview company={company}/>}
+        {section === 'Audit' && <AuditSection companyId={company.id}/>}
         {section === 'Evidence' && <><h3>Source evidence</h3><p>Source references are displayed as text. Synthetic .test URLs are not fetched.</p>
           {company.evidence.map(e => <Source key={e.id} evidence={e}/>)}
           {company.source_details?.observations.map(o => <RecordedSource key={o.id} observation={o}/>)}
           {observations(company).length === 0 && <p>No stored evidence is available.</p>}</>}
         {section === 'History' && <History company={company}/>}
-      </div><p className="profile-footer">Read-only · Audit and Contacts are not available in this slice.</p>
+      </div><p className="profile-footer">Stored profile · Synthetic audit available only on explicit confirmation; Contacts unavailable.</p>
     </>}
   </div>;
 }
