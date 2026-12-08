@@ -1,0 +1,110 @@
+"""Feature-local tests against the accepted workspace and its public fixture APIs."""
+import json
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+import pytest
+
+from vsph_leads.app import create_app
+from vsph_leads.db import engine_for, initialize
+from vsph_leads.overview.service import OverviewService
+
+BASE = 'http://127.0.0.1:8765'
+ASTER = json.loads((Path(__file__).resolve().parents[2] / 'contracts/seed.json').read_text())
+ASTER_ID = '8cfa50e0-19b8-518d-90f4-930801a7d103'
+
+
+@pytest.fixture
+def workspace(tmp_path):
+    db = tmp_path / 'overview.sqlite3'
+    initialize(db)
+    engine = engine_for(db)
+    try:
+        with TestClient(create_app(db), base_url=BASE) as client:
+            state = client.app.state
+            yield db, client, OverviewService(engine, state.discovery, state.audit, state.browser_audit)
+    finally:
+        engine.dispose()
+
+
+def headers(client):
+    return {'Origin': BASE, 'X-CSRF-Token': client.get('/api/session').json()['csrf_token']}
+
+
+def dump(db):
+    with closing(sqlite3.connect(db)) as connection:
+        return tuple(connection.iterdump())
+
+
+def test_empty_workspace_has_real_zero_counts(workspace):
+    db, _, overview = workspace
+    before = dump(db)
+    snapshot = overview.read()
+    assert snapshot.scope == 'all_stored_workspace'
+    assert snapshot.metrics.businesses == 0
+    assert snapshot.metrics.companies_with_audit_evidence == 0
+    assert snapshot.metrics.companies_without_audit_evidence == 0
+    assert snapshot.metrics.runs.active == snapshot.metrics.runs.terminal == 0
+    assert snapshot.recent_companies == snapshot.active_runs == snapshot.recent_terminal_runs == []
+    assert dump(db) == before
+
+
+def test_distinct_companies_attempts_evidence_and_run_states(workspace):
+    db, client, overview = workspace
+    h = headers(client)
+    assert client.post('/api/companies/import', json=ASTER, headers=h).status_code == 200
+    missing = client.post('/api/companies/import', json={'business_name': 'Missing (fictional)'}, headers=h).json()['business']
+    for request_id, fixture in (('overview-healthy', 'healthy'), ('overview-blocked', 'blocked')):
+        response = client.post(f'/api/companies/{ASTER_ID}/audits', headers=h,
+            json={'confirmed': True, 'request_id': request_id, 'fixture': fixture})
+        assert response.status_code == 200, response.text
+    draft = client.post('/api/durable/drafts', headers=h, json={
+        'draft': {'schema_version': 1, 'skill_id': 'website_audit', 'skill_version': 1,
+                  'inputs': {'company_id': ASTER_ID}}, 'fixture': 'healthy', 'request_limit': 8})
+    assert draft.status_code == 201, draft.text
+    path = f"/api/durable/drafts/{draft.json()['id']}/runs"
+    queued = client.post(path, headers=h, json={'confirmed': True, 'request_id': 'overview-queued'}).json()
+    cancelled = client.post(path, headers=h, json={'confirmed': True, 'request_id': 'overview-cancelled'}).json()
+    assert client.post(f"/api/durable/runs/{cancelled['id']}/cancel", headers=h, json={}).status_code == 200
+    before = dump(db)
+    snapshot = overview.read()
+    m = snapshot.metrics
+    assert m.businesses == 2
+    assert m.companies_with_audit_attempts == 1
+    assert m.companies_with_audit_evidence == 1
+    assert m.companies_without_audit_evidence == 1
+    assert m.http.attempts == 2 and m.http.completed == m.http.blocked == 1
+    assert m.browser.attempts == 0
+    assert m.runs.active == 1 and m.runs.queued == 1
+    assert m.runs.terminal == 1 and m.runs.cancelled == 1 and m.runs.completed == 0
+    assert [r.id for r in snapshot.active_runs] == [queued['id']]
+    assert snapshot.active_runs[0].last_event == 'RUN_QUEUED'
+    assert [r.id for r in snapshot.recent_terminal_runs] == [cancelled['id']]
+    companies = {c.id: c for c in snapshot.recent_companies}
+    assert companies[ASTER_ID].latest_http.status == 'blocked'
+    assert companies[missing['id']].latest_http is None
+    assert companies[missing['id']].latest_browser is None
+    assert companies[missing['id']].next_action == 'review_missing_website'
+    assert dump(db) == before
+
+
+def test_recorded_observations_do_not_inflate_businesses(workspace):
+    db, client, overview = workspace
+    for query in ('forge', 'forge refresh'):
+        response = client.post('/api/companies/discover', headers=headers(client), json={
+            'source_id': 'synthetic_directory_v1', 'query': query, 'confirmed': True})
+        assert response.status_code == 200, response.text
+    with closing(sqlite3.connect(db)) as connection:
+        distinct = connection.execute('SELECT COUNT(*) FROM companies').fetchone()[0]
+        observations = connection.execute('SELECT COUNT(*) FROM source_observations').fetchone()[0]
+    assert observations > distinct > 0
+    before = dump(db)
+    first = overview.read()
+    second = overview.read()
+    assert first.metrics.businesses == distinct
+    assert first.metrics.companies_with_audit_evidence == 0
+    assert [c.id for c in first.recent_companies] == [c.id for c in second.recent_companies]
+    assert any(c.next_action == 'resolve_website' for c in first.recent_companies)
+    assert dump(db) == before

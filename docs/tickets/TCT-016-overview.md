@@ -2,8 +2,10 @@
 
 - Milestone: M5
 - Track: Core
-- Status: OPEN (dependency-gated)
-- Owner: Unassigned
+- Status: IN_REVIEW (draft; integration and verification pending)
+- Owner: @ThunderKhan
+- Branch: `tct/TCT-016-overview`
+- Base: `1e296ca0d2a03219cbb2c1b3de679c870f123f6f`
 - Blocked by: [TCT-011](TCT-011-durable-run.md), [TCT-012](TCT-012-stored-search-compare.md)
 - Suggested parallel partner: [TCT-015](TCT-015-qualification.md)
 - Shared-file writer: No; consume accepted interfaces. Coordinate/serialize any unavoidable shared edit.
@@ -33,4 +35,8 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [06_design.md](../06_
 
 ## Evidence and handoff
 
-Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
+Feature-local draft authored through the GitHub connector. Actual flat paths: `src/vsph_leads/overview/**`, `frontend/src/overview/**`, `tests/features/overview/**`, and this ticket. PR #23 and PR #22 are merged; upstream/fork main were identical at the recorded base. TCT-014 retains the shared-write slot. No shared registrations changed. See [feature handoff](../../src/vsph_leads/overview/README.md) for metric definitions and integration work.
+
+- Repository baseline and prerequisites: PASS (remote comparison and PR metadata).
+- Local Windows worktree, dependency checks, actual SQLite test suite, typecheck, build, browser screenshots and visual review: NOT RUN; local filesystem unavailable and direct Git clone blocked in this environment.
+- Production router/shell and exact run navigation: BLOCKED pending serialized shared integration. No acceptance checkbox is checked, and no human acceptance or demo readiness is claimed. No automatic merge.
