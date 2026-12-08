@@ -15,11 +15,15 @@ from .capture import Capture, Fixture, MAX_PNG, render
 WALL_SECONDS = 45
 
 
+def _command(fixture: Fixture) -> list[str]:
+    return [sys.executable, '-m', 'vsph_leads.browser_audit.worker', fixture]
+
+
 def capture_bounded(fixture: Fixture, target: str) -> list[Capture]:
     if fixture not in get_args(Fixture) or target!='https://aster.example.test/':
         raise ValueError('Unsupported fixture')
     options = {'creationflags':subprocess.CREATE_NEW_PROCESS_GROUP} if os.name=='nt' else {'start_new_session':True}
-    process=subprocess.Popen([sys.executable,'-m','vsph_leads.browser_audit.worker',fixture],
+    process=subprocess.Popen(_command(fixture),
                              stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,**options)
     try:
         raw,_=process.communicate(timeout=WALL_SECONDS)

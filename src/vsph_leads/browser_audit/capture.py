@@ -6,6 +6,8 @@ from time import monotonic
 from typing import Literal
 from urllib.parse import urljoin
 
+from .network import install_network_guards
+
 Fixture = Literal['healthy', 'overflow', 'scrollable', 'dynamic', 'broken', 'blocked', 'malicious']
 PROFILES = (('desktop', 1366, 768, False), ('mobile', 390, 844, True))
 MAX_PNG = 2 * 1024 * 1024
@@ -58,12 +60,7 @@ def render(fixture: Fixture, target: str, executable_path: str | None = None) ->
                     ignore_https_errors=False, permissions=[])
                 try:
                     denied = []
-                    def deny(route):
-                        if len(denied) < MAX_REQUESTS + 1:
-                            denied.append(route.request.resource_type)
-                        route.abort()
-                    context.route('**/*', deny)
-                    context.route_web_socket('**/*', lambda ws: ws.close())
+                    install_network_guards(context, denied, MAX_REQUESTS)
                     page = context.new_page()
                     page.set_default_timeout(TIMEOUT)
                     page.set_default_navigation_timeout(TIMEOUT)

@@ -15,7 +15,7 @@ NAME = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 
 def regular(info: os.stat_result) -> bool:
-    return stat.S_ISREG(info.st_mode) and not (
+    return stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and not (
         getattr(info,'st_file_attributes',0) & getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',0x400))
 
 
@@ -62,14 +62,17 @@ class Artifacts:
         final=self.path(meta.id)
         if final.exists() or final.is_symlink():
             raise ValueError('Artifact already exists')
+        created=False
         try:
             with temp.open('xb') as f:
+                created=True
                 f.write(png)
                 f.flush()
                 os.fsync(f.fileno())
             temp.replace(final)
         finally:
-            temp.unlink(missing_ok=True)
+            if created:
+                temp.unlink(missing_ok=True)
 
     def remove(self, artifact_id: str):
         self.directory()
