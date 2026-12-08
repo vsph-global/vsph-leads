@@ -8,7 +8,7 @@ from threading import Barrier
 
 import pytest
 from sqlalchemy.exc import IntegrityError, OperationalError
-from vsph_leads.db import engine_for, initialize, require_initialized
+from vsph_leads.db import REVISION, engine_for, initialize, require_initialized
 from vsph_leads.discovery.contracts import Seed
 from vsph_leads.discovery.service import DiscoveryService
 
@@ -37,7 +37,7 @@ def assert_integrity(db, expected):
     with closing(sqlite3.connect(db)) as conn:
         assert conn.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
         assert conn.execute('PRAGMA foreign_key_check').fetchall() == []
-        assert conn.execute('SELECT version_num FROM alembic_version').fetchall() == [('0006_contact_research',)]
+        assert conn.execute('SELECT version_num FROM alembic_version').fetchall() == [(REVISION,)]
         for table in ('companies', 'seed_evidence'):
             assert conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone() == (expected,)
 
