@@ -1,10 +1,10 @@
 # TCT-004 — A2UI feasibility report
 
-Date: 2026-12-07; Windows evidence updated 2026-12-08. Owner: @ThunderKhan. Base: 15fa8de3a3527906f7ef77348000b96741ac5678. Branch: tct/TCT-004-a2ui-feasibility. Review: pending.
+Date: 2026-12-07; Windows evidence updated 2026-12-08. Owner: @ThunderKhan. Base: 15fa8de3a3527906f7ef77348000b96741ac5678. Branch: tct/TCT-004-a2ui-feasibility. Review: coordinator accepted isolated feasibility results and documented limitations on 2026-12-08; independent review NOT RUN.
 
 ## Executive summary
 
-**Conditional technical feasibility; defer production integration.** The official Python SDK and React renderer now pass the isolated Windows fixture checks, including fallback and bounded confirmation. Vite was patched and regression-tested; Zod retains a high-severity runtime dependency advisory with no demonstrated compatible patched version. Human approval of the fixture-only risk is pending. User value, full browser resource cost and provider reliability remain unproven. TCT-023 is not authorized; TCT-003 remains independent.
+**Conditional technical feasibility; defer production integration.** The official Python SDK and React renderer now pass the isolated Windows fixture checks, including fallback and bounded confirmation. Vite was patched and regression-tested; Zod retains a high-severity runtime dependency advisory with no demonstrated compatible patched version. Coordinator explicitly accepted the fixture-only risk at the final tested revision; no production authorization. User value, full browser resource cost and provider reliability remain unproven. TCT-023 is not authorized; TCT-003 remains independent.
 
 ## Sources and candidate versions
 
@@ -84,7 +84,7 @@ Build output unchanged across patch: core JS 200.81 kB / 63.20 kB gzip, optional
 
 Initial audit identified Vite/launch-editor advisories and Zod advisory [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) (oversized constrained collections may exhaust memory). The Vite pin was upgraded to 6.4.6; no Vite audit entry remains. The four remaining high entries are Zod and dependent A2UI packages (react, web_core, markdown adapter), not four independent application defects. Audit recommends a breaking renderer downgrade to 0.8.0; do not force-fix or override Zod to an unsupported major. No compatible patched A2UI release was demonstrated by the registry checks.
 
-Proposed fixture-only risk acceptance, pending human approval: loopback binding, synthetic data, 4,096-code-unit message cap, 8,192-byte HTTP body cap, exact root-only catalog/known references and bounded comparison arrays reduce exposure; they do not prove the advisory unreachable or remediate it. Do not expose the prototype, process real untrusted model output or integrate the dependencies into production. Reassess on a compatible upstream patch. No claim of clean audit or production security. The published lockfile was structurally reviewed; a clean npm ci reproduction remains pending.
+Accepted fixture-only risk (see exact-revision coordinator addendum below): loopback binding, synthetic data, 4,096-code-unit message cap, 8,192-byte HTTP body cap, exact root-only catalog/known references and bounded comparison arrays reduce exposure; they do not prove the advisory unreachable or remediate it. Do not expose the prototype, process real untrusted model output or integrate the dependencies into production. Reassess on a compatible upstream patch. No claim of clean audit or production security. The published lockfile was structurally reviewed and clean npm ci reproduction passed on Windows.
 
 ## Provider and maintenance implications
 
@@ -92,8 +92,35 @@ OpenAI BYOK could generate bounded protocol JSON via suitable structured outputs
 
 ## Handoff
 
-See [prototype README](../../prototypes/a2ui/README.md) for Windows setup, test commands and screenshot generation. Human acceptance pending. One draft implementation PR; do not merge before review and disposition of outstanding gates. The Windows evidence demonstrates narrow official SDK/renderer feasibility, not production readiness. The Vite patch and lockfile are published; complete clean npm ci reproduction, combined-tree verification and obtain explicit human disposition of limitations before closing.
+See [prototype README](../../prototypes/a2ui/README.md) for Windows setup, test commands and screenshot generation. Coordinator acceptance recorded below. Submit one implementation PR; maintainer merges manually after applicable PR checks. The Windows evidence demonstrates narrow official SDK/renderer feasibility, not production readiness. The Vite patch and lockfile are published; clean npm ci reproduction and combined-tree checks passed; coordinator disposition recorded below. Ticket is DONE on merge, not before.
 
 ## Publication and scope verification — 2026-12-08
 
-Developer's commit/rebase/push completed with a clean worktree at `1fbfe32fa16a3787820301c97f4f5d9795fa6aaa`; independently matched remote branch via GitHub. Published lockfile blob `4803d4c9ef740aabc505fb086f55c05b407cf8b7`, lockfileVersion 3, root dependency pins match manifest, 90 non-root package records (including platform-specific optional packages), all have npm registry resolved URLs and integrity fields. Vite 6.4.6, A2UI React/web_core 0.17.0, markdown adapter 0.2.5, React/DOM 19.2.0 and Zod 3.25.76 confirmed. esbuild and fsevents have install-script metadata; installation used --ignore-scripts. This is structural review, not package-content verification or clean install execution. Compared to original base, all 20 changed paths within write boundary; compared upstream main `f71e839e6eb89eacaf21266f8e814bd94f53a378` changes since same base, no overlapping paths. Combined tree and applicable core suite not run. Human review and fixture-only residual-risk acceptance remain pending.
+Developer's commit/rebase/push completed with a clean worktree at `1fbfe32fa16a3787820301c97f4f5d9795fa6aaa`; independently matched remote branch via GitHub. Published lockfile blob `4803d4c9ef740aabc505fb086f55c05b407cf8b7`, lockfileVersion 3, root dependency pins match manifest, 90 non-root package records (including platform-specific optional packages), all have npm registry resolved URLs and integrity fields. Vite 6.4.6, A2UI React/web_core 0.17.0, markdown adapter 0.2.5, React/DOM 19.2.0 and Zod 3.25.76 confirmed. esbuild and fsevents have install-script metadata; installation used --ignore-scripts. This was structural review, not package-content verification or clean install execution; subsequent clean install passed below. Compared to original base, all 20 changed paths within write boundary; compared upstream main `f71e839e6eb89eacaf21266f8e814bd94f53a378` changes since same base, no overlapping paths. At this earlier publication point combined tree and applicable core suite had not run; superseded by the final evidence below.
+
+## Final combined-tree verification and coordinator acceptance — 2026-12-08
+
+Tested revision `6c9f799a0b689799156ca106e51843f410ceaa12`, incorporating upstream `f71e839e6eb89eacaf21266f8e814bd94f53a378` via conflict-free merge. Evidence: developer-provided Windows PowerShell transcripts. Remote HEAD independently matched the published tested revision before these documentation-only updates; comparison with current upstream shows zero commits behind and exactly 20 changed files, all within the ticket's write boundary. No shared production dependency or feature changes in the PR diff.
+
+| Final command/check | Actual outcome |
+| --- | --- |
+| git merge upstream/main --no-edit | PASS, no conflicts |
+| prototype npm ci --ignore-scripts | PASS, 40 packages installed; four known high audit entries remain |
+| prototype npm run check; npm test | PASS, 32/32 checks |
+| prototype npm run build | PASS, Vite 6.4.6, 253 modules, 1.93 s; bundle filenames/sizes unchanged |
+| prototype npm run start; python test_browser.py | PASS, static/generated workflows, fallback modes, keyboard confirmation, narrow layout, no external requests/page errors |
+| prototype node test_api.mjs | PASS, confirmation, replay/duplicate/origin rejection, 14 fallback cases, stale and comparison actions rejected |
+| frontend npm ci --ignore-scripts; npm run build | PASS, 21 packages installed, zero npm audit vulnerabilities, TypeScript check and Vite build passed (809 ms) |
+| uv sync --locked --extra test | PASS, CPython 3.12.10, 30 packages installed; hardlink fallback warning only |
+| uv run --locked --extra test pytest -q | PASS, 5 passed, 1 Starlette/AnyIO deprecation warning, 25.27 s |
+| git diff --check upstream/main...HEAD | PASS |
+| git status --short | Clean after removing generated src/vsph_leads.egg-info/ |
+| git push origin HEAD:tct/TCT-004-a2ui-feasibility | PASS; published tested revision |
+
+Official Python SDK schema/topology probe passed earlier on Windows for both fixtures; SDK source and pin unchanged by upstream merge. Not rerun at final revision. Benchmark also from earlier unchanged gate code. Full browser render latency/peak memory, actual provider inference, official action-event roundtrip, real incremental streams, manual accessibility/visual review, full transitive license audit, strict prototype TS/lint and independent review remain NOT RUN/unverified; no red-before-green evidence, no full original bootstrap reading claim. The coordinator accepts these documented limitations for this synthetic experiment only; no assertion of production readiness or independent approval.
+
+Coordinator @ThunderKhan explicitly stated on 2026-12-08 at published tested revision `6c9f799a0b689799156ca106e51843f410ceaa12`:
+
+> I accept the TCT-004 feasibility results and documented residual risks for the isolated, loopback-only synthetic prototype. This acceptance does not authorize production A2UI integration, real provider inference, external deployment or TCT-023 implementation.
+
+Disposition: conditional technical feasibility demonstrated; defer production adoption. Residual Zod advisory and fixture trust-boundary limitations accepted only for this exact tested isolated scope, not waived for future revisions or production. Core MVP unaffected; TCT-023 remains gated by affirmative production feasibility and assistant integration. No live research or model spend authorized. Single implementation PR, human merge only; DONE on merge.
