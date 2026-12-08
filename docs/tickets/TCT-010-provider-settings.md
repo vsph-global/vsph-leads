@@ -2,7 +2,7 @@
 
 - Milestone: M3
 - Track: Core
-- Status: IN_REVIEW (registered integration; fresh Windows verification pending)
+- Status: IN_REVIEW (integrated Windows verification passed; scoped human acceptance pending)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-010-provider-settings`
 - Base: `3dbff55a4e9088aaed75200398c00d97659af190`
@@ -31,15 +31,27 @@ Linux reconstructed feature subset (not complete Git checkout); Python 3.13.5, p
 
 ## Windows baseline and serialized integration
 
-User-reported Windows evidence at `32023ad3e91b6d4df14f7e07523ca78bc614c5dc`: 28 focused passed (0.76 s); full regression 135 passed, 1 skipped, 1 dependency warning (93.52 s); clean working tree and diff check. Prior CLI smoke/typecheck/build passed. This is pre-registration evidence, not verification of the new revision. Skip reason not yet confirmed.
+User-reported Windows evidence at `32023ad3e91b6d4df14f7e07523ca78bc614c5dc`: 28 focused passed (0.76 s); full regression 135 passed, 1 skipped, 1 dependency warning (93.52 s); clean working tree and diff check. Prior CLI smoke/typecheck/build passed. This is pre-registration evidence, not verification of the new revision. The subsequent integrated run identified the skip as host symlink creation unavailable.
 
-Register router and service in app lifespan, CLI in existing initialized workspace dispatch, Settings behind an explicit toggle in Discover. Native Windows generic credential backend and workspace identity tests added; actual OS roundtrip uses only synthetic temporary credentials and deletes them in finally. Production seam tests and browser verification must run on the new revision. No live calls, provider spend or merge authorized. Human review pending.
+Register router and service in app lifespan, CLI in existing initialized workspace dispatch, Settings behind an explicit toggle in Discover. Native Windows generic credential backend and workspace identity tests added; actual OS roundtrip uses only synthetic temporary credentials and deletes them in finally. Production seam tests and browser verification ran in the integrated Windows suite below. No live calls, provider spend or merge authorized. Human review pending.
+
+## Integrated Windows verification — 2026-12-08
+
+Operator-supplied terminal evidence at implementation revision `f6c7040f605bf0bb45467b76caf769f6a9eedaa4`:
+- `npm --prefix frontend run build`: PASS (TypeScript and Vite, 52 modules, build 849 ms).
+- `uv run pytest tests/features/provider-settings -q --tb=short -rs`: PASS, 32 passed, 1 dependency deprecation warning, 6.23 s. Includes native Windows synthetic credential roundtrip, production interfaces and synthetic browser flow.
+- `uv run pytest -q --tb=short -rs`: PASS, 139 passed, 1 skipped, 1 warning, 92.62 s. Skip: `tests/features/browser-audit/test_browser_artifacts.py:44` — Symlink creation unavailable on this host. Warning: Starlette TestClient anyio BlockingPortal alias deprecation.
+- `git diff --check origin/main...HEAD` and `git status --short`: clean.
+- Isolated temporary workspace init and serve: PASS; application startup, direct GET /, static assets, research skills and search API returned HTTP 200. First externally referred navigation returned 403; exact triggering header not captured.
+- Remote upstream and fork main verified at `6d5198eb486d477904d2742cf4f17359af736747`; feature ref matched tested revision before evidence-only update.
+
+No live provider requests or inference authorized; actual model capabilities remain unverified. Browser test passed but screenshots have not been visually inspected by the assistant; no fresh standalone M0 probe run claimed. Native metadata deadlines do not independently bound DNS/header phases; local daemon metadata cannot establish cloud-disabled execution. Previous experimental sidecars not migrated. Independent human review and scoped acceptance pending.
 
 ## Acceptance and verification
 
-- [ ] Both providers, credential handling and local-only policy independently verified (focused mocked subset passes; Windows store and full production verification pending).
-- [ ] Demonstrate highest public seam and run focused and existing regressions (feature-only API/CLI passed; production app/UI pending).
-- [ ] Verify actual integrated diff, upstream compatibility, absence of unauthorized external effects (shared integration pending).
-- [ ] Record tested revision and independent human review in this single PR (pending).
+- [ ] Both providers, credential handling and local-only policy independently reviewed (mocked adapters and Windows synthetic store roundtrip passed; actual provider behavior not verified).
+- [x] Demonstrate highest public seam and run focused and existing regressions (32 focused and 139 full passed, one host-specific skip; screenshot visual review pending).
+- [x] Verify integrated diff and upstream compatibility using the Windows test suite, clean diff and synchronized refs; synthetic tests exercise network denial.
+- [ ] Record independent human review and scoped risk acceptance in the single implementation PR (tested revision recorded above; PR pending).
 
 References: [OpenAI API](https://platform.openai.com/docs/api-reference), [OpenAI Responses](https://platform.openai.com/docs/api-reference/responses), [Ollama API](https://docs.ollama.com/api), [Ollama FAQ](https://docs.ollama.com/faq), [Keyring](https://pypi.org/project/keyring/25.7.0/).
