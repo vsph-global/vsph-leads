@@ -6,10 +6,10 @@ from uuid import NAMESPACE_URL, uuid5
 from sqlalchemy.engine import Engine
 
 from ..discovery.service import DiscoveryService
-from ..http_audit.service import AuditService
+from ..http_audit.service import AuditService, eligibility
 from ..skill_draft.registry import DraftRequest, preview
-from .contracts import (BudgetLimits, DraftRead, EventBatch, RunConfig, RunRead,
-                        SaveDraftRequest, StartRunRequest)
+from .contracts import (BudgetLimits, ContactRunConfig, DraftRead, EventBatch, RunConfig,
+                        RunRead, SaveDraftRequest, StartRunRequest)
 from .store import RunStore
 
 
@@ -36,8 +36,9 @@ class DurableRunService:
         self.store = RunStore(engine)
 
     def save_draft(self, body: SaveDraftRequest) -> DraftRead:
-        if body.draft.skill_id != 'website_audit' or body.draft.skill_version != 1:
-            raise DraftInvalid('Only the website audit skill, version 1, can be saved for a run.')
+        if (body.draft.skill_id not in ('website_audit', 'contact_research')
+                or body.draft.skill_version != 1):
+            raise DraftInvalid('Only the website audit or contact research skill, version 1, is supported.')
         plan = preview(body.draft, self.discovery.get)
         if not plan.valid:
             raise DraftInvalid('; '.join(plan.errors.values()) or 'The draft is not valid.')
@@ -47,20 +48,34 @@ class DurableRunService:
         company = self.discovery.get(company_id)
         if company is None:
             raise DraftInvalid('The stored company was not found.')
-        history = self.audit.history(company_id, 1, 0)
-        if history.eligibility.status != 'supported_fixture' or history.eligibility.target is None:
-            raise DraftInvalid('The stored target is not eligible for the synthetic audit: '
-                               + history.eligibility.reason)
-        config = RunConfig(
-            company_id=company.id, business_name=company.business_name,
-            website_target=history.eligibility.target, fixture=body.fixture,
-            request_limit=body.request_limit, skill_id=body.draft.skill_id,
-            skill_version=body.draft.skill_version, effective=plan.effective,
-            limits=BudgetLimits(model_decisions=0, tool_calls=1,
-                                http_requests=body.request_limit))
-        canonical = json.dumps({'draft': body.draft.model_dump(), 'fixture': body.fixture,
-                                'request_limit': body.request_limit},
-                               sort_keys=True, separators=(',', ':'))
+        target = eligibility(company)
+        if target.status != 'supported_fixture' or target.target is None:
+            raise DraftInvalid('The stored target is not eligible for synthetic research: '
+                               + target.reason)
+        if body.draft.skill_id == 'website_audit':
+            config = RunConfig(
+                company_id=company.id, business_name=company.business_name,
+                website_target=target.target, fixture=body.fixture,
+                request_limit=body.request_limit, skill_id=body.draft.skill_id,
+                skill_version=body.draft.skill_version, effective=plan.effective,
+                limits=BudgetLimits(model_decisions=0, tool_calls=1,
+                                    http_requests=body.request_limit))
+            canonical = json.dumps({'draft': body.draft.model_dump(), 'fixture': body.fixture,
+                                    'request_limit': body.request_limit},
+                                   sort_keys=True, separators=(',', ':'))
+        else:
+            effective = {**plan.effective, 'request_limit': body.page_limit}
+            config = ContactRunConfig(
+                company_id=company.id, business_name=company.business_name,
+                website_target=target.target, scenario=body.scenario,
+                page_limit=body.page_limit, skill_id=body.draft.skill_id,
+                skill_version=body.draft.skill_version, effective=effective,
+                limits=BudgetLimits(model_decisions=0, tool_calls=1,
+                                    http_requests=body.page_limit))
+            canonical = json.dumps({'draft': body.draft.model_dump(),
+                                    'scenario': body.scenario,
+                                    'page_limit': body.page_limit},
+                                   sort_keys=True, separators=(',', ':'))
         draft_id = str(uuid5(NAMESPACE_URL, 'vsph:run-draft:v1:' + canonical))
         existing = self.store.get_draft(draft_id)
         if existing is not None:
@@ -102,11 +117,12 @@ class DurableRunService:
                                     inputs=draft.config.effective), self.discovery.get)
         if not plan.valid:
             raise RunConflict('The saved draft is no longer valid.')
-        history = self.audit.history(draft.company_id, 1, 0)
-        if (history.eligibility.status != 'supported_fixture'
-                or history.eligibility.target != draft.config.website_target):
+        company = self.discovery.get(draft.company_id)
+        target = None if company is None else eligibility(company)
+        if (target is None or target.status != 'supported_fixture'
+                or target.target != draft.config.website_target):
             raise RunConflict('The saved target is no longer eligible: '
-                              + history.eligibility.reason)
+                              + (target.reason if target is not None else 'company not found'))
         job_id = str(uuid5(NAMESPACE_URL, f'vsph:job:v1:{run_id}'))
         self.store.create_run(run_id, draft_id, draft.company_id,
                               draft.config.model_dump_json(), job_id, _now())

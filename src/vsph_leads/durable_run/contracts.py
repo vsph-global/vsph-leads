@@ -13,6 +13,7 @@ RunStatus = Literal['queued', 'running', 'cancelling', 'recoverable',
 JobState = Literal['queued', 'leased', 'running', 'succeeded',
                    'failed', 'cancelled', 'recoverable']
 AuditOutcome = Literal['completed', 'partial', 'blocked', 'error']
+ContactScenario = Literal['positive', 'ambiguous', 'missing', 'blocked']
 EventType = Literal['RUN_QUEUED', 'RUN_STARTED', 'RUN_CANCELLING', 'RUN_RECOVERABLE',
                     'RECOVERY_STARTED', 'JOB_LEASED', 'CHECKPOINT_SAVED',
                     'TOOL_STARTED', 'TOOL_COMPLETED', 'TOOL_FAILED',
@@ -29,7 +30,7 @@ class BudgetLimits(Frozen):
     model_config = ConfigDict(extra='forbid', strict=True)
     model_decisions: int = Field(0, ge=0, le=8)
     tool_calls: int = Field(1, ge=0, le=12)
-    http_requests: int = Field(8, ge=0, le=12)
+    http_requests: int = Field(8, ge=0, le=500)
 
 
 class BudgetUsage(BaseModel):
@@ -57,11 +58,34 @@ class RunConfig(Frozen):
     limits: BudgetLimits
 
 
+class ContactRunConfig(Frozen):
+    """Frozen contact-research configuration; synthetic fixture replay only."""
+    model_config = ConfigDict(extra='forbid', strict=True)
+    schema_version: Literal[1] = 1
+    handler: Literal['synthetic_contact_research_v1'] = 'synthetic_contact_research_v1'
+    company_id: Id
+    business_name: str | None
+    website_target: str
+    scenario: ContactScenario
+    page_limit: int = Field(ge=1, le=16)
+    skill_id: str
+    skill_version: int
+    effective: dict[str, Any]
+    policy_version: Literal['synthetic-contact-v1'] = 'synthetic-contact-v1'
+    catalog_version: Literal['contact-v1'] = 'contact-v1'
+    limits: BudgetLimits
+
+
+RunConfigValue = RunConfig | ContactRunConfig
+
+
 class SaveDraftRequest(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     draft: DraftRequest
     fixture: Fixture = 'healthy'
     request_limit: int = Field(8, ge=0, le=12)
+    scenario: ContactScenario = 'positive'
+    page_limit: int = Field(8, ge=1, le=16)
 
 
 class StartRunRequest(BaseModel):
@@ -74,7 +98,7 @@ class DraftRead(BaseModel):
     id: str
     company_id: str
     created_at: datetime
-    config: RunConfig
+    config: RunConfigValue
 
 
 class Checkpoint(BaseModel):
@@ -85,6 +109,14 @@ class Checkpoint(BaseModel):
     audit_status: AuditOutcome | None = None
 
 
+class ContactCheckpoint(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    phase: Literal['intent', 'result']
+    contact_request_id: str
+    contact_run_id: str | None = None
+    contact_status: AuditOutcome | None = None
+
+
 class JobResult(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     audit_id: str
@@ -93,6 +125,36 @@ class JobResult(BaseModel):
     measured_checks: int = Field(ge=0)
     intended_checks: int = Field(ge=0)
 
+    @property
+    def outcome(self) -> AuditOutcome:
+        return self.audit_status
+
+    def event_payload(self) -> dict[str, Any]:
+        return {'audit_id': self.audit_id, 'audit_status': self.audit_status,
+                'requests_used': self.requests_used}
+
+
+class ContactJobResult(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    contact_run_id: str
+    contact_status: AuditOutcome
+    requests_used: int = Field(ge=0)
+    supported_count: int = Field(ge=0)
+    unknown_count: int = Field(ge=0)
+
+    @property
+    def outcome(self) -> AuditOutcome:
+        return self.contact_status
+
+    def event_payload(self) -> dict[str, Any]:
+        return {'contact_run_id': self.contact_run_id,
+                'contact_status': self.contact_status,
+                'requests_used': self.requests_used}
+
+
+JobResultValue = JobResult | ContactJobResult
+CheckpointValue = Checkpoint | ContactCheckpoint
+
 
 class JobRead(BaseModel):
     id: str
@@ -100,8 +162,8 @@ class JobRead(BaseModel):
     attempt: int
     lease_owner: str | None
     lease_expires_at: datetime | None
-    checkpoint: Checkpoint | None
-    result: JobResult | None
+    checkpoint: CheckpointValue | None
+    result: JobResultValue | None
     stop_reason: str | None
 
 
@@ -109,7 +171,7 @@ class RunRead(BaseModel):
     id: str
     draft_id: str
     company_id: str
-    config: RunConfig
+    config: RunConfigValue
     status: RunStatus
     stop_reason: str | None
     budget: BudgetUsage

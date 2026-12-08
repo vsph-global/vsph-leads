@@ -4,34 +4,45 @@ from uuid import uuid4
 
 from sqlalchemy.engine import Engine
 
+from ..contact_research.handler import ContactJobHandler
+from ..contact_research.service import ContactService
 from ..discovery.service import DiscoveryService
 from ..http_audit.service import AuditService
-from .contracts import BudgetUsage, Checkpoint
-from .jobs import AuditJobHandler, JobContext
+from .contracts import BudgetUsage
+from .jobs import AuditJobHandler, JobContext, JobHandler
 from .store import LeasedJob, RunStore, StaleLease
 
 MAPPING = {
-    'completed': ('succeeded', 'completed', 'audit_completed'),
-    'partial': ('succeeded', 'partial', 'audit_partial'),
-    'blocked': ('failed', 'failed', 'audit_blocked'),
-    'error': ('failed', 'failed', 'audit_error'),
+    'completed': ('succeeded', 'completed'),
+    'partial': ('succeeded', 'partial'),
+    'blocked': ('failed', 'failed'),
+    'error': ('failed', 'failed'),
 }
 
 
-def _execute(store: RunStore, handler: AuditJobHandler, leased: LeasedJob) -> None:
+def _handlers(discovery: DiscoveryService, audit: AuditService) -> dict[str, JobHandler]:
+    contact = ContactService(discovery.engine, discovery)
+    return {handler.name: handler for handler in (AuditJobHandler(audit), ContactJobHandler(contact))}
+
+
+def _execute(store: RunStore, handlers: dict[str, JobHandler], leased: LeasedJob) -> None:
     run = store.get_run(leased.run_id)
     if run is None:
         return
     if run.status == 'cancelling':
         store.cancel_leased(leased)
         return
-    context = JobContext(job_id=leased.job_id, run_id=leased.run_id,
-                         company_id=leased.company_id,
-                         website_target=run.config.website_target,
-                         fixture=run.config.fixture,
-                         request_limit=run.config.request_limit)
-    intent = Checkpoint(phase='intent', audit_request_id=leased.job_id)
+    handler = handlers.get(run.config.handler)
+    if handler is None:
+        store.finish(leased, 'failed', 'failed', 'unknown_handler', None, run.budget,
+                     [('TOOL_FAILED', {'code': 'unknown_handler'}),
+                      ('JOB_TERMINATED', {'status': 'failed'}),
+                      ('RUN_TERMINATED', {'status': 'failed',
+                                          'stop_reason': 'unknown_handler'})])
+        return
+    context = JobContext(job_id=leased.job_id, run_id=leased.run_id, config=run.config)
     try:
+        intent = handler.intent(leased.job_id)
         store.save_checkpoint(leased, intent)
         store.tool_event(leased, 'TOOL_STARTED', {'handler': handler.name})
         result = handler.execute(context, run.config.limits, intent)
@@ -44,8 +55,7 @@ def _execute(store: RunStore, handler: AuditJobHandler, leased: LeasedJob) -> No
                       ('RUN_TERMINATED', {'status': 'failed',
                                           'stop_reason': 'handler_failed'})])
         return
-    done = Checkpoint(phase='result', audit_request_id=leased.job_id,
-                      audit_id=result.audit_id, audit_status=result.audit_status)
+    done = handler.checkpoint(leased.job_id, result)
     try:
         store.save_checkpoint(leased, done)
     except StaleLease:
@@ -55,17 +65,16 @@ def _execute(store: RunStore, handler: AuditJobHandler, leased: LeasedJob) -> No
     current = store.get_run(leased.run_id)
     if current is not None and current.status == 'cancelling':
         store.finish(leased, 'cancelled', 'cancelled', 'cancelled_by_user', result, usage,
-                     [('TOOL_COMPLETED', {'audit_id': result.audit_id,
-                                          'audit_status': result.audit_status}),
+                     [('TOOL_COMPLETED', result.event_payload()),
                       ('JOB_TERMINATED', {'status': 'cancelled'}),
                       ('RUN_TERMINATED', {'status': 'cancelled',
                                           'stop_reason': 'cancelled_by_user'})])
         return
-    job_state, run_status, stop_reason = MAPPING[result.audit_status]
+    job_state, run_status = MAPPING[result.outcome]
+    stop_reason = f'{handler.stop_prefix}_{result.outcome}'
     tool_event = 'TOOL_COMPLETED' if job_state == 'succeeded' else 'TOOL_FAILED'
     store.finish(leased, job_state, run_status, stop_reason, result, usage,
-                 [(tool_event, {'audit_id': result.audit_id,
-                                'audit_status': result.audit_status}),
+                 [(tool_event, result.event_payload()),
                   ('JOB_TERMINATED', {'status': job_state}),
                   ('RUN_TERMINATED', {'status': run_status,
                                       'stop_reason': stop_reason})])
@@ -76,7 +85,7 @@ def run_worker(engine: Engine, discovery: DiscoveryService, audit: AuditService,
                poll_seconds: float = 0.2, lease_seconds: int = 30,
                max_jobs: int = 0) -> int:
     store = RunStore(engine)
-    handler = AuditJobHandler(audit)
+    handlers = _handlers(discovery, audit)
     owner = owner or 'worker-' + uuid4().hex[:12]
     processed = 0
     while True:
@@ -88,7 +97,7 @@ def run_worker(engine: Engine, discovery: DiscoveryService, audit: AuditService,
             time.sleep(poll_seconds)
             continue
         try:
-            _execute(store, handler, leased)
+            _execute(store, handlers, leased)
         except StaleLease:
             # Another worker owns the job now; it will finish or recover it.
             pass

@@ -8,9 +8,16 @@ from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import MetaData, Table, func, or_, select, update
 from sqlalchemy.engine import Engine
+from pydantic import TypeAdapter
 
-from .contracts import (TERMINAL_RUNS, BudgetUsage, Checkpoint, DraftRead, EventBatch,
-                        EventRead, JobRead, JobResult, RunConfig, RunRead, RunStatus)
+from .contracts import (TERMINAL_RUNS, BudgetUsage, Checkpoint, CheckpointValue,
+                        ContactCheckpoint, ContactJobResult, ContactRunConfig, DraftRead,
+                        EventBatch, EventRead, JobRead, JobResult, JobResultValue,
+                        RunConfig, RunConfigValue, RunRead, RunStatus)
+
+CONFIG = TypeAdapter(RunConfigValue)
+CHECKPOINT = TypeAdapter(CheckpointValue)
+RESULT = TypeAdapter(JobResultValue)
 
 
 class StaleLease(RuntimeError):
@@ -63,18 +70,18 @@ class RunStore:
     def _draft(self, row) -> DraftRead:
         return DraftRead(id=row.id, company_id=row.company_id,
                          created_at=_time(row.created_at),
-                         config=RunConfig.model_validate_json(row.config_json))
+                         config=CONFIG.validate_json(row.config_json))
 
     def _run(self, connection, run_id: str) -> RunRead | None:
         row = connection.execute(select(self.runs).where(self.runs.c.id == run_id)).one_or_none()
         if row is None:
             return None
         job = connection.execute(select(self.jobs).where(self.jobs.c.run_id == run_id)).one()
-        checkpoint = (Checkpoint.model_validate_json(job.checkpoint_json)
+        checkpoint = (CHECKPOINT.validate_json(job.checkpoint_json)
                       if job.checkpoint_json else None)
-        result = JobResult.model_validate_json(job.result_json) if job.result_json else None
+        result = RESULT.validate_json(job.result_json) if job.result_json else None
         return RunRead(id=row.id, draft_id=row.draft_id, company_id=row.company_id,
-                       config=RunConfig.model_validate_json(row.config_json),
+                       config=CONFIG.validate_json(row.config_json),
                        status=row.status, stop_reason=row.stop_reason,
                        budget=BudgetUsage.model_validate_json(row.budget_json),
                        created_at=_time(row.created_at), started_at=_time(row.started_at),
@@ -278,14 +285,10 @@ class RunStore:
         if fenced.rowcount != 1:
             raise StaleLease('Job lease is no longer held by this worker')
 
-    def save_checkpoint(self, leased: LeasedJob, checkpoint: Checkpoint,
+    def save_checkpoint(self, leased: LeasedJob, checkpoint: CheckpointValue,
                         now: datetime | None = None) -> None:
         now = now or _now()
-        payload = {'phase': checkpoint.phase, 'audit_request_id': checkpoint.audit_request_id}
-        if checkpoint.audit_id is not None:
-            payload['audit_id'] = checkpoint.audit_id
-        if checkpoint.audit_status is not None:
-            payload['audit_status'] = checkpoint.audit_status
+        payload = checkpoint.model_dump(exclude_none=True)
         with self._begin(True) as connection:
             self._fence(connection, leased, now)
             connection.execute(update(self.jobs).where(self.jobs.c.id == leased.job_id)
@@ -304,7 +307,7 @@ class RunStore:
                               attempt=leased.attempt, payload=payload, now=now)
 
     def finish(self, leased: LeasedJob, job_state: str, run_status: str, stop_reason: str,
-               result: JobResult | None, budget: BudgetUsage, events: list[tuple[str, dict]],
+               result: JobResultValue | None, budget: BudgetUsage, events: list[tuple[str, dict]],
                now: datetime | None = None) -> None:
         now = now or _now()
         stamp = _iso(now)

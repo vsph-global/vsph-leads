@@ -113,7 +113,7 @@ def test_migration_rollback_retry_backup_restore(tmp_path):
     with closing(sqlite3.connect(restored)) as conn:
         assert conn.execute('PRAGMA integrity_check').fetchall()==[('ok',)]
         assert conn.execute('PRAGMA foreign_key_check').fetchall()==[]
-        assert conn.execute('SELECT version_num FROM alembic_version').fetchone()==('0005_durable_run',)
+        assert conn.execute('SELECT version_num FROM alembic_version').fetchone()==('0006_contact_research',)
     engine=engine_for(restored)
     try:
         audit=AuditService(engine,DiscoveryService(engine))

@@ -37,7 +37,7 @@ def assert_integrity(db, expected):
     with closing(sqlite3.connect(db)) as conn:
         assert conn.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
         assert conn.execute('PRAGMA foreign_key_check').fetchall() == []
-        assert conn.execute('SELECT version_num FROM alembic_version').fetchall() == [('0005_durable_run',)]
+        assert conn.execute('SELECT version_num FROM alembic_version').fetchall() == [('0006_contact_research',)]
         for table in ('companies', 'seed_evidence'):
             assert conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone() == (expected,)
 
