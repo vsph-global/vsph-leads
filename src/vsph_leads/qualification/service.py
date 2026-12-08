@@ -218,7 +218,7 @@ class QualificationService:
                             status='unknown', observation=item.reason, limitation='; '.join(item.limitations)))
         contact_run_id = contact_page.latest.id if contact_page.latest else None
         contact_run_status = contact_page.latest.status if contact_page.latest else None
-        if contact_page.total > len(contact_page.items) + len(contact_page.unknown_items):
+        if contact_page.total > len(contact_page.items):
             limitations.append('Contact availability reflects only the bounded stored page.')
         if not contact_ids:
             limitations.append('No supported public channel in the selected contact page; availability unknown.')
