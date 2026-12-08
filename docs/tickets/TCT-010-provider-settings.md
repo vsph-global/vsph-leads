@@ -2,35 +2,42 @@
 
 - Milestone: M3
 - Track: Core
-- Status: OPEN (dependency-gated)
-- Owner: Unassigned
-- Blocked by: [TCT-003](TCT-003-seeded-discovery.md)
-- Suggested parallel partner: [TCT-009](TCT-009-browser-audit.md)
-- Shared-file writer: No; consume accepted interfaces. Coordinate/serialize any unavoidable shared edit.
+- Status: IN_REVIEW (feature-local only; shared registration and verification pending)
+- Owner: @ThunderKhan
+- Branch: `tct/TCT-010-provider-settings`
+- Base: `3dbff55a4e9088aaed75200398c00d97659af190`
+- Direct prerequisite: [TCT-003](TCT-003-seeded-discovery.md), accepted and merged.
+- Parallel partner: [TCT-009](TCT-009-browser-audit.md); retains shared-write slot.
 
-## Outcome
+## Outcome and write boundary
 
-Operator can set/replace masked provider credential or local endpoint, discover models, explicitly test capability and read clear status via CLI/API/UI.
+Operator can configure OpenAI BYOK or fixed-loopback Ollama, manage masked credential state, explicitly discover and select models and request bounded capability preflight. Actual flat paths: `src/vsph_leads/provider_settings/`, `frontend/src/provider-settings/`, `tests/features/provider-settings/`, this record. No shared edits yet. No live inference, research, business data transfer, automatic provider calls or fallback. Preserve TCT-008 preview-only DTO and registry.
 
-## Write boundary
+## Contract and implementation
 
-- `src/vsph_leads/features/provider_settings/**`
-- `frontend/src/features/provider-settings/**`
-- `tests/features/provider-settings/**`
-- This ticket record; all other feature paths read-only.
-- No shared registration, migration, manifest or contract edits while peer holds the slot; use accepted extension seam or serialize a short integration step in the same PR.
+- Settings service v1 stores only nonsecret configuration beside the workspace DB, using an atomic replace and a process lock. OpenAI credential source explicitly selected: environment `OPENAI_API_KEY` or Windows Credential Manager via `keyring.backends.Windows.WinVaultKeyring`; missing/unavailable store fails closed. Keyring 25.7.0 is a candidate pin, not installed or locked. The store identity is currently operator-wide, so changing it in another workspace can invalidate cached observations; no execution readiness is asserted. No plaintext fallback. Clear configuration does not remove the key; explicit removal is separate.
+- Fixed-host native metadata transport, standard library only. OpenAI `GET /v1/models` with Bearer auth, Responses `POST /v1/responses` mocked structured output and function-call envelopes. Ollama `GET /api/tags`, `POST /api/show` and `POST /api/chat` native mock envelopes. JSON response cap 1 MiB, socket timeout 8 seconds and read deadline, no redirects/proxy/retry/fallback. DNS and header phases do not have an independently enforced absolute wall-clock deadline. Actual metadata disabled unless separately authorized and process explicitly starts with `VSPH_PROVIDER_METADATA_AUTHORIZED=1`. Actual inference hard-denied regardless of this flag. Do not set it for current verification.
+- Ollama accepts exactly `http://127.0.0.1:11434`; reject cloud-marked or unknown models for selection. Positive GGUF metadata is *reported local*, not proof of daemon cloud-disabled execution. Actual `/api/show` probe is not invoked; live Ollama inference remains blocked until trustworthy local-only enforcement can be verified. No automatic installation/download.
+- Provider status schema version 1, monotonic configuration revision, selected provider/model, credential presence, discovery status/evidence/time, model availability, capability results (`supported`, `unsupported`, `unknown`, `unavailable`; reported/tested/none; mocked/actual), reported context, vision, error codes, explicit preflight time. Never authorize execution from settings or cached evidence. Future TCT-013 must revalidate current provider and policy at its execution boundary.
+- Feature-local router `/api/provider-settings`: GET status, PUT configure, PUT `/credential`, POST `/credential/remove`, POST `/clear`, POST `/discover`, PUT `/model`, POST `/preflight`. Same service through CLI `providers` parser and responsive Settings component. UI read on mount only; explicit save, discovery, selection, preflight, removal, clear. Real discovery is blocked by default, no fake lists. Errors sanitized; React key state cleared on submission/provider change. No browser persistent storage. API client uses existing CSRF session contract.
 
-Paths are proposed until verified against the actual tree. No unrelated scaffolding or cross-feature rewrites. Feature-local configuration; no shared dependency changes concurrently. Coordinate pinned dependencies with shared writer before using them; if required serialize.
+## Evidence
+
+Linux reconstructed feature subset (not complete Git checkout); Python 3.13.5, pytest 9.0.2, FastAPI 0.128.2, Pydantic 2.13.5; Node 22.16.0, global TypeScript 5.8.3. Git clone failed DNS. Actual commands:
+- `PYTHONPATH=src python -m pytest -q tests/features/provider-settings`: PASS 28 passed, 0.43 s, all synthetic, mock provider transport/connection constructors only.
+- `python -m compileall -q src/vsph_leads/provider_settings tests/features/provider-settings`: PASS.
+- `tsc --noEmit --strict --target es2022 --lib es2022,dom frontend/src/provider-settings/api.ts`: PASS, API client only.
+- Tests cover native request/response shapes, local/remote model rejection, credential lifecycle and env, masked output, no plaintext, errors, explicit confirmation, shared service API and CLI, fixed-host transport, no redirect/proxy, response bounds, timeout, auth, rate limit, live inference denial. Initial missing-module red before green. Full app production security middleware and all app/M0/browser regressions NOT RUN. No real keys, provider calls, actual model costs, actual capabilities, hardware claims or screenshots. Full React build/DOM/keyboard/viewport tests NOT RUN. Human independent risk review pending. START and ticket read; required documents fetched with portions truncated, not all lines independently reviewed. Skills read: implement, tdd, verification-before-completion, security-threat-model (risk guidance only).
+
+## Serialized integration required in this same PR
+
+After coordinator releases shared-write slot and branch syncs with current main: register feature router and `service_for(db_path)` in `app.py`; register `providers` subparser and dispatch to feature CLI in `cli.py`; mount the exported `ProviderSettings` component in existing Discover/application navigation without creating a second shell. Preserve existing security middleware. Pin and lock Keyring if approved; verify Windows backend availability and no insecure fallback. Add real production seam tests, frontend browser checks with mocked fixtures, inspect desktop/narrow screenshots, run locked builds and full regressions. Do not enable live requests. No predecessor ticket/shared tracker changes. Do not merge until verification and human acceptance recorded.
 
 ## Acceptance and verification
 
-- [ ] Mock both native adapter contracts; keys OS store/env, never plaintext/log/prompt; local-only rejects remote/cloud-backed models; no automatic paid call or fallback; missing/unsupported provider clear.
-- [ ] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
-- [ ] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
-- [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
+- [ ] Both providers, credential handling and local-only policy independently verified (focused mocked subset passes; Windows store and full production verification pending).
+- [ ] Demonstrate highest public seam and run focused and existing regressions (feature-only API/CLI passed; production app/UI pending).
+- [ ] Verify actual integrated diff, upstream compatibility, absence of unauthorized external effects (shared integration pending).
+- [ ] Record tested revision and independent human review in this single PR (pending).
 
-Read [workflow](README.md), [parallel rules](PARALLEL.md), [09_HARNESS.md](../09_HARNESS.md), [04_TRD.md](../04_TRD.md), [12_SECURITY.md](../12_SECURITY.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
-
-## Evidence and handoff
-
-Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
+References: [OpenAI API](https://platform.openai.com/docs/api-reference), [OpenAI Responses](https://platform.openai.com/docs/api-reference/responses), [Ollama API](https://docs.ollama.com/api), [Ollama FAQ](https://docs.ollama.com/faq), [Keyring](https://pypi.org/project/keyring/25.7.0/).
