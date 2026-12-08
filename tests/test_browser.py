@@ -64,7 +64,7 @@ def test_discover_browser(tmp_path):
                 page.get_by_role('button', name='Back to results').click()
                 expect(card).to_be_focused()
                 page.reload(); expect(card).to_be_visible()
-                page.route('**/api/companies?*', lambda route: route.abort())
+                page.route('**/api/search?*', lambda route: route.abort())
                 page.get_by_role('button', name='Refresh').click()
                 expect(page.get_by_role('alert')).to_be_visible()
                 assert not errors, errors

@@ -1,4 +1,5 @@
 import argparse
+import json
 import sys
 from pathlib import Path
 from uuid import uuid4
@@ -16,6 +17,10 @@ from .discovery.source import SOURCE_ID, SourceRequest
 from .http_audit.checks import Fixture
 from .http_audit.contracts import AuditRequest
 from .http_audit.service import AuditService
+from .browser_audit.capture import Fixture as BrowserFixture
+from .browser_audit.contracts import BrowserRequest
+from .browser_audit.service import BrowserAuditService
+from .durable_run.worker import run_worker
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -50,6 +55,26 @@ def main(argv: list[str] | None = None) -> int:
     evidence.add_argument('company_id')
     evidence.add_argument('audit_id')
     evidence.add_argument('evidence_id')
+    browser = commands.add_parser('browser-audit')
+    browser.add_argument('company_id')
+    browser.add_argument('http_audit_id')
+    browser.add_argument('http_evidence_id')
+    browser.add_argument('--fixture',choices=get_args(BrowserFixture),default='healthy')
+    browser.add_argument('--confirm',action='store_true')
+    browser.add_argument('--request-id')
+    browser_history=commands.add_parser('browser-audit-history')
+    browser_history.add_argument('company_id')
+    browser_history.add_argument('--limit',type=int,default=10)
+    browser_history.add_argument('--offset',type=int,default=0)
+    browser_evidence=commands.add_parser('browser-audit-evidence')
+    browser_evidence.add_argument('company_id')
+    browser_evidence.add_argument('audit_id')
+    browser_evidence.add_argument('evidence_id')
+    worker = commands.add_parser('run-worker')
+    worker.add_argument('--once', action='store_true')
+    worker.add_argument('--poll-seconds', type=float, default=0.2)
+    worker.add_argument('--lease-seconds', type=int, default=30)
+    worker.add_argument('--max-jobs', type=int, default=0)
     commands.add_parser('serve')
     args = parser.parse_args(argv)
     try:
@@ -63,6 +88,16 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 require_initialized(engine)
                 service = DiscoveryService(engine)
+                if args.command == 'run-worker':
+                    if (not 0.05 <= args.poll_seconds <= 5 or not 5 <= args.lease_seconds <= 300
+                            or not 0 <= args.max_jobs <= 1000):
+                        raise ValueError('Invalid worker bounds')
+                    processed = run_worker(engine, service, AuditService(engine, service),
+                                           once=args.once, poll_seconds=args.poll_seconds,
+                                           lease_seconds=args.lease_seconds,
+                                           max_jobs=args.max_jobs)
+                    print(json.dumps({'processed': processed}))
+                    return 0
                 if args.command == 'import-seed':
                     with args.seed.open('rb') as file:
                         raw = file.read(16385)
@@ -81,6 +116,18 @@ def main(argv: list[str] | None = None) -> int:
                         fixture=args.fixture,request_limit=args.request_limit))
                     print(result.model_dump_json())
                     return 0 if result.status in ('completed','partial') else 3
+                elif args.command.startswith('browser-audit'):
+                    browser_service=BrowserAuditService(engine,service,AuditService(engine,service),args.db)
+                    if args.command=='browser-audit':
+                        result=browser_service.run(args.company_id,BrowserRequest(
+                            request_id=args.request_id or str(uuid4()),confirmed=args.confirm,fixture=args.fixture,
+                            http_audit_id=args.http_audit_id,http_evidence_id=args.http_evidence_id))
+                        print(result.model_dump_json())
+                        return 0 if result.status in ('completed','partial') else 3
+                    elif args.command=='browser-audit-history':
+                        result=browser_service.history(args.company_id,args.limit,args.offset)
+                    else:
+                        result=browser_service.get_evidence(args.company_id,args.audit_id,args.evidence_id)
                 elif args.command == 'audit-history':
                     result = AuditService(engine,service).history(args.company_id,args.limit,args.offset)
                 elif args.command == 'audit-evidence':

@@ -8,7 +8,7 @@ from sqlalchemy import URL, create_engine, event
 from sqlalchemy.engine import Engine
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = '0003_http_audit'
+REVISION = '0005_durable_run'
 
 
 def default_db() -> Path:
@@ -30,6 +30,14 @@ def initialize(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     engine = engine_for(path)
     try:
+        # Set once, outside any transaction. The durable worker is a separate
+        # process sharing this file; WAL keeps reads from blocking short writes.
+        raw = engine.raw_connection()
+        try:
+            raw.execute('PRAGMA journal_mode=WAL')
+            raw.commit()
+        finally:
+            raw.close()
         with engine.connect() as connection:
             connection.exec_driver_sql('BEGIN IMMEDIATE')
             config = Config(str(ROOT / 'alembic.ini'))

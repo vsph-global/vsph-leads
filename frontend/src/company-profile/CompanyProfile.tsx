@@ -3,6 +3,7 @@ import type {Company, Evidence, SourceObservation} from '../discovery/api';
 import {getCompany, ProfileError} from './profile';
 import './profile.css';
 import {AuditSection} from '../http-audit/AuditSection';
+import {DurableRunSection} from '../durable-run/DurableRunSection';
 
 type Section = 'Overview' | 'Audit' | 'Evidence' | 'History';
 type Result = {id: string; attempt: number; company: Company} | {id: string; attempt: number; error: string};
@@ -128,7 +129,7 @@ function SelectedProfile({companyId, onClose}: {companyId: string; onClose: () =
       <nav className="profile-sections" aria-label="Company detail sections">{sections.map(item => <button className="secondary" key={item} aria-pressed={section === item} onClick={() => setSection(item)}>{item}</button>)}</nav>
       <div className="profile-body">
         {section === 'Overview' && <Overview company={company}/>}
-        {section === 'Audit' && <AuditSection companyId={company.id}/>}
+        {section === 'Audit' && <><AuditSection companyId={company.id}/><DurableRunSection companyId={company.id}/></>}
         {section === 'Evidence' && <><h3>Source evidence</h3><p>Source references are displayed as text. Synthetic .test URLs are not fetched.</p>
           {company.evidence.map(e => <Source key={e.id} evidence={e}/>)}
           {company.source_details?.observations.map(o => <RecordedSource key={o.id} observation={o}/>)}

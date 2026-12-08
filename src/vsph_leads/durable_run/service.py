@@ -1,0 +1,147 @@
+"""Durable run application service: frozen drafts, idempotent start, monitor reads."""
+import json
+from datetime import datetime, timezone
+from uuid import NAMESPACE_URL, uuid5
+
+from sqlalchemy.engine import Engine
+
+from ..discovery.service import DiscoveryService
+from ..http_audit.service import AuditService
+from ..skill_draft.registry import DraftRequest, preview
+from .contracts import (BudgetLimits, DraftRead, EventBatch, RunConfig, RunRead,
+                        SaveDraftRequest, StartRunRequest)
+from .store import RunStore
+
+
+class DraftInvalid(ValueError):
+    pass
+
+
+class RunConflict(ValueError):
+    pass
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _valid_id(value: str) -> bool:
+    return (isinstance(value, str) and 1 <= len(value) <= 80
+            and all(c.isascii() and (c.isalnum() or c in '_-') for c in value))
+
+
+class DurableRunService:
+    def __init__(self, engine: Engine, discovery: DiscoveryService, audit: AuditService):
+        self.engine, self.discovery, self.audit = engine, discovery, audit
+        self.store = RunStore(engine)
+
+    def save_draft(self, body: SaveDraftRequest) -> DraftRead:
+        if body.draft.skill_id != 'website_audit' or body.draft.skill_version != 1:
+            raise DraftInvalid('Only the website audit skill, version 1, can be saved for a run.')
+        plan = preview(body.draft, self.discovery.get)
+        if not plan.valid:
+            raise DraftInvalid('; '.join(plan.errors.values()) or 'The draft is not valid.')
+        if plan.effective is None or plan.stored_target is None:
+            raise DraftInvalid('A stored company target is required.')
+        company_id = plan.stored_target.company_id
+        company = self.discovery.get(company_id)
+        if company is None:
+            raise DraftInvalid('The stored company was not found.')
+        history = self.audit.history(company_id, 1, 0)
+        if history.eligibility.status != 'supported_fixture' or history.eligibility.target is None:
+            raise DraftInvalid('The stored target is not eligible for the synthetic audit: '
+                               + history.eligibility.reason)
+        config = RunConfig(
+            company_id=company.id, business_name=company.business_name,
+            website_target=history.eligibility.target, fixture=body.fixture,
+            request_limit=body.request_limit, skill_id=body.draft.skill_id,
+            skill_version=body.draft.skill_version, effective=plan.effective,
+            limits=BudgetLimits(model_decisions=0, tool_calls=1,
+                                http_requests=body.request_limit))
+        canonical = json.dumps({'draft': body.draft.model_dump(), 'fixture': body.fixture,
+                                'request_limit': body.request_limit},
+                               sort_keys=True, separators=(',', ':'))
+        draft_id = str(uuid5(NAMESPACE_URL, 'vsph:run-draft:v1:' + canonical))
+        existing = self.store.get_draft(draft_id)
+        if existing is not None:
+            return existing
+        created = _now()
+        self.store.insert_draft(draft_id, company.id, config.skill_id, config.skill_version,
+                                body.draft.schema_version, config.model_dump_json(), created)
+        saved = self.store.get_draft(draft_id)
+        if saved is None:
+            raise DraftInvalid('The draft could not be saved.')
+        return saved
+
+    def get_draft(self, draft_id: str) -> DraftRead:
+        if not _valid_id(draft_id):
+            raise LookupError('Draft not found')
+        draft = self.store.get_draft(draft_id)
+        if draft is None:
+            raise LookupError('Draft not found')
+        return draft
+
+    def list_drafts(self, company_id: str, limit: int = 20, offset: int = 0) -> tuple[list[DraftRead], int]:
+        if not _valid_id(company_id) or self.discovery.get(company_id) is None:
+            raise LookupError('Company not found')
+        if not 1 <= limit <= 100 or not 0 <= offset <= 10000:
+            raise ValueError('Invalid page bounds')
+        return self.store.list_drafts(company_id, limit, offset)
+
+    def start(self, draft_id: str, body: StartRunRequest) -> RunRead:
+        draft = self.get_draft(draft_id)
+        if not body.confirmed:
+            raise RunConflict('Explicit run confirmation is required.')
+        run_id = str(uuid5(NAMESPACE_URL, f'vsph:run:v1:{draft_id}:{body.request_id}'))
+        existing = self.store.get_run(run_id)
+        if existing is not None:
+            return existing
+        plan = preview(DraftRequest(schema_version=draft.config.schema_version,
+                                    skill_id=draft.config.skill_id,
+                                    skill_version=draft.config.skill_version,
+                                    inputs=draft.config.effective), self.discovery.get)
+        if not plan.valid:
+            raise RunConflict('The saved draft is no longer valid.')
+        history = self.audit.history(draft.company_id, 1, 0)
+        if (history.eligibility.status != 'supported_fixture'
+                or history.eligibility.target != draft.config.website_target):
+            raise RunConflict('The saved target is no longer eligible: '
+                              + history.eligibility.reason)
+        job_id = str(uuid5(NAMESPACE_URL, f'vsph:job:v1:{run_id}'))
+        self.store.create_run(run_id, draft_id, draft.company_id,
+                              draft.config.model_dump_json(), job_id, _now())
+        run = self.store.get_run(run_id)
+        if run is None:
+            raise RunConflict('The run could not be created.')
+        return run
+
+    def get_run(self, run_id: str) -> RunRead:
+        if not _valid_id(run_id):
+            raise LookupError('Run not found')
+        run = self.store.get_run(run_id)
+        if run is None:
+            raise LookupError('Run not found')
+        return run
+
+    def list_runs(self, company_id: str, limit: int = 20, offset: int = 0) -> tuple[list[RunRead], int]:
+        if not _valid_id(company_id) or self.discovery.get(company_id) is None:
+            raise LookupError('Company not found')
+        if not 1 <= limit <= 100 or not 0 <= offset <= 10000:
+            raise ValueError('Invalid page bounds')
+        return self.store.list_runs(company_id, limit, offset)
+
+    def cancel(self, run_id: str) -> RunRead:
+        if not _valid_id(run_id):
+            raise LookupError('Run not found')
+        run = self.store.request_cancel(run_id)
+        if run is None:
+            raise LookupError('Run not found')
+        return run
+
+    def events(self, run_id: str, after: int = 0) -> EventBatch:
+        if not _valid_id(run_id) or after < 0:
+            raise LookupError('Run not found')
+        batch = self.store.events_since(run_id, after)
+        if batch is None:
+            raise LookupError('Run not found')
+        return batch

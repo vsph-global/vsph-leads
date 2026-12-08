@@ -15,7 +15,13 @@ from .discovery.router import router
 from .discovery.service import DiscoveryService
 from .http_audit.router import router as audit_router
 from .http_audit.service import AuditService
+from .search_compare.router import router as search_compare_router
+from .search_compare.service import SearchCompareService
+from .durable_run.router import router as durable_run_router
+from .durable_run.service import DurableRunService
 from .skill_draft.router import router as skill_draft_router
+from .browser_audit.router import router as browser_audit_router
+from .browser_audit.service import BrowserAuditService
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:
@@ -34,6 +40,9 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
             require_initialized(engine)
             app.state.discovery = DiscoveryService(engine)
             app.state.audit = AuditService(engine, app.state.discovery)
+            app.state.browser_audit = BrowserAuditService(engine, app.state.discovery, app.state.audit, db or default_db())
+            app.state.search_compare = SearchCompareService(engine, app.state.discovery, app.state.audit)
+            app.state.durable_run = DurableRunService(engine, app.state.discovery, app.state.audit)
             yield
         finally:
             engine.dispose()
@@ -81,7 +90,10 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
 
     app.include_router(router)
     app.include_router(audit_router)
+    app.include_router(search_compare_router)
+    app.include_router(durable_run_router)
     app.include_router(skill_draft_router)
+    app.include_router(browser_audit_router)
     dist = ROOT / 'frontend' / 'dist'
     if dist.is_dir():
         app.mount('/', StaticFiles(directory=dist, html=True), name='frontend')

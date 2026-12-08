@@ -1,0 +1,109 @@
+"""TCT-012 real loopback UI: stored facets, honest comparison, retained context."""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from playwright.sync_api import expect, sync_playwright
+
+from vsph_leads.app import create_app
+from vsph_leads.db import ROOT, initialize
+
+BASE = 'http://127.0.0.1:18770'
+ASTER = json.loads((Path(__file__).resolve().parents[2] / 'contracts/seed.json').read_text())
+ASTER_ID = '8cfa50e0-19b8-518d-90f4-930801a7d103'
+SEEDS = [ASTER, {'business_name': 'Bracket Manufacturing (fictional)',
+                 'website_url': 'https://bracket.example.test/', 'industry': 'Manufacturing',
+                 'city': 'Sample City', 'region': 'North', 'country': 'Fictionland'},
+         {'business_name': 'Crate Logistics (fictional)', 'industry': 'Logistics',
+          'city': 'Other City', 'region': 'South', 'country': 'Elsewhere'}]
+
+
+@pytest.mark.skipif(not (ROOT / 'frontend/dist/index.html').exists(), reason='Build frontend first')
+def test_facet_compare_and_context(tmp_path):
+    db = tmp_path / 'search-compare-browser.db'
+    initialize(db)
+    with TestClient(create_app(db, 18770), base_url=BASE) as client:
+        headers = {'Origin': BASE, 'X-CSRF-Token': client.get('/api/session').json()['csrf_token']}
+        for seed in SEEDS:
+            assert client.post('/api/companies/import', json=seed, headers=headers).status_code == 200
+        assert client.post(f'/api/companies/{ASTER_ID}/audits',
+                           json={'request_id': 'browser-compare', 'confirmed': True},
+                           headers=headers).status_code == 200
+    server = subprocess.Popen([sys.executable, '-c',
+        'import uvicorn; from pathlib import Path; from vsph_leads.app import create_app; import sys; '
+        'uvicorn.run(create_app(Path(sys.argv[1]),18770),host="127.0.0.1",port=18770,proxy_headers=False)',
+        str(db)], env=dict(os.environ, PYTHONPATH=str(ROOT / 'src')))
+    try:
+        for _ in range(100):
+            assert server.poll() is None
+            try:
+                if httpx.get(BASE + '/api/search', timeout=.2).status_code == 200:
+                    break
+            except httpx.HTTPError:
+                pass
+            time.sleep(.1)
+        else:
+            pytest.fail('Server not ready')
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+            try:
+                page = browser.new_page(viewport={'width': 390, 'height': 844})
+                external, writes, errors = [], [], []
+                page.on('request', lambda r: external.append(r.url) if not r.url.startswith(BASE + '/') else None)
+                page.on('request', lambda r: writes.append(r.url) if r.method == 'POST' else None)
+                page.on('pageerror', lambda e: errors.append(str(e)))
+                page.goto(BASE + '/')
+                expect(page.get_by_text('3 stored businesses', exact=True)).to_be_visible()
+
+                page.get_by_label('City').select_option('Sample City')
+                expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()
+                aster = page.get_by_role('checkbox', name='Select Aster Forge (fictional) for comparison')
+                bracket = page.get_by_role('checkbox', name='Select Bracket Manufacturing (fictional) for comparison')
+                aster.click()
+                bracket.click()
+                compare = page.get_by_role('button', name='Compare selected (2)', exact=True)
+                compare.click()
+                detail = page.get_by_role('region', name='Business detail')
+                expect(detail.get_by_role('heading', name='Compare 2 stored businesses')).to_be_focused()
+                expect(detail.get_by_text('2 of 2 stored records', exact=False)).to_be_visible()
+                expect(detail.get_by_text('completed ·', exact=False)).to_be_visible()
+                expect(detail.get_by_text('Not audited · unknown, not zero', exact=True)).to_be_visible()
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+                detail.get_by_role('button', name='Back to results').click()
+                aster.focus()
+                page.keyboard.press('Space')
+                expect(page.get_by_role('button', name='Compare selected (1)', exact=True)).to_be_visible()
+                page.keyboard.press('Space')
+                expect(page.get_by_role('button', name='Compare selected (2)', exact=True)).to_be_visible()
+
+                page.get_by_role('button', name='Aster Forge (fictional)', exact=False).click()
+                expect(detail.get_by_role('heading', name='Aster Forge (fictional)')).to_be_focused()
+                detail.get_by_role('button', name='Back to results').click()
+                expect(page.get_by_role('button', name='Compare selected (2)', exact=True)).to_be_visible()
+                expect(page.get_by_label('City')).to_have_value('Sample City')
+
+                page.reload()
+                expect(page.get_by_role('button', name='Compare selected (2)', exact=True)).to_be_visible()
+                expect(page.get_by_label('City')).to_have_value('Sample City')
+
+                assert not writes and not external and not errors, (writes, external, errors)
+                page.set_viewport_size({'width': 1440, 'height': 900})
+                page.get_by_role('button', name='Compare selected (2)', exact=True).click()
+                expect(detail.get_by_text('Not audited · unknown, not zero', exact=True)).to_be_visible()
+                page.screenshot(path=str(tmp_path / 'stored-compare.png'))
+                detail.get_by_role('button',
+                    name='Remove Bracket Manufacturing (fictional) from comparison').click()
+                expect(detail.get_by_text('Select at least two stored records to compare side by side.',
+                                          exact=True)).to_be_visible()
+            finally:
+                browser.close()
+    finally:
+        server.terminate()
+        server.wait(timeout=10)

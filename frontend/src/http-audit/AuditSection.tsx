@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {fixtures,getAudits,runAudit,type AuditPage,type Fixture} from './api';
+import {BrowserAuditSection} from '../browser-audit/BrowserAuditSection';
 
 export function AuditSection({companyId}: {companyId:string}) {
   const [offset,setOffset]=useState(0);
@@ -44,6 +45,10 @@ export function AuditSection({companyId}: {companyId:string}) {
     }
   }
   const current=page?.offset===offset?page:null;
+  const parents=(current?.items??[]).flatMap(a=>{
+    const o=a.observations.find(o=>o.check_id==='A-01'&&o.status==='pass'&&o.source_url==='https://aster.example.test/');
+    return o?[{auditId:a.id,evidenceId:o.evidence_id,label:a.fixture+' · '+a.completed_at}]:[];
+  });
   return <section aria-label="Website audit" aria-busy={loading||running}>
     <h3>Website audit</h3>
     <p>Stored results only until explicitly confirmed. Fictional recorded HTTP responses; no live website access.</p>
@@ -82,5 +87,6 @@ export function AuditSection({companyId}: {companyId:string}) {
       <button className="secondary" disabled={loading||running||offset===0} onClick={()=>setOffset(n=>n-10)}>Previous audits</button>{' '}
       <button className="secondary" disabled={loading||running||offset+10>=current.total||offset>=10000} onClick={()=>setOffset(n=>n+10)}>Next audits</button>
     </>}
+    <BrowserAuditSection companyId={companyId} parents={parents}/>
   </section>;
 }
