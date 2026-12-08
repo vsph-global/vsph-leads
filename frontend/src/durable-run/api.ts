@@ -4,7 +4,7 @@ export const runStatuses = ['queued','running','cancelling','recoverable','compl
 export type RunStatus = typeof runStatuses[number];
 export const jobStates = ['queued','leased','running','succeeded','failed','cancelled','recoverable'] as const;
 export type JobState = typeof jobStates[number];
-export const eventTypes = ['RUN_QUEUED','RUN_STARTED','RUN_CANCELLING','RUN_RECOVERABLE','RECOVERY_STARTED','JOB_LEASED','CHECKPOINT_SAVED','TOOL_STARTED','TOOL_COMPLETED','TOOL_FAILED','JOB_TERMINATED','RUN_TERMINATED'] as const;
+export const eventTypes = ['RUN_QUEUED','RUN_STARTED','RUN_CANCELLING','RUN_RECOVERABLE','RECOVERY_STARTED','JOB_LEASED','CHECKPOINT_SAVED','TOOL_STARTED','TOOL_COMPLETED','TOOL_FAILED','MODEL_REQUESTED','MODEL_COMPLETED','MODEL_FAILED','ACTION_DENIED','JOB_TERMINATED','RUN_TERMINATED'] as const;
 export type EventType = typeof eventTypes[number];
 
 interface Limits {model_decisions:number;tool_calls:number;http_requests:number}
@@ -78,20 +78,29 @@ async function post(url:string,signal:AbortSignal):Promise<unknown>{
   return r.json();
 }
 const companyPath = (id:string) => '/api/durable/companies/'+encodeURIComponent(id);
+export function ownedHandlerRows(value:unknown,company:string,handler:string):unknown[]{
+  if(!record(value)||!Array.isArray(value.items)||!num(value.total,100000)||value.items.length>100||
+     !value.items.every(v=>record(v)&&v.company_id===company&&record(v.config)&&v.config.company_id===company&&
+       typeof v.config.handler==='string'&&['synthetic_http_audit_v1','synthetic_contact_research_v1','synthetic_adaptive_research_v1'].includes(v.config.handler)))
+    throw new Error('Invalid or foreign history.');
+  return value.items.filter(v=>record(v)&&record(v.config)&&v.config.handler===handler);
+}
 
 export async function listDrafts(company:string,signal:AbortSignal):Promise<Draft[]>{
   const r=await fetch(companyPath(company)+'/drafts?limit=100&offset=0',{signal,redirect:'error'});
   if(!r.ok)throw new Error('Stored drafts unavailable.');
   const value:unknown=await r.json();
-  if(!record(value)||!Array.isArray(value.items)||!num(value.total,100000)||value.items.length>100||!value.items.every(v=>draft(v,company)))throw new Error('Invalid or foreign draft data.');
-  return value.items;
+  const rows=ownedHandlerRows(value,company,'synthetic_http_audit_v1');
+  if(!rows.every((v):v is Draft=>draft(v,company)))throw new Error('Invalid or foreign draft data.');
+  return rows;
 }
 export async function listRuns(company:string,signal:AbortSignal):Promise<Run[]>{
   const r=await fetch(companyPath(company)+'/runs?limit=100&offset=0',{signal,redirect:'error'});
   if(!r.ok)throw new Error('Stored runs unavailable.');
   const value:unknown=await r.json();
-  if(!record(value)||!Array.isArray(value.items)||!num(value.total,100000)||value.items.length>100||!value.items.every(v=>run(v,company)))throw new Error('Invalid or foreign run data.');
-  return value.items;
+  const rows=ownedHandlerRows(value,company,'synthetic_http_audit_v1');
+  if(!rows.every((v):v is Run=>run(v,company)))throw new Error('Invalid or foreign run data.');
+  return rows;
 }
 export async function saveDraft(company:string,fixture:Fixture,requestLimit:number,signal:AbortSignal):Promise<Draft>{
   const token=await session(signal);

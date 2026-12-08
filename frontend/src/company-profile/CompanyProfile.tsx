@@ -4,10 +4,12 @@ import {getCompany, ProfileError} from './profile';
 import './profile.css';
 import {AuditSection} from '../http-audit/AuditSection';
 import {DurableRunSection} from '../durable-run/DurableRunSection';
+import {ContactSection} from '../contact-research/ContactSection';
+import {AdaptiveSection} from '../adaptive-research/AdaptiveSection';
 
-type Section = 'Overview' | 'Audit' | 'Evidence' | 'History';
+type Section = 'Overview' | 'Audit' | 'Evidence' | 'History' | 'Contacts' | 'Investigation';
 type Result = {id: string; attempt: number; company: Company} | {id: string; attempt: number; error: string};
-const sections: Section[] = ['Overview', 'Audit', 'Evidence', 'History'];
+const sections: Section[] = ['Overview', 'Audit', 'Evidence', 'History', 'Contacts', 'Investigation'];
 const messages = {
   'invalid-id': 'The company link is missing or invalid.',
   'not-found': 'This company could not be found in the local workspace.',
@@ -135,7 +137,9 @@ function SelectedProfile({companyId, onClose}: {companyId: string; onClose: () =
           {company.source_details?.observations.map(o => <RecordedSource key={o.id} observation={o}/>)}
           {observations(company).length === 0 && <p>No stored evidence is available.</p>}</>}
         {section === 'History' && <History company={company}/>}
-      </div><p className="profile-footer">Stored profile · Synthetic audit available only on explicit confirmation; Contacts unavailable.</p>
+        {section === 'Contacts' && <ContactSection companyId={company.id}/>}
+        {section === 'Investigation' && <AdaptiveSection companyId={company.id}/>}
+      </div><p className="profile-footer">Stored profile · Synthetic audit available only on explicit confirmation; contact research is bounded synthetic replay.</p>
     </>}
   </div>;
 }

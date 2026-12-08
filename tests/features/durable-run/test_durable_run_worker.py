@@ -85,9 +85,8 @@ def test_expired_lease_recovers_with_fencing_and_no_duplicate_audit(ready):
     store.save_checkpoint(leased, checkpoint)
     # Crash after the local audit write but before the result is committed.
     result = AuditJobHandler(audit).execute(
-        JobContext(job_id=leased.job_id, run_id=leased.run_id, company_id=leased.company_id,
-                   website_target='https://aster.example.test/', fixture='healthy',
-                   request_limit=8), store.get_run(run['id']).config.limits, checkpoint)
+        JobContext(job_id=leased.job_id, run_id=leased.run_id,
+                   config=store.get_run(run['id']).config), store.get_run(run['id']).config.limits, checkpoint)
     assert result.audit_status == 'completed' and audit_count(db) == 1
 
     with engine.begin() as connection:
@@ -148,7 +147,7 @@ def test_cancel_is_cooperative_before_execution(ready):
     assert leased is not None
     cancelled = store.request_cancel(run['id'])
     assert cancelled.status == 'cancelling'
-    _execute(store, AuditJobHandler(audit), leased)
+    _execute(store, {'synthetic_http_audit_v1': AuditJobHandler(audit)}, leased)
     current = store.get_run(run['id'])
     assert current.status == 'cancelled' and current.stop_reason == 'cancelled_by_user'
     assert current.job.state == 'cancelled'

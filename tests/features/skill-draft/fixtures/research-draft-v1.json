@@ -44,8 +44,8 @@
         },
         {
           "id": "durable_run",
-          "available": false,
-          "reason": "Durable research execution service is not available (TCT-011)."
+          "available": true,
+          "reason": "Durable single-job execution is available for explicitly confirmed synthetic fixtures (TCT-011/TCT-014)."
         }
       ],
       "source_requirements": [
@@ -62,7 +62,7 @@
         "Source attribution, observation timestamp and identity uncertainty"
       ],
       "blockers": [
-        "Durable research execution service is not available (TCT-011)."
+        "Preview only; execution requires an eligible synthetic fixture and an explicit confirmed run."
       ],
       "stored_target": null,
       "execution_eligible": false,
@@ -116,8 +116,8 @@
         },
         {
           "id": "durable_run",
-          "available": false,
-          "reason": "Durable research execution service is not available (TCT-011)."
+          "available": true,
+          "reason": "Durable single-job execution is available for explicitly confirmed synthetic fixtures (TCT-011/TCT-014)."
         }
       ],
       "source_requirements": [
@@ -134,7 +134,7 @@
         "Source attribution, observation timestamp and identity uncertainty"
       ],
       "blockers": [
-        "Durable research execution service is not available (TCT-011)."
+        "Preview only; execution requires an eligible synthetic fixture and an explicit confirmed run."
       ],
       "stored_target": null,
       "execution_eligible": false,
@@ -211,8 +211,8 @@
         },
         {
           "id": "durable_run",
-          "available": false,
-          "reason": "Durable research execution service is not available (TCT-011)."
+          "available": true,
+          "reason": "Durable single-job execution is available for explicitly confirmed synthetic fixtures (TCT-011/TCT-014)."
         }
       ],
       "source_requirements": [
@@ -233,7 +233,7 @@
         "Evidence-linked service fit, uncertainty and qualification rubric"
       ],
       "blockers": [
-        "Durable research execution service is not available (TCT-011).",
+        "Preview only; execution requires an eligible synthetic fixture and an explicit confirmed run.",
         "No live source approved under restricted M0.",
         "Provider configuration is not available in this slice; no provider is authorized.",
         "Qualification is not implemented.",
