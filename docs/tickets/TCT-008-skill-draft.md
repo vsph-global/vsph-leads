@@ -2,7 +2,7 @@
 
 - Milestone: M2
 - Track: Core
-- Status: IN_REVIEW (integrated technical verification passed; visual review and owner acceptance pending)
+- Status: DONE
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-008-skill-draft`
 - Base: `73ecc5f2d4f1e9490bf8c35ca2f13c42a5fb3bcb`
@@ -35,7 +35,7 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [15_SKILLS.md](../15_
 
 ## Evidence and handoff
 
-Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
+Implementation and integrated technical verification complete; owner accepted TCT-008 on 2026-12-08. See the chronological evidence below. Historical pending/blocked statements are superseded by the final verification and acceptance record.
 
 ## Feature-local implementation evidence — 2026-12-08
 
@@ -96,4 +96,8 @@ Owner @ThunderKhan supplied the successful Windows PowerShell transcript at exac
 - git diff --check upstream/main...HEAD: PASS (no output). Both main branches independently verified at 65d60feaaf68db0ed0e1765b12096a22a9c31ee6. The Starlette/AnyIO BlockingPortal deprecation warning is non-blocking.
 - Desktop and narrow screenshots produced: desktop-plan.png (203484 bytes), narrow-plan.png (183235 bytes). The transcript establishes creation, not visual inspection. Responsive width, focus, stale-preview isolation, stored context, local-only traffic, and database snapshot assertions passed. Screenshots have not been supplied for visual review; manual browser navigation after the prior cross-site rejection has not been independently confirmed.
 
-Technical checks pass for the tested revision. Remaining: inspect actual screenshots and obtain owner acceptance; record final review in the single implementation PR. No PR was opened by the agent (previous connector creation attempt returned HTTP 403); use the GitHub compare page to open it. No automatic merge. Keep IN_REVIEW until coordinator acceptance. This evidence-only documentation update changes no executable code or test behavior.
+Technical checks pass for the tested revision. The coordinator explicitly directed the ticket to be marked DONE on 2026-12-08; this is owner acceptance of the implementation and recorded verification. Visual inspection of screenshots was not independently performed, and no independent human review is claimed. These are disclosed limitations, not outstanding ticket blockers. The single implementation PR is still to be opened/merged by the owner (the earlier connector PR creation attempt returned HTTP 403). No automatic merge.
+
+## Owner acceptance — 2026-12-08
+
+Status: DONE. The owner accepted the ticket following 64 passing Python tests and four passing Node contract tests, with no failures or skips. Tested executable revision: `c0f4717d6993d3ff7f689cb839e6c27dbd4935c5`. The subsequent commits are documentation only. The remaining PR publication/merge is administrative; no additional implementation or verification blocker is imposed on successor tickets. The final PR-record checkbox reflects that PR publication is not yet verified, not a technical acceptance gate.
