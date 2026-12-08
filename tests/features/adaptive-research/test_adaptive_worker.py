@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from vsph_leads.adaptive_research.durable import AdaptiveJobHandler, FixtureTransport
 from vsph_leads.adaptive_research.steps import State, reserve
+from vsph_leads.adaptive_research.effects import execute_reserved
 from vsph_leads.app import create_app
 from vsph_leads.db import ROOT, engine_for, initialize
 from vsph_leads.discovery.service import DiscoveryService
@@ -180,3 +181,74 @@ def test_denied_foreign_audit_and_provider(workspace):
             'skill_id':'deep_investigation','skill_version':1,'inputs':{'company_id':company,
             'audit_id':audit,'provider':provider}}},headers=headers(client))
         assert response.status_code==422
+
+
+@pytest.mark.parametrize('phase,expected_calls,reason',[
+    ('ready',2,'assessment'),('tool_ready',1,'assessment'),
+    ('tool_pending',0,'interrupted_ambiguous'),('after_tool',1,'assessment')])
+def test_checkpoint_recovery_at_each_committed_boundary(workspace,monkeypatch,phase,expected_calls,reason):
+    db,client,company,audit_id=workspace
+    run_id=make_run(client,company,audit_id)
+    engine=engine_for(db)
+    try:
+        discovery=DiscoveryService(engine)
+        audit=AuditService(engine,discovery)
+        store=RunStore(engine)
+        lease=store.lease('old-worker',30)
+        config=store.get_run(run_id).config
+        state=State(lease.job_id,company,config.provider,config.model_id,
+            config.limits.model_decisions,config.limits.tool_calls,config.scope)
+        expected=None
+        def persist(next_state):
+            nonlocal expected,state
+            checkpoint=AdaptiveCheckpoint(adaptive_state=next_state)
+            store.advance_adaptive(lease,expected,checkpoint,BudgetUsage(
+                model_decisions=next_state.model.attempted,tool_calls=next_state.tool.attempted),[])
+            expected,state=checkpoint,next_state
+        persist(state)
+        if phase!='ready':
+            persist(reserve(state))
+            persist(execute_reserved(state,FixtureTransport(),audit))
+        if phase in ('tool_pending','after_tool'):
+            persist(reserve(state))
+        if phase=='after_tool':
+            persist(execute_reserved(state,FixtureTransport(),audit))
+        with engine.begin() as conn:
+            conn.exec_driver_sql("UPDATE jobs SET lease_expires_at='2000-01-01T00:00:00+00:00'")
+        calls=[]
+        original=FixtureTransport.request
+        def count(self,*args,**kwargs):
+            calls.append(args)
+            return original(self,*args,**kwargs)
+        monkeypatch.setattr(FixtureTransport,'request',count)
+        assert run_worker(engine,discovery,audit,once=True)==1
+        run=store.get_run(run_id)
+        assert run.stop_reason==reason and len(calls)==expected_calls
+        assert run.job.attempt==2
+        if phase=='tool_pending':
+            assert run.job.result.tool_usage.ambiguous==1
+        else:
+            assert run.job.result.findings==run.job.result.baseline_findings
+            assert run.job.result.model_usage.attempted==2
+            assert run.job.result.tool_usage.attempted==1
+    finally:
+        engine.dispose()
+
+
+def test_deadline_stops_before_dispatch(workspace,monkeypatch):
+    db,client,company,audit_id=workspace
+    run_id=make_run(client,company,audit_id)
+    engine=engine_for(db)
+    try:
+        discovery=DiscoveryService(engine)
+        with engine.begin() as conn:
+            conn.exec_driver_sql("UPDATE runs SET started_at='2000-01-01T00:00:00+00:00'")
+        def forbidden(*args,**kwargs):
+            pytest.fail('Expired candidate dispatched')
+        monkeypatch.setattr(FixtureTransport,'request',forbidden)
+        assert run_worker(engine,discovery,AuditService(engine,discovery),once=True)==1
+        run=RunStore(engine).get_run(run_id)
+        assert run.stop_reason=='deadline' and run.status=='partial'
+        assert run.budget==BudgetUsage()
+    finally:
+        engine.dispose()

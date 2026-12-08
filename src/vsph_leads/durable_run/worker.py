@@ -32,7 +32,20 @@ def _execute(store: RunStore, handlers: dict[str, JobHandler | AdaptiveJobHandle
         return
     adaptive = handlers.get(run.config.handler)
     if isinstance(adaptive, AdaptiveJobHandler):
-        adaptive.execute(store, leased)
+        try:
+            adaptive.execute(store, leased)
+        except (ValueError, LookupError):
+            # Refuse a structurally readable but inconsistent checkpoint.
+            # Do not fabricate an assessment or reset already recorded usage.
+            current = store.get_run(leased.run_id)
+            if current is None:
+                return
+            cancelled = current.status == 'cancelling'
+            status = 'cancelled' if cancelled else 'failed'
+            reason = 'cancelled_by_user' if cancelled else 'invalid_adaptive_checkpoint'
+            store.finish(leased, status, status, reason, None, current.budget,
+                         [('JOB_TERMINATED', {'status': status, 'reason': reason}),
+                          ('RUN_TERMINATED', {'status': status, 'stop_reason': reason})])
         return
     if run.status == 'cancelling':
         store.cancel_leased(leased)
