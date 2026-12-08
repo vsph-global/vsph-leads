@@ -1,6 +1,8 @@
 export const runStatuses = ['queued', 'running', 'recoverable', 'cancelling', 'completed', 'partial', 'cancelled', 'failed'] as const;
 export const auditStatuses = ['completed', 'partial', 'blocked', 'error'] as const;
 export const actions = ['resolve_website', 'resolve_identity', 'review_missing_website', 'inspect_evidence_gap', 'review_audit'] as const;
+export const runHandlers = ['synthetic_http_audit_v1','synthetic_contact_research_v1','synthetic_adaptive_research_v1'] as const;
+export type RunHandler = typeof runHandlers[number];
 type RunStatus = typeof runStatuses[number];
 type AuditStatus = typeof auditStatuses[number];
 export type Action = typeof actions[number];
@@ -16,13 +18,16 @@ export type CompanySummary = {
   latest_browser: AuditSummary | null; next_action: Action | null;
 };
 export type RunSummary = {id: string; company_id: string; business_name: string | null;
-  status: RunStatus; stop_reason: string | null; updated_at: string;
+  status: RunStatus; handler: RunHandler; stop_reason: string | null; updated_at: string;
   last_event: string | null; last_sequence: number};
+type OpportunitySummary = {id:string; company_id:string; business_name:string|null; outcome:'qualified'|'inconclusive'|'rejected'; review_state:'pending';lower:number;upper:number};
+type QualificationSummary = {total:number;pending_review:number;ranked:OpportunitySummary[];read_at:string};
 export type OverviewData = {
   scope: 'all_stored_workspace'; as_of: string; details_read_at: string;
   metrics: {businesses: number; companies_with_audit_attempts: number;
     companies_with_audit_evidence: number; companies_without_audit_evidence: number;
     http: StageCounts; browser: StageCounts; runs: RunCounts};
+  qualification: QualificationSummary;
   recent_companies: CompanySummary[]; active_runs: RunSummary[]; recent_terminal_runs: RunSummary[];
 };
 export const activeCount = (r: RunCounts) => r.queued + r.running + r.recoverable + r.cancelling;
@@ -51,12 +56,22 @@ function company(v: unknown): v is CompanySummary {
 }
 function run(v: unknown): v is RunSummary {
   return record(v) && id(v.id) && id(v.company_id) && nullable(v.business_name) &&
-    member(v.status, runStatuses) && nullable(v.stop_reason) && stamp(v.updated_at) &&
+    member(v.status, runStatuses) && member(v.handler, runHandlers) && nullable(v.stop_reason) && stamp(v.updated_at) &&
     nullable(v.last_event) && count(v.last_sequence) && ((v.last_event === null) === (v.last_sequence === 0));
+}
+function opportunity(v:unknown):v is OpportunitySummary {
+  return record(v)&&id(v.id)&&id(v.company_id)&&nullable(v.business_name)&&
+    member(v.outcome,['qualified','inconclusive','rejected'])&&v.review_state==='pending'&&
+    typeof v.lower==='number'&&Number.isFinite(v.lower)&&typeof v.upper==='number'&&Number.isFinite(v.upper)&&
+    v.lower>=0&&v.upper<=100&&v.lower<=v.upper;
+}
+function qualification(v:unknown):v is QualificationSummary {
+  return record(v)&&count(v.total)&&v.pending_review===v.total&&stamp(v.read_at)&&Array.isArray(v.ranked)&&
+    v.ranked.length<=Math.min(8,v.total)&&v.ranked.every(opportunity)&&new Set(v.ranked.map(o=>o.id)).size===v.ranked.length;
 }
 export function validOverview(v: unknown): v is OverviewData {
   if (!record(v) || v.scope !== 'all_stored_workspace' || !stamp(v.as_of) || !stamp(v.details_read_at) ||
-    Date.parse(v.details_read_at) < Date.parse(v.as_of) || !record(v.metrics)) return false;
+    Date.parse(v.details_read_at) < Date.parse(v.as_of) || !record(v.metrics) || !qualification(v.qualification)) return false;
   const m = v.metrics;
   if (!count(m.businesses) || !count(m.companies_with_audit_attempts) ||
       !count(m.companies_with_audit_evidence) || !count(m.companies_without_audit_evidence) ||

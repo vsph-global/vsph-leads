@@ -1,11 +1,11 @@
 import {useEffect, useState} from 'react';
-import {activeCount, attemptCount, getOverview, terminalCount, type Action, type AuditSummary, type CompanySummary, type OverviewData, type RunSummary} from './api';
+import {activeCount, attemptCount, getOverview, terminalCount, type Action, type AuditSummary, type CompanySummary, type OverviewData, type RunSummary, type RunHandler} from './api';
 import './overview.css';
 
 export interface OverviewNavigation {
   onDiscover: () => void;
-  onCompany: (id: string, section: 'Overview' | 'Audit' | 'Evidence') => void;
-  onRun: (companyId: string, runId: string) => void;
+  onCompany: (id: string, section: 'Overview' | 'Audit' | 'Evidence' | 'Opportunity') => void;
+  onRun: (companyId: string, runId: string, handler: RunHandler) => void;
 }
 const companyName = (c: CompanySummary) => c.business_name ?? c.website_url ?? 'Unknown business';
 const human = (value: string) => value.replaceAll('_', ' ');
@@ -32,7 +32,7 @@ function RunList({runs, onRun, empty}: {runs: RunSummary[]; onRun: OverviewNavig
       <small>{r.last_event ? human(r.last_event) + ' · sequence ' + r.last_sequence : 'No persisted event'}</small>
       {r.stop_reason && <small>{human(r.stop_reason)}</small>}
       <small>Updated <time dateTime={r.updated_at}>{new Date(r.updated_at).toISOString()}</time></small></div>
-    <button className="secondary" onClick={() => onRun(r.company_id, r.id)} aria-label={'Open run ' + r.id}>Inspect run</button>
+    <button className="secondary" onClick={() => onRun(r.company_id, r.id, r.handler)} aria-label={'Open run ' + r.id}>Inspect run</button>
   </li>)}</ul> : <p>{empty}</p>;
 }
 export function Overview({onDiscover, onCompany, onRun}: OverviewNavigation) {
@@ -71,7 +71,7 @@ export function Overview({onDiscover, onCompany, onRun}: OverviewNavigation) {
       </dl>
       {data.metrics.businesses === 0 && <div className="notice"><h3>Start with stored intelligence</h3>
         <p>No businesses are stored yet. Open Discover to replay an approved synthetic source or inspect imported records.</p><button className="secondary" onClick={onDiscover}>Go to Discover</button></div>}
-      <p className="overview-timestamp">Audit evidence is recorded synthetic evidence, not verified real-world facts. Qualification, contacts and sales metrics are not available in this slice.</p>
+      <p className="overview-timestamp">Audit evidence is recorded synthetic evidence, not verified real-world facts. No sales probability or verified real-world contact is inferred.</p>
     </section>
     <div className="overview-columns">
       <section className="overview-panel" aria-labelledby="activity-heading"><h2 id="activity-heading">Research activity</h2>
@@ -91,7 +91,7 @@ export function Overview({onDiscover, onCompany, onRun}: OverviewNavigation) {
           {!data.active_runs.some(r => r.status === 'queued' || r.status === 'recoverable') && !data.recent_companies.some(c => c.next_action !== null) && <p>No specific next actions are supported by these records.</p>}
           <ul className="overview-list">{data.active_runs.filter(r => r.status === 'queued' || r.status === 'recoverable').map(r => <li key={r.id}>
             <div><strong>{r.status === 'recoverable' ? 'Inspect recoverable run' : 'Inspect queued run'}</strong><small>{r.business_name ?? r.company_id}</small></div>
-            <button className="secondary" onClick={() => onRun(r.company_id, r.id)}>Inspect</button></li>)}
+            <button className="secondary" onClick={() => onRun(r.company_id, r.id, r.handler)}>Inspect</button></li>)}
             {data.recent_companies.filter(c => c.next_action !== null).map(c => <li key={c.id}>
               <div><strong>{c.next_action && labels[c.next_action]}</strong><small>{companyName(c)}</small></div>
               <button className="secondary" onClick={() => onCompany(c.id, c.next_action ? sections[c.next_action] : 'Overview')} aria-label={'Inspect ' + companyName(c)}>Inspect</button></li>)}</ul>
@@ -99,6 +99,14 @@ export function Overview({onDiscover, onCompany, onRun}: OverviewNavigation) {
         </section>
       </div>
     </div>
+    <section className="overview-panel" aria-labelledby="qualification-heading"><h2 id="qualification-heading">Opportunity review</h2>
+      <p>{data.qualification.total} stored opportunities · {data.qualification.pending_review} pending review (current TCT-015 contract).</p>
+      <p className="overview-timestamp">Latest assessment per opportunity, ranked by the accepted qualification service. Read at <time dateTime={data.qualification.read_at}>{new Date(data.qualification.read_at).toISOString()}</time> (UTC). Score intervals are provisional synthetic rubric scores, not sale probabilities.</p>
+      {data.qualification.ranked.length ? <ul className="overview-list">{data.qualification.ranked.map(o=><li key={o.id}>
+        <div><strong>{o.business_name ?? 'Unknown business'}</strong><small>{human(o.outcome)} · {o.lower}–{o.upper} · pending review</small></div>
+        <button className="secondary" onClick={()=>onCompany(o.company_id,'Opportunity')}>Inspect opportunity</button>
+      </li>)}</ul>:<p>No stored opportunity assessments.</p>}
+    </section>
     <section className="overview-panel" aria-labelledby="recent-heading"><h2 id="recent-heading">Recent intelligence</h2>
       <p className="overview-timestamp">Up to eight distinct businesses by latest recorded source or audit activity. Details read through <time dateTime={data.details_read_at}>{new Date(data.details_read_at).toISOString()}</time> (UTC); concurrent writes may make details newer than aggregate counts.</p>
       {data.recent_companies.length === 0 ? <p>No stored intelligence yet.</p> :

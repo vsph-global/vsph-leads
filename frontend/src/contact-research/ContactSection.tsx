@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {getContacts,contactScenarios,saveContactDraft,startContactRun,cancelContactRun,contactEventsPath,listContactDrafts,listContactRuns,
+import {getContacts,contactScenarios,saveContactDraft,startContactRun,cancelContactRun,contactEventsPath,listContactDrafts,listContactRuns,getContactRun,
   terminalStatuses,type ContactDraft,type ContactPage,type ContactScenario,type Run,type RunEvent} from './api';
 
 const label = (value:string) => value.replaceAll('_',' ');
@@ -14,7 +14,7 @@ const statusFrom = (event:RunEvent):string|null => event.event_type==='RUN_QUEUE
   :event.event_type==='RUN_TERMINATED'&&typeof event.payload.status==='string'
     ? event.payload.status:null;
 
-export function ContactSection({companyId}:{companyId:string}) {
+export function ContactSection({companyId,initialRunId}:{companyId:string;initialRunId?:string}) {
   const [page,setPage]=useState<ContactPage|null>(null);
   const [drafts,setDrafts]=useState<ContactDraft[]>([]);
   const [runs,setRuns]=useState<Run[]>([]);
@@ -34,15 +34,16 @@ export function ContactSection({companyId}:{companyId:string}) {
   const mutation=useRef<AbortController|null>(null);
 
   const load=useCallback((signal:AbortSignal)=>Promise.all([
-    getContacts(companyId,signal),listContactDrafts(companyId,signal),listContactRuns(companyId,signal)
-  ]), [companyId]);
+    getContacts(companyId,signal),listContactDrafts(companyId,signal),listContactRuns(companyId,signal),initialRunId?getContactRun(companyId,initialRunId,signal):Promise.resolve(null)
+  ]), [companyId,initialRunId]);
 
   useEffect(()=>{
     const controller=new AbortController();
     setLoading(true);setError('');
-    load(controller.signal).then(([contacts,drafts,runs])=>{
+    load(controller.signal).then(([contacts,drafts,runs,target])=>{
       if(controller.signal.aborted)return;
-      setPage(contacts);setDrafts(drafts);setRuns(runs);setLoading(false);
+      setPage(contacts);setDrafts(drafts);setRuns(target?[target,...runs.filter(r=>r.id!==target.id)]:runs);
+      if(target){setDraftId(target.draft_id);setRunId(target.id);}setLoading(false);
     }).catch(()=>{
       if(controller.signal.aborted)return;
       setError('Contacts and drafts could not be loaded.');setLoading(false);
@@ -57,9 +58,11 @@ export function ContactSection({companyId}:{companyId:string}) {
 
   const refreshRuns=useCallback(async()=>{
     const controller=new AbortController();
-    try{setRuns(await listContactRuns(companyId,controller.signal));}
+    try{const rows=await listContactRuns(companyId,controller.signal);
+      const target=runId?await getContactRun(companyId,runId,controller.signal):null;
+      setRuns(target?[target,...rows.filter(r=>r.id!==target.id)]:rows);}
     catch{/* keep last persisted state */}
-  },[companyId]);
+  },[companyId,runId]);
 
   const eventTypes = ['RUN_QUEUED','RUN_STARTED','RUN_CANCELLING','RUN_RECOVERABLE','RECOVERY_STARTED','JOB_LEASED','CHECKPOINT_SAVED',
     'TOOL_STARTED','TOOL_COMPLETED','TOOL_FAILED','JOB_TERMINATED','RUN_TERMINATED'];
@@ -204,7 +207,7 @@ export function ContactSection({companyId}:{companyId:string}) {
           </li>)}</ul>}
       </div>}
       {selectedRun&&<div className="evidence profile-source">
-        <h4>Monitor selected run</h4>
+        <h4>Monitor selected run</h4><p>Run {selectedRun.id}</p>
         <dl><dt>Status</dt><dd>{label(selectedRun.status)}</dd>
           <dt>Stop reason</dt><dd>{selectedRun.stop_reason?label(selectedRun.stop_reason):'None recorded'}</dd>
           <dt>Attempt</dt><dd>{selectedRun.job.attempt} · {label(selectedRun.job.state)}</dd>

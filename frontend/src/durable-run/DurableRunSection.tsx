@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {fixtures,getAudits,type Fixture} from '../http-audit/api';
-import {cancelRun,eventsPath,eventTypes,listDrafts,listRuns,runEvent,runStatuses,saveDraft,startRun,terminalStatuses,type Draft,type Run,type RunEvent,type RunStatus} from './api';
+import {cancelRun,eventsPath,eventTypes,listDrafts,listRuns,getRun,runEvent,runStatuses,saveDraft,startRun,terminalStatuses,type Draft,type Run,type RunEvent,type RunStatus} from './api';
 
 const payloadKeys = ['status','stop_reason','reason','audit_status','audit_id','audit_request_id','handler','code'] as const;
 const shown = (event:RunEvent) => payloadKeys.flatMap(key=>key in event.payload?[key+'='+String(event.payload[key])]:[]).join(' · ');
@@ -11,7 +11,7 @@ const statusFrom = (event:RunEvent):RunStatus|null => event.event_type==='RUN_QU
   :event.event_type==='RUN_TERMINATED'&&typeof event.payload.status==='string'
     ? runStatuses.find(s=>s===event.payload.status)??null:null;
 
-export function DurableRunSection({companyId}:{companyId:string}) {
+export function DurableRunSection({companyId,initialRunId}:{companyId:string;initialRunId?:string}) {
   const [drafts,setDrafts]=useState<Draft[]>([]);
   const [runs,setRuns]=useState<Run[]>([]);
   const [eligible,setEligible]=useState(false);
@@ -32,14 +32,16 @@ export function DurableRunSection({companyId}:{companyId:string}) {
   const mutation=useRef<AbortController|null>(null);
 
   const load=useCallback((signal:AbortSignal)=>Promise.all([
-    listDrafts(companyId,signal),listRuns(companyId,signal),getAudits(companyId,0,signal)]), [companyId]);
+    listDrafts(companyId,signal),listRuns(companyId,signal),getAudits(companyId,0,signal),
+    initialRunId?getRun(companyId,initialRunId,signal):Promise.resolve(null)]), [companyId,initialRunId]);
 
   useEffect(()=>{
     const controller=new AbortController();
     setLoading(true);setError('');
-    load(controller.signal).then(([saved,history,page])=>{
+    load(controller.signal).then(([saved,history,page,target])=>{
       if(controller.signal.aborted)return;
-      setDrafts(saved);setRuns(history);
+      setDrafts(saved);setRuns(target?[target,...history.filter(r=>r.id!==target.id)]:history);
+      if(target){setDraftId(target.draft_id);setRunId(target.id);}
       setEligible(page.eligibility.status==='supported_fixture');
       setReason(page.eligibility.reason);
       setLoading(false);
@@ -58,8 +60,10 @@ export function DurableRunSection({companyId}:{companyId:string}) {
   const replaceRun=useCallback((run:Run)=>setRuns(previous=>[run,...previous.filter(r=>r.id!==run.id)]),[]);
   const refreshRuns=useCallback(async()=>{
     const controller=new AbortController();
-    try{setRuns(await listRuns(companyId,controller.signal));}catch{/* keep the last persisted state */}}
-  ,[companyId]);
+    try{const rows=await listRuns(companyId,controller.signal);
+      const target=runId?await getRun(companyId,runId,controller.signal):null;
+      setRuns(target?[target,...rows.filter(r=>r.id!==target.id)]:rows);}catch{/* keep the last persisted state */}}
+  ,[companyId,runId]);
 
   useEffect(()=>{
     setEvents([]);setStream('idle');
@@ -173,8 +177,9 @@ export function DurableRunSection({companyId}:{companyId:string}) {
           <span>Run {r.id} · {r.stop_reason?label(r.stop_reason):'no stop reason yet'} · updated <time dateTime={r.updated_at}>{r.updated_at}</time></span>
         </li>)}</ul>}
       </div>}
-      {selectedRun&&<div className="evidence profile-source">
-        <h4>Monitor selected run</h4>
+    </>}
+      {!loading&&selectedRun&&<div className="evidence profile-source">
+        <h4>Monitor selected run</h4><p>Run {selectedRun.id}</p>
         <dl><dt>Status</dt><dd>{label(selectedRun.status)}</dd>
           <dt>Stop reason</dt><dd>{selectedRun.stop_reason?label(selectedRun.stop_reason):'None recorded'}</dd>
           <dt>Attempt</dt><dd>{selectedRun.job.attempt} · {label(selectedRun.job.state)}</dd>
@@ -192,6 +197,5 @@ export function DurableRunSection({companyId}:{companyId:string}) {
           {shown(e)&&<span>{shown(e)}</span>}
         </li>)}</ol>}
       </div>}
-    </>}
   </section>;
 }

@@ -4,7 +4,7 @@ import {eventTypes,eventsPath,runEvent,terminalStatuses,type RunEvent} from '../
 import {providers,listDrafts,listRuns,saveDraft,startRun,cancelRun,getRun,type Draft,type Run,type Provider} from './api';
 
 const label=(s:string)=>s.replaceAll('_',' ');
-export function AdaptiveSection({companyId}:{companyId:string}){
+export function AdaptiveSection({companyId,initialRunId}:{companyId:string;initialRunId?:string}){
   const auditControlId=useId();
   const providerControlId=useId();
   const [audits,setAudits]=useState<Audit[]>([]);
@@ -32,12 +32,13 @@ export function AdaptiveSection({companyId}:{companyId:string}){
   const selectedAudit=audits.find(a=>a.id===run?.config.audit_id);
   useEffect(()=>{
     const c=new AbortController();setLoading(true);setError('');
-    Promise.all([getAudits(companyId,0,c.signal),listDrafts(companyId,c.signal),listRuns(companyId,c.signal)])
-      .then(([page,d,r])=>{if(c.signal.aborted)return;setAudits(page.items);setEligible(page.eligibility.status==='supported_fixture');
-        setDrafts(d);setRuns(r);setLoading(false);})
+    Promise.all([getAudits(companyId,0,c.signal),listDrafts(companyId,c.signal),listRuns(companyId,c.signal),initialRunId?getRun(companyId,initialRunId,c.signal):Promise.resolve(null)])
+      .then(([page,d,r,target])=>{if(c.signal.aborted)return;setAudits(page.items);setEligible(page.eligibility.status==='supported_fixture');
+        setDrafts(d);setRuns(target?[target,...r.filter(x=>x.id!==target.id)]:r);
+        if(target){setDraftId(target.draft_id);setRunId(target.id);}setLoading(false);})
       .catch(()=>{if(!c.signal.aborted){setError('Investigation history could not be validated.');setLoading(false);}});
     return ()=>c.abort();
-  },[companyId,retry]);
+  },[companyId,retry,initialRunId]);
   useEffect(()=>()=>mutation.current?.abort(),[]);
   useEffect(()=>{
     setEvents([]);setStream('idle');
@@ -121,7 +122,7 @@ export function AdaptiveSection({companyId}:{companyId:string}){
         </li>)}</ul>
       </div>}
       {run&&<div className="evidence profile-source">
-        <h4>Investigation trace</h4>
+        <h4>Investigation trace</h4><p>Run {run.id}</p>
         <dl><dt>Status</dt><dd>{label(run.status)}</dd><dt>Stop reason</dt><dd>{run.stop_reason??'Not recorded'}</dd>
           <dt>Attempted budget</dt><dd>{run.budget.model_decisions}/{run.config.limits.model_decisions} model · {run.budget.tool_calls}/{run.config.limits.tool_calls} tool · 0 HTTP</dd>
           <dt>Provider</dt><dd>{run.config.model_id} (mocked)</dd></dl>

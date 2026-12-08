@@ -128,3 +128,11 @@ export async function cancelRun(company:string,runId:string,signal:AbortSignal):
 export function eventsPath(runId:string,after:number):string{
   return '/api/durable/runs/'+encodeURIComponent(runId)+'/events?after='+Math.max(0,after);
 }
+
+export async function getRun(company:string,runId:string,signal:AbortSignal):Promise<Run>{
+  const r=await fetch('/api/durable/runs/'+encodeURIComponent(runId),{signal,redirect:'error'});
+  if(!r.ok)throw new Error('Stored audit run unavailable.');
+  const value:unknown=await r.json();
+  if(!run(value,company)||value.id!==runId)throw new Error('Invalid or foreign audit run.');
+  return value;
+}

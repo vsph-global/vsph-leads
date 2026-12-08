@@ -8,7 +8,7 @@ import {ContactSection} from '../contact-research/ContactSection';
 import {QualificationSection} from '../qualification/Qualification';
 import {AdaptiveSection} from '../adaptive-research/AdaptiveSection';
 
-type Section = 'Overview' | 'Audit' | 'Evidence' | 'History' | 'Contacts' | 'Investigation' | 'Opportunity';
+export type Section = 'Overview' | 'Audit' | 'Evidence' | 'History' | 'Contacts' | 'Investigation' | 'Opportunity';
 type Result = {id: string; attempt: number; company: Company} | {id: string; attempt: number; error: string};
 const sections: Section[] = ['Overview', 'Audit', 'Evidence', 'History', 'Contacts', 'Investigation', 'Opportunity'];
 const messages = {
@@ -101,12 +101,12 @@ function History({company}: {company: Company}) {
   </>;
 }
 
-export function CompanyProfile({companyId, onClose, onQualificationChanged}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void}) {
+export function CompanyProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string}) {
   // Key the request UI by ID to reset section, attempt and focus when the selection changes.
-  return <SelectedProfile key={companyId} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged}/>;
+  return <SelectedProfile key={JSON.stringify([companyId,initialSection,initialRunId])} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged} initialSection={initialSection} initialRunId={initialRunId}/>;
 }
-function SelectedProfile({companyId, onClose, onQualificationChanged}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void}) {
-  const [section, setSection] = useState<Section>('Overview');
+function SelectedProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string}) {
+  const [section, setSection] = useState<Section>(initialSection ?? 'Overview');
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -132,15 +132,15 @@ function SelectedProfile({companyId, onClose, onQualificationChanged}: {companyI
       <nav className="profile-sections" aria-label="Company detail sections">{sections.map(item => <button className="secondary" key={item} aria-pressed={section === item} onClick={() => setSection(item)}>{item}</button>)}</nav>
       <div className="profile-body">
         {section === 'Overview' && <Overview company={company}/>}
-        {section === 'Audit' && <><AuditSection companyId={company.id}/><DurableRunSection companyId={company.id}/></>}
+        {section === 'Audit' && <><AuditSection companyId={company.id}/><DurableRunSection companyId={company.id} initialRunId={initialSection === 'Audit' ? initialRunId : undefined}/></>}
         {section === 'Evidence' && <><h3>Source evidence</h3><p>Source references are displayed as text. Synthetic .test URLs are not fetched.</p>
           {company.evidence.map(e => <Source key={e.id} evidence={e}/>)}
           {company.source_details?.observations.map(o => <RecordedSource key={o.id} observation={o}/>)}
           {observations(company).length === 0 && <p>No stored evidence is available.</p>}</>}
         {section === 'History' && <History company={company}/>}
-        {section === 'Contacts' && <ContactSection companyId={company.id}/>}
+        {section === 'Contacts' && <ContactSection companyId={company.id} initialRunId={initialSection === 'Contacts' ? initialRunId : undefined}/>}
         {section === 'Opportunity' && <QualificationSection companyId={company.id} onChanged={onQualificationChanged}/>}
-        {section === 'Investigation' && <AdaptiveSection companyId={company.id}/>}
+        {section === 'Investigation' && <AdaptiveSection companyId={company.id} initialRunId={initialSection === 'Investigation' ? initialRunId : undefined}/>}
       </div><p className="profile-footer">Stored profile · Synthetic audit available only on explicit confirmation; contact research is bounded synthetic replay.</p>
     </>}
   </div>;

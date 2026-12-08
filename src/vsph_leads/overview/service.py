@@ -9,8 +9,10 @@ from ..browser_audit.service import BrowserAuditService
 from ..discovery.service import DiscoveryService
 from ..durable_run.contracts import RunStatus, TERMINAL_RUNS
 from ..http_audit.service import AuditService
+from ..qualification.service import QualificationService
 from .contracts import (AuditSummary, CompanySummary, OverviewRead, RunCounts,
-                        RunSummary, StageCounts, WorkspaceMetrics)
+                        RunSummary, StageCounts, WorkspaceMetrics, QualificationSummary,
+                        OpportunitySummary)
 
 RECENT_LIMIT = 8
 ACTIVE = tuple(s for s in get_args(RunStatus) if s not in TERMINAL_RUNS)
@@ -52,6 +54,7 @@ LIMIT :limit
 """)
 RECENT_RUNS = text("""
 SELECT r.id, r.company_id, c.business_name, r.status, r.stop_reason,
+       json_extract(r.config_json, '$.handler') AS handler,
        r.updated_at, e.event_type AS last_event,
        r.event_sequence AS last_sequence
 FROM runs r
@@ -94,11 +97,12 @@ def _metrics(connection: Connection) -> WorkspaceMetrics:
 
 class OverviewService:
     def __init__(self, engine: Engine, discovery: DiscoveryService,
-                 audit: AuditService, browser: BrowserAuditService):
+                 audit: AuditService, browser: BrowserAuditService, qualification: QualificationService):
         self.engine = engine
         self.discovery = discovery
         self.audit = audit
         self.browser = browser
+        self.qualification = qualification
 
     def _company(self, company_id: str, activity: str | None, has_capture: bool) -> CompanySummary:
         company = self.discovery.get(company_id)
@@ -148,6 +152,14 @@ class OverviewService:
             terminal = [RunSummary.model_validate(dict(row)) for row in connection.execute(
                 RECENT_RUNS, {'states': TERMINAL, 'limit': RECENT_LIMIT}).mappings()]
         companies = [self._company(row.id, row.last_activity_at, bool(row.has_capture)) for row in rows]
+        # Accepted TCT-015 latest-per-opportunity read: all current review states
+        # are pending by contract, not evidence of a completed review workflow.
+        page = self.qualification.page(limit=RECENT_LIMIT)
+        qualification = QualificationSummary(total=page.total, pending_review=page.total,
+            read_at=datetime.now(timezone.utc), ranked=[
+                OpportunitySummary(id=o.id, company_id=o.company_id, business_name=o.business_name,
+                    outcome=o.outcome, review_state=o.review_state, lower=o.lower, upper=o.upper)
+                for o in page.items])
         return OverviewRead(as_of=as_of, details_read_at=datetime.now(timezone.utc),
-                            metrics=metrics, recent_companies=companies, active_runs=active,
+                            metrics=metrics, qualification=qualification, recent_companies=companies, active_runs=active,
                             recent_terminal_runs=terminal)

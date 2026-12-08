@@ -32,3 +32,7 @@
 .overview-table tbody th button{text-align:left;overflow-wrap:anywhere}
 @media(max-width:900px){.overview-columns{grid-template-columns:minmax(0,1fr)}.overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){.overview-page,.overview-columns,.overview-stack{gap:16px}.overview-panel{padding:14px}.overview-metrics{gap:12px}.overview-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-metric dd{font-size:28px}.overview-list li{flex-wrap:wrap}.overview-table{min-width:720px}}
+
+.workspace-nav{display:flex;gap:8px;max-width:1600px;margin:auto;padding:16px 24px 0;flex-wrap:wrap}
+.workspace-nav [aria-current=page]{background:var(--navy);color:var(--white);border-color:var(--navy)}
+@media(max-width:720px){.workspace-nav{padding:12px 12px 0}}

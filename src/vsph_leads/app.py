@@ -23,6 +23,8 @@ from .contact_research.router import router as contact_router
 from .contact_research.service import ContactService
 from .qualification.router import router as qualification_router
 from .qualification.service import QualificationService
+from .overview.router import router as overview_router
+from .overview.service import OverviewService
 from .skill_draft.router import router as skill_draft_router
 from .browser_audit.router import router as browser_audit_router
 from .browser_audit.service import BrowserAuditService
@@ -52,6 +54,8 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
             app.state.contacts = ContactService(engine, app.state.discovery)
             app.state.qualification = QualificationService(engine, app.state.discovery, app.state.audit,
                 app.state.browser_audit, app.state.durable_run, app.state.contacts)
+            app.state.overview = OverviewService(engine, app.state.discovery, app.state.audit,
+                app.state.browser_audit, app.state.qualification)
             app.state.provider_settings = provider_service_for(db or default_db())
             yield
         finally:
@@ -104,6 +108,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
     app.include_router(durable_run_router)
     app.include_router(contact_router)
     app.include_router(qualification_router)
+    app.include_router(overview_router)
     app.include_router(skill_draft_router)
     app.include_router(browser_audit_router)
     app.include_router(provider_settings_router)

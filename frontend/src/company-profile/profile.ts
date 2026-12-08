@@ -89,6 +89,10 @@ export function readWorkspace(url: URL): WorkspaceLocation {
 }
 export function workspaceUrl(base: URL, state: WorkspaceLocation): URL {
   const url = new URL(base);
+  if (state.companyId === null || state.companyId !== base.searchParams.get('company')) {
+    url.searchParams.delete('section');
+    url.searchParams.delete('run');
+  }
   for (const [key, value] of [['q', state.query || null], ['offset', state.offset ? String(state.offset) : null], ['company', state.companyId]] as const) {
     if (value === null) url.searchParams.delete(key); else url.searchParams.set(key, value);
   }

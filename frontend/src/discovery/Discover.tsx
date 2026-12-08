@@ -7,7 +7,7 @@ import {RecordedDiscovery} from './RecordedDiscovery';
 import {SkillLauncher} from '../skill-draft/SkillLauncher';
 import {ProviderSettings} from '../provider-settings/ProviderSettings';
 import {RankedOpportunities} from '../qualification/Qualification';
-import {CompanyProfile} from '../company-profile/CompanyProfile';
+import {CompanyProfile, type Section} from '../company-profile/CompanyProfile';
 import {readWorkspace} from '../company-profile/profile';
 import {connectWorkspace, type ReturnContext} from '../company-profile/navigation';
 
@@ -23,6 +23,10 @@ export function Discover() {
   const [workspace, setWorkspace] = useState(() => readWorkspace(new URL(window.location.href)));
   const {query, offset, companyId} = workspace;
   const selected = companyId !== null;
+  const params = new URL(window.location.href).searchParams;
+  const section = (['Overview','Audit','Evidence','History','Contacts','Investigation','Opportunity'] as const).find(s => s === params.get('section')) satisfies Section | undefined;
+  const rawRun = params.get('run');
+  const initialRunId = rawRun && /^[A-Za-z0-9_-]{1,80}$/.test(rawRun) ? rawRun : undefined;
   const [view, setView] = useState<View>(readView);
   const {filters, selected: selectedIds} = view;
   const [compareOpen, setCompareOpen] = useState(false);
@@ -138,7 +142,7 @@ export function Discover() {
       <section className="detail" aria-label="Business detail">
         {compareOpen ? <CompareTable ids={selectedIds} onClose={() => setCompareOpen(false)}
             onOpen={id => {setCompareOpen(false); navigation.current?.openCompany(id);}} onRemove={toggle}/> :
-         companyId !== null ? <CompanyProfile companyId={companyId} onClose={() => navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/> :
+         companyId !== null ? <CompanyProfile companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={() => navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/> :
          <div className="notice"><h2>Business intelligence</h2><p>Select a stored business to inspect its identity and source evidence. Select two or more for a stored comparison. No new research is triggered.</p></div>}
       </section>
     </div>

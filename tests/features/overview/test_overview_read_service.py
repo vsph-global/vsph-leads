@@ -9,7 +9,7 @@ import pytest
 
 from vsph_leads.app import create_app
 from vsph_leads.db import engine_for, initialize
-from vsph_leads.overview.service import OverviewService
+from vsph_leads.overview.contracts import OverviewRead
 
 BASE = 'http://127.0.0.1:8765'
 ASTER = json.loads((Path(__file__).resolve().parents[2] / 'contracts/seed.json').read_text())
@@ -24,7 +24,7 @@ def workspace(tmp_path):
     try:
         with TestClient(create_app(db), base_url=BASE) as client:
             state = client.app.state
-            yield db, client, OverviewService(engine, state.discovery, state.audit, state.browser_audit)
+            yield db, client, state.overview
     finally:
         engine.dispose()
 
@@ -43,6 +43,7 @@ def test_empty_workspace_has_real_zero_counts(workspace):
     before = dump(db)
     snapshot = overview.read()
     assert snapshot.scope == 'all_stored_workspace'
+    assert snapshot.qualification.total == snapshot.qualification.pending_review == 0
     assert snapshot.metrics.businesses == 0
     assert snapshot.metrics.companies_with_audit_evidence == 0
     assert snapshot.metrics.companies_without_audit_evidence == 0
@@ -107,4 +108,28 @@ def test_recorded_observations_do_not_inflate_businesses(workspace):
     assert first.metrics.companies_with_audit_evidence == 0
     assert [c.id for c in first.recent_companies] == [c.id for c in second.recent_companies]
     assert any(c.next_action == 'resolve_website' for c in first.recent_companies)
+    assert dump(db) == before
+
+
+def test_public_overview_read_only_and_qualification(workspace):
+    db, client, _ = workspace
+    assert client.get('/api/overview', headers={'Host':'evil.test'}).status_code == 403
+    assert client.get('/api/overview', headers={'Origin':'https://evil.test'}).status_code == 403
+    assert client.post('/api/overview', json={}).status_code == 403
+    h = headers(client)
+    assert client.post('/api/companies/import', json=ASTER, headers=h).status_code == 200
+    audit = client.post(f'/api/companies/{ASTER_ID}/audits', headers=h,
+        json={'confirmed':True,'request_id':'overview-qualification','fixture':'broken'})
+    assert audit.status_code == 200, audit.text
+    opportunity = client.post(f'/api/companies/{ASTER_ID}/opportunities', headers=h,
+        json={'confirmed':True,'http_audit_id':audit.json()['id']})
+    assert opportunity.status_code == 200, opportunity.text
+    before = dump(db)
+    response = client.get('/api/overview')
+    assert response.status_code == 200, response.text
+    assert response.headers['cache-control'] == 'no-store'
+    snapshot = OverviewRead.model_validate(response.json())
+    assert snapshot.qualification.total == snapshot.qualification.pending_review == 1
+    assert snapshot.qualification.ranked[0].id == opportunity.json()['id']
+    assert snapshot.qualification.ranked[0].company_id == ASTER_ID
     assert dump(db) == before

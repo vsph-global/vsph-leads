@@ -139,3 +139,11 @@ export async function getContacts(company:string,signal:AbortSignal):Promise<Con
   if(!contactPage(value,company))throw new Error('Invalid or foreign contact data.');
   return value;
 }
+
+export async function getContactRun(company:string,runId:string,signal:AbortSignal):Promise<Run>{
+  const r=await fetch('/api/durable/runs/'+encodeURIComponent(runId),{signal,redirect:'error'});
+  if(!r.ok)throw new Error('Stored contact run unavailable.');
+  const value:unknown=await r.json();
+  if(!contactRun(value,company)||value.id!==runId)throw new Error('Invalid or foreign contact run.');
+  return value;
+}

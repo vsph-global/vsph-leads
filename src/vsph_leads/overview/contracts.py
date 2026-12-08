@@ -83,11 +83,16 @@ class CompanySummary(BaseModel):
     next_action: Action | None
 
 
+RunHandler = Literal['synthetic_http_audit_v1', 'synthetic_contact_research_v1',
+                     'synthetic_adaptive_research_v1']
+
+
 class RunSummary(BaseModel):
     id: str
     company_id: str
     business_name: str | None
     status: RunStatus
+    handler: RunHandler
     stop_reason: str | None
     updated_at: AwareDatetime
     last_event: str | None
@@ -100,11 +105,42 @@ class RunSummary(BaseModel):
         return self
 
 
+class OpportunitySummary(BaseModel):
+    id: str
+    company_id: str
+    business_name: str | None
+    outcome: Literal['qualified', 'inconclusive', 'rejected']
+    review_state: Literal['pending']
+    lower: float = Field(ge=0, le=100)
+    upper: float = Field(ge=0, le=100)
+
+    @model_validator(mode='after')
+    def interval(self):
+        if self.lower > self.upper:
+            raise ValueError('Invalid score interval')
+        return self
+
+
+class QualificationSummary(BaseModel):
+    total: Count
+    pending_review: Count
+    ranked: list[OpportunitySummary] = Field(max_length=8)
+    read_at: AwareDatetime
+
+    @model_validator(mode='after')
+    def reconcile(self):
+        # TCT-015 currently supports only pending review; no review mutation.
+        if self.pending_review != self.total or len(self.ranked) > self.total:
+            raise ValueError('Invalid qualification totals')
+        return self
+
+
 class OverviewRead(BaseModel):
     scope: Literal['all_stored_workspace'] = 'all_stored_workspace'
     as_of: AwareDatetime
     details_read_at: AwareDatetime
     metrics: WorkspaceMetrics
+    qualification: QualificationSummary
     recent_companies: list[CompanySummary] = Field(max_length=12)
     active_runs: list[RunSummary] = Field(max_length=12)
     recent_terminal_runs: list[RunSummary] = Field(max_length=12)
