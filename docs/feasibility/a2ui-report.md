@@ -17,7 +17,7 @@ Official references reviewed: https://a2ui.org/ ; https://a2ui.org/introduction/
 | React renderer dependencies | React/ReactDOM peer ^17, ^18, ^19 and Zod ^3.25.76; Node >=18; source dependencies include markdown-it, clsx, web_core and A2UI markdown adapter. |
 | Web core dependencies | Lit, @lit/context, signals-core, Zod, zod-to-json-schema and validate-color in source manifest. |
 | Python SDK dependencies | a2ui-core >=0.8,<0.9, antlr4-python3-runtime 4.13, jsonschema >=4, pydantic >=2.11, PyYAML >=6 in source pyproject. |
-| Fixture frontend candidate | React/DOM 19.2.0, Zod 3.25.76, Vite 6.4.6 after patch (initially 6.4.1); Windows installation and build passed; lockfile generated locally, publication pending; full transitive license audit NOT RUN. |
+| Fixture frontend candidate | React/DOM 19.2.0, Zod 3.25.76, Vite 6.4.6 after patch (initially 6.4.1); Windows installation and build passed; lockfile published and structurally reviewed; full transitive license audit NOT RUN. |
 
 Official source/docs describe catalog-derived model instructions, schema and topology validation, component implementations, message processing and native React rendering. Candidate uses createComponentImplementation, Catalog, MessageProcessor and A2uiSurface, with a Python CatalogConfig/validate_payload probe. Windows SDK and browser tests executed these integrations successfully for the fixture; provider generation and full protocol coverage remain unproven. No mandatory Gemini inference is inherent to the declarative protocol. Actual catalog instruction generation is NOT RUN.
 
@@ -60,7 +60,7 @@ No red-before-green execution captured. No independent review performed. Skills 
 
 ## Windows verification and security follow-up — 2026-12-08
 
-Evidence source: developer-provided PowerShell transcripts, not an independently executed Windows session. Initial clean worktree HEAD `09ae090216ac4a7cfd0d73a01e43508ce61e14ec`; Node v22.16.0; Python 3.12 virtual environment; Playwright 1.57.0 and Chromium. Final regression ran on that revision plus local manifest change Vite 6.4.1 -> 6.4.6 and generated lockfile; final committed revision and lockfile contents not yet available remotely.
+Evidence source: developer-provided PowerShell transcripts, not an independently executed Windows session. Initial clean worktree HEAD `09ae090216ac4a7cfd0d73a01e43508ce61e14ec`; Node v22.16.0; Python 3.12 virtual environment; Playwright 1.57.0 and Chromium. Final regression ran on that revision plus local manifest change Vite 6.4.1 -> 6.4.6 and generated lockfile; final implementation revision published as `1fbfe32fa16a3787820301c97f4f5d9795fa6aaa` after documentation-only rebase.
 
 | Command/check | Outcome |
 | --- | --- |
@@ -84,7 +84,7 @@ Build output unchanged across patch: core JS 200.81 kB / 63.20 kB gzip, optional
 
 Initial audit identified Vite/launch-editor advisories and Zod advisory [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) (oversized constrained collections may exhaust memory). The Vite pin was upgraded to 6.4.6; no Vite audit entry remains. The four remaining high entries are Zod and dependent A2UI packages (react, web_core, markdown adapter), not four independent application defects. Audit recommends a breaking renderer downgrade to 0.8.0; do not force-fix or override Zod to an unsupported major. No compatible patched A2UI release was demonstrated by the registry checks.
 
-Proposed fixture-only risk acceptance, pending human approval: loopback binding, synthetic data, 4,096-code-unit message cap, 8,192-byte HTTP body cap, exact root-only catalog/known references and bounded comparison arrays reduce exposure; they do not prove the advisory unreachable or remediate it. Do not expose the prototype, process real untrusted model output or integrate the dependencies into production. Reassess on a compatible upstream patch. No claim of clean audit or production security. Publish and review the actual lockfile; a clean npm ci reproduction remains pending.
+Proposed fixture-only risk acceptance, pending human approval: loopback binding, synthetic data, 4,096-code-unit message cap, 8,192-byte HTTP body cap, exact root-only catalog/known references and bounded comparison arrays reduce exposure; they do not prove the advisory unreachable or remediate it. Do not expose the prototype, process real untrusted model output or integrate the dependencies into production. Reassess on a compatible upstream patch. No claim of clean audit or production security. The published lockfile was structurally reviewed; a clean npm ci reproduction remains pending.
 
 ## Provider and maintenance implications
 
@@ -92,4 +92,8 @@ OpenAI BYOK could generate bounded protocol JSON via suitable structured outputs
 
 ## Handoff
 
-See [prototype README](../../prototypes/a2ui/README.md) for Windows setup, test commands and screenshot generation. Human acceptance pending. One draft implementation PR; do not merge before review and disposition of outstanding gates. The Windows evidence demonstrates narrow official SDK/renderer feasibility, not production readiness. Publish the locally generated lockfile and Vite patch, verify final scope/upstream compatibility, and obtain explicit human disposition of limitations before closing.
+See [prototype README](../../prototypes/a2ui/README.md) for Windows setup, test commands and screenshot generation. Human acceptance pending. One draft implementation PR; do not merge before review and disposition of outstanding gates. The Windows evidence demonstrates narrow official SDK/renderer feasibility, not production readiness. The Vite patch and lockfile are published; complete clean npm ci reproduction, combined-tree verification and obtain explicit human disposition of limitations before closing.
+
+## Publication and scope verification — 2026-12-08
+
+Developer's commit/rebase/push completed with a clean worktree at `1fbfe32fa16a3787820301c97f4f5d9795fa6aaa`; independently matched remote branch via GitHub. Published lockfile blob `4803d4c9ef740aabc505fb086f55c05b407cf8b7`, lockfileVersion 3, root dependency pins match manifest, 90 non-root package records (including platform-specific optional packages), all have npm registry resolved URLs and integrity fields. Vite 6.4.6, A2UI React/web_core 0.17.0, markdown adapter 0.2.5, React/DOM 19.2.0 and Zod 3.25.76 confirmed. esbuild and fsevents have install-script metadata; installation used --ignore-scripts. This is structural review, not package-content verification or clean install execution. Compared to original base, all 20 changed paths within write boundary; compared upstream main `f71e839e6eb89eacaf21266f8e814bd94f53a378` changes since same base, no overlapping paths. Combined tree and applicable core suite not run. Human review and fixture-only residual-risk acceptance remain pending.
