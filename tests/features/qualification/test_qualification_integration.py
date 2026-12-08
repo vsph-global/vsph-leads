@@ -196,3 +196,24 @@ def test_migration_contacts_transaction_concurrency_and_backup(tmp_path):
     with closing(sqlite3.connect(backup)) as conn:
         assert conn.execute('PRAGMA integrity_check').fetchone() == ('ok',)
         assert conn.execute('PRAGMA foreign_key_check').fetchall() == []
+
+
+def test_missing_authoritative_evidence_is_inconclusive(tmp_path, monkeypatch):
+    db = tmp_path / 'qualification-missing.sqlite3'
+    initialize(db)
+    with TestClient(create_app(db), base_url=BASE) as client:
+        seed(client)
+        broken = audit(client, 'broken')
+        missing_id = next(o['evidence_id'] for o in broken['observations'] if o['check_id'] == 'A-07' and o['status'] == 'finding')
+        original = AuditService.get_evidence
+
+        def missing(self, company_id, audit_id, evidence_id):
+            if evidence_id == missing_id:
+                raise LookupError('Missing synthetic evidence')
+            return original(self, company_id, audit_id, evidence_id)
+
+        monkeypatch.setattr(AuditService, 'get_evidence', missing)
+        result = evaluate(client, broken)
+        assert result['outcome'] == 'inconclusive'
+        assert result['sales_intent'] == 'unknown'
+        assert next(g for g in result['gates'] if g['gate'] == 'evidence')['status'] == 'unknown'

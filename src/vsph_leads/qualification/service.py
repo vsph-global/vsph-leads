@@ -119,6 +119,10 @@ class QualificationService:
             if (http.catalog_version != 'http-v1' or http.policy_version != 'synthetic-http-v1'
                     or (fixture and http.website_target != eligibility.target)):
                 evidence_problem = True
+            if ({o.check_id for o in http.observations} != {f'A-{i:02d}' for i in range(1, 15)}
+                    or len({o.check_id for o in http.observations if o.coverage == 'measured_fixture'}) != http.measured_checks):
+                evidence_problem = True
+                limitations.append('HTTP observation catalog or measured coverage is incomplete.')
             for item in http.observations:
                 try:
                     saved = self.http.get_evidence(company_id, http.id, item.evidence_id)
@@ -299,11 +303,11 @@ class QualificationService:
             lower=score.lower, upper=score.upper, coverage=score.coverage, gates=gate_rows, factors=factors,
             evidence=refs, website_health=health, service_rationale='; '.join(categories) if findings else
             'No material mapped observation established.', confidence=confidence, confidence_reason=confidence_reason,
-            sales_intent='contradictory' if contradictory else 'inferred_need' if supported else 'unknown',
+            sales_intent='inferred_need' if supported else 'unknown',
             contact_availability='supported_channel' if contact_ids else 'unknown',
             adaptive_run_id=spec.adaptive_run_id, adaptive_findings=adaptive_findings, contact_run_id=contact_run_id,
             contact_run_status=contact_run_status,
-            evidence_recency=max((_utc(r.captured_at) for r in refs), default=None), evaluated_at=now,
+            evidence_recency=max((_utc(r.captured_at) for r in (findings or measured_refs)), default=None), evaluated_at=now,
             limitations=sorted(set(limitations)))
         # Hash only immutable assessment content; repeated identical evaluation retains
         # its original snapshot and timestamp. Changed evidence/version appends history.

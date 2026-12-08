@@ -2,7 +2,7 @@
 
 - Milestone: M4
 - Track: Core
-- Status: IN_PROGRESS (partial implementation)
+- Status: IN_REVIEW (draft implementation; technical verification and human acceptance pending)
 - Owner: @ThunderKhan
 - Blocked by: [TCT-013](TCT-013-adaptive-research.md), [TCT-014](TCT-014-contact-research.md)
 - Suggested parallel partner: [TCT-016](TCT-016-overview.md)
@@ -14,8 +14,8 @@ Apply versioned deterministic qualification and score interval to supported find
 
 ## Write boundary
 
-- `src/vsph_leads/features/qualification/**`
-- `frontend/src/features/qualification/**`
+- `src/vsph_leads/qualification/**`
+- `frontend/src/qualification/**`
 - `tests/features/qualification/**`
 - This ticket record; all other feature paths read-only.
 - Shared registration, migrations, manifests or contracts only if needed for this outcome and explicitly coordinated under [parallel rules](PARALLEL.md).
@@ -31,20 +31,14 @@ Paths are proposed until verified against the actual tree. No unrelated scaffold
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [10_DATA.md](../10_DATA.md), [11_EVALUATION.md](../11_EVALUATION.md), [03_PRD.md](../03_PRD.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
 
-## Evidence and handoff
+## Evidence and handoff — 2026-12-08
 
-Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
-
-
-### Partial implementation — 2026-12-08
-
-- Branch: `tct/TCT-015-qualification`; base: `2f6acb01d9bcf6633b4ca7ce68dade0a26f159a4` (verified upstream and fork main).
-- Feature paths follow the actual flat source layout: `src/vsph_leads/qualification/` and `tests/features/qualification/`.
-- Implemented an isolated experimental arithmetic and gate-combination seam. Inputs must be validated by a future trusted service; this is **not** an authoritative evidence resolver or public mutation API.
-- Fixed denominator, unknown bounds 0–100, weighted coverage, integer arithmetic before display conversion, explicit failure-before-unknown-before-band precedence. Non-applicable factors remain unknown under this provisional rubric; no renormalization.
-- Ranking only for qualified results: lower bound, confidence, recency, stable ID. No probability-of-sale interpretation.
-- Local isolated Python 3.13.5 scratch execution (not a repository checkout): `PYTHONPATH=src pytest -q tests/features/qualification/test_qualification_scoring.py`: initial missing-module collection failure, then 19 passed. Not a locked dependency, Windows, integration, or browser run.
-- Read START, ticket and parallel rules, relevant qualification sections of PRD/data, implement/tdd/verification-before-completion skills, and selected predecessor contracts. Full required document/source review remains incomplete.
-- No shared registration, migrations, frontend or TCT-016 edits. The overview branch has feature-local changes; uncommitted teammate intent cannot be inspected.
-- Remaining: authoritative stored evidence/identity gates, service mapping and factor rubrics, persistence and history, canonical opportunity DTO, API/CLI, frontend, contract fixtures, full repository regression, review and owner acceptance. No application demonstration or completion claim.
-- **Do not merge this partial branch or unblock dependent tickets on this evidence.** No PR opened; no production policy approved.
+- Branch: `tct/TCT-015-qualification`; base: `2f6acb01d9bcf6633b4ca7ce68dade0a26f159a4`.
+- Draft vertical slice: authoritative predecessor reads; fixture-only identity and evidence gates; provisional service mapping, fixed-denominator score interval, conservative ranking; immutable SQLite assessments; canonical opportunity DTO; local API/CLI; Discover and company profile integration.
+- Shared write paths: app.py, db.py, cli.py, new 0007 migration, Discover.tsx and CompanyProfile.tsx. TCT-016's inspected remote branch was feature-local and its ticket specifies serialized shared integration. No TCT-016 files modified; teammate's uncommitted work and direct acknowledgement are unavailable.
+- Actual isolated scratch verification: Python 3.13.5, pytest 9.0.2, `PYTHONPATH=src pytest -q tests/features/qualification/test_qualification_scoring.py`: initial missing-module collection failure, followed by 19 passing cases. Scoring and test Git blob hashes match remote. This was not a full repository checkout.
+- Migration-backed integration cases authored, not executed: public API, identity, missing/cross-company evidence, blocked/healthy/finding audit, artifact integrity, persisted rank and history, contact uncertainty, migration, restart, rollback, concurrent idempotency and backup/restore.
+- See [qualification README](../../src/vsph_leads/qualification/README.md) for contract, provisional rubric, expected synthetic examples and Windows verification. Examples are expected outcomes, not observed end-to-end output or human-reviewed calibration.
+- Direct Git clone/archive unavailable in execution environment; locked dependency install, actual migration, full pytest, typecheck, build, browser checks, visual screenshots and independent human review remain pending. START and ticket/parallel rules read; qualification requirements and predecessor contract excerpts inspected; full required document/source review incomplete.
+- No external research, inference, outreach, paid calls, production changes or operator data. No PR opened or merge performed.
+- **Do not merge or unblock dependent tickets before technical verification and owner acceptance.** TCT-016 remains independently eligible.
