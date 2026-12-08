@@ -2,7 +2,7 @@
 
 - Milestone: M4
 - Track: Core
-- Status: IN_REVIEW (draft implementation; technical verification and human acceptance pending)
+- Status: IN_REVIEW (implementation complete; automated verification passed; final acceptance and merge pending)
 - Owner: @ThunderKhan
 - Blocked by: [TCT-013](TCT-013-adaptive-research.md), [TCT-014](TCT-014-contact-research.md)
 - Suggested parallel partner: [TCT-016](TCT-016-overview.md)
@@ -48,3 +48,10 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [10_DATA.md](../10_DA
 - Owner-supplied Windows PowerShell output for `1857b6d762ded18f13b432769b0ffff72312255b`: locked Python dependencies, Chromium installation, npm ci, 19 scoring tests, TypeScript typecheck, Vite build, and 4 qualification integration tests passed. Full `uv run pytest -q`: 226 passed, 7 failed, 1 skipped, 1 dependency deprecation warning in 128.14 s. Final Git diff checks not reached.
 - Seven failures were stale `0006_contact_research` assertions after successful upgrade to `0007_qualification`. Correction within this ticket's designated shared-write slot: `tests/features/discovery/test_seed_recovery.py` and `tests/features/http-audit/test_http_audit_service.py` use the application `REVISION` constant for current-schema checks, preserving historical migration targets and all integrity/recovery assertions. Inspected TCT-016 remote head `7cf158df84756804fe1154a5999830c4b2a11c47`; no overlapping changed paths. Local uncommitted work and direct teammate acknowledgement remain unavailable.
 - Correction not yet executed on Windows; rerun both affected modules and full suite, then Git diff checks. Visual verification and independent review still pending; remain IN_REVIEW.
+
+### Final automated verification — 2026-12-08
+
+- Owner-supplied Windows PowerShell results at exact code revision `9589f17aaaed576708a0d92229e6ed350d0f6a24` (Python 3.12.10): discovery recovery 6/6, HTTP audit 2/2, qualification 23/23, TypeScript typecheck and Vite production build passed. Full `uv run pytest -q`: **233 passed, 0 failed, 1 skipped, 1 warning in 132.09 s**. All seven previous failures resolved. Committed, unstaged and staged `git diff --check` checks passed after fetching upstream main.
+- Commands: `uv run pytest -v tests/features/discovery/test_seed_recovery.py`, `uv run pytest -v tests/features/http-audit/test_http_audit_service.py`, `uv run pytest -v tests/features/qualification`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `uv run pytest -q`, `git diff --check upstream/main...HEAD`, `git diff --check`, `git diff --cached --check`.
+- One skip reason not shown in output; Starlette/AnyIO deprecation warning and untracked generated `src/vsph_leads.egg-info/` noted. No production activity. Manual sample/visual acceptance and distinct human review or documented exact-revision narrow risk acceptance for migration/shared-contract changes remain unrecorded.
+- Implementation and automated verification complete. Owner requested closure; [implementation PR #27](https://github.com/vsph-global/vsph-leads/pull/27) is open, not merged. Formal DONE (on merge) remains gated by repository review rules. This documentation-only update does not change the tested code.
