@@ -1,0 +1,241 @@
+"""Internal automatic HTTP/contact campaign progression over the existing worker.
+
+Steps use committed child ownership and idempotent assessment insertion. No
+network acquisition, live inference, or implicit public execution endpoint.
+Optional browser/adaptive stages are deliberately refused at activation.
+"""
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import text
+from sqlalchemy.engine import Engine
+
+from ..discovery.service import DiscoveryService
+from ..durable_run.contracts import ContactJobResult, JobResult, TERMINAL_RUNS
+from ..durable_run.service import DurableRunService
+from ..http_audit.campaign_fixtures import match_fixture
+from ..http_audit.service import eligibility
+from ..qualification.contracts import EvaluateRequest
+from ..qualification.service import QualificationService
+from .budget import BudgetExceeded
+from .child_jobs import CampaignChildJobs
+from .discovery_stage import CampaignDiscovery, TERMINAL, _row, _terminate, append_event
+from .store import CampaignConflict, CampaignRunRead, CampaignStore, _run
+
+
+class CampaignCoordinator:
+    def __init__(self, engine: Engine, discovery: DiscoveryService,
+                 durable: DurableRunService, qualification: QualificationService):
+        if qualification.engine is not engine:
+            raise ValueError('Campaign and qualification engines must match.')
+        self.store = CampaignStore(engine)
+        self.discovery = discovery
+        self.durable = durable
+        self.qualification = qualification
+        self.source = CampaignDiscovery(engine, discovery)
+        self.children = CampaignChildJobs(engine, discovery, durable)
+
+    def activate(self, run_id: str, *, confirmed: bool = False) -> CampaignRunRead:
+        """Internal activation only; caller must already have a frozen confirmed snapshot."""
+        if confirmed is not True:
+            raise CampaignConflict('Explicit automatic campaign confirmation required.')
+        with self.store._write() as conn:
+            row = _row(conn, run_id)
+            run = _run(row)
+            active = conn.execute(text("""
+                SELECT 1 FROM campaign_activations WHERE campaign_run_id = :id
+            """), {'id': run_id}).scalar_one_or_none()
+            if active:
+                return run
+            if run.status != 'queued' or row['lease_owner'] is not None:
+                raise CampaignConflict('Only a fresh queued snapshot may be activated.')
+            if run.config.browser or 'adaptive' in run.config.stages:
+                raise CampaignConflict('Requested optional stages are not integrated for automatic execution.')
+            if run.config.provider != 'none' or run.config.source_requests != 1:
+                raise CampaignConflict('Only the bounded recorded source without a model is enabled.')
+            now = datetime.now(timezone.utc).isoformat()
+            conn.execute(text("""
+                INSERT INTO campaign_activations (campaign_run_id, activated_at) VALUES (:id, :now)
+            """), dict(id=run_id, now=now))
+            append_event(conn, run_id, 'CAMPAIGN_ACTIVATED', {}, now)
+            return run
+
+    def active_ids(self) -> list[str]:
+        with self.store.engine.connect() as conn:
+            return list(conn.execute(text("""
+                SELECT r.id FROM campaign_runs r JOIN campaign_activations a ON a.campaign_run_id = r.id
+                WHERE r.status IN ('queued','running','cancelling')
+                ORDER BY a.activated_at,r.id LIMIT 100
+            """)).scalars())
+
+    def _state(self, conn, run_id):
+        run = _run(_row(conn, run_id))
+        active = conn.execute(text("""
+            SELECT 1 FROM campaign_activations WHERE campaign_run_id = :id
+        """), {'id': run_id}).scalar_one_or_none()
+        if active is None:
+            raise CampaignConflict('Campaign is not activated.')
+        if _row(conn, run_id)['lease_owner'] is not None:
+            raise CampaignConflict('Parent worker lease is not supported by this internal coordinator.')
+        candidate = conn.execute(text("""
+            SELECT * FROM campaign_candidates WHERE campaign_run_id = :id
+            AND status IN ('pending','running') ORDER BY position LIMIT 1
+        """), {'id': run_id}).mappings().one_or_none()
+        linked = conn.execute(text("""
+            SELECT * FROM campaign_children WHERE campaign_run_id = :id AND reconciled_at IS NULL
+        """), {'id': run_id}).mappings().one_or_none()
+        qualified = conn.execute(text("""
+            SELECT count(*) FROM campaign_candidates WHERE campaign_run_id = :id AND status = 'qualified'
+        """), {'id': run_id}).scalar_one()
+        return run, candidate, linked, qualified
+
+    def _finish(self, run_id, status, reason):
+        with self.store._write() as conn:
+            run, _, linked, _ = self._state(conn, run_id)
+            if run.status in TERMINAL:
+                return run
+            if linked is not None:
+                return run
+            now = datetime.now(timezone.utc).isoformat()
+            candidate_status = 'cancelled' if status == 'cancelled' else 'skipped'
+            conn.execute(text("""
+                UPDATE campaign_candidates SET status = :status, reason = :reason, updated_at = :now
+                WHERE campaign_run_id = :id AND status IN ('pending','running')
+            """), dict(id=run_id, status=candidate_status, reason=reason, now=now))
+            return _terminate(conn, run_id, status, reason, now)
+
+    def _record_candidate(self, run_id, company_id, status, reason, assessment=None):
+        with self.store._write() as conn:
+            run, candidate, linked, _ = self._state(conn, run_id)
+            if run.status != 'running' or candidate is None or candidate['company_id'] != company_id or linked:
+                return False
+            now = datetime.now(timezone.utc).isoformat()
+            if assessment is not None and (assessment.company_id != company_id or assessment.outcome.value != status):
+                raise CampaignConflict('Assessment scope or outcome mismatch.')
+            assessment_id = assessment.assessment_id if assessment else None
+            conn.execute(text("""
+                UPDATE campaign_candidates SET status = :status, reason = :reason,
+                    assessment_id = :assessment, updated_at = :now
+                WHERE campaign_run_id = :id AND company_id = :company
+            """), dict(id=run_id, company=company_id, status=status, reason=reason,
+                       assessment=assessment_id, now=now))
+            append_event(conn, run_id, 'CANDIDATE_TERMINATED', {
+                'company_id': company_id, 'status': status, 'reason': reason,
+                'assessment_id': assessment_id}, now)
+            return True
+
+    def cancel(self, run_id: str) -> CampaignRunRead:
+        with self.store._write() as conn:
+            run, _, _, _ = self._state(conn, run_id)
+            if run.status in TERMINAL or run.status == 'cancelling':
+                return run
+            now = datetime.now(timezone.utc).isoformat()
+            conn.execute(text("""
+                UPDATE campaign_runs SET status = 'cancelling', stop_reason = 'cancelled_by_user', updated_at = :now
+                WHERE id = :id
+            """), dict(id=run_id, now=now))
+            append_event(conn, run_id, 'CANCELLATION_REQUESTED', {}, now)
+            return _run(_row(conn, run_id))
+
+    def _owned(self, run_id, company_id, stage):
+        with self.store.engine.connect() as conn:
+            link = self.children._link(conn, run_id, company_id, stage)
+            return None if link is None else self.children._child(conn, link)
+
+    def _evaluate(self, run, company_id, http, contact, reason):
+        # All explicit evidence IDs originate from reconciled owned children.
+        audit_id = http.job.result.audit_id if http and isinstance(http.job.result, JobResult) else None
+        contact_id = contact.job.result.contact_run_id if contact and isinstance(contact.job.result, ContactJobResult) else None
+        result = self.qualification.evaluate(company_id,
+            EvaluateRequest(confirmed=True, http_audit_id=audit_id),
+            campaign_source_run_id=run.source_run_id, campaign_contact_run_id=contact_id)
+        self._record_candidate(run.id, company_id, result.outcome.value, reason, result)
+
+    def advance(self, run_id: str) -> bool:
+        """Perform one replayable transition; return False when waiting or terminal.
+
+        Child execution itself remains in the durable worker. Transactional
+        operations reject stale state; callers can retry after concurrent progress.
+        """
+        with self.store.engine.connect() as conn:
+            conn.exec_driver_sql('BEGIN')
+            run, candidate, linked, qualified = self._state(conn, run_id)
+        if run.status in TERMINAL:
+            return False
+        now = datetime.now(timezone.utc)
+        expired = now >= run.deadline_at
+        candidate_expired = bool(candidate and candidate['started_at'] and now >= (
+            datetime.fromisoformat(candidate['started_at']) + timedelta(seconds=run.config.candidate_seconds)))
+        if linked:
+            child = self.durable.get_run(linked['child_run_id'])
+            if child.status in TERMINAL_RUNS:
+                self.children.reconcile(run_id, linked['company_id'], linked['stage'])
+                return True
+            if run.status == 'cancelling' or expired or candidate_expired:
+                if child.status != 'cancelling':
+                    self.durable.cancel(child.id)
+                    return True
+            return False
+        if run.status == 'cancelling':
+            self._finish(run_id, 'cancelled', 'cancelled_by_user')
+            return True
+        if expired:
+            self._finish(run_id, 'partial', 'deadline_exceeded')
+            return True
+        if run.status == 'queued':
+            self.source.advance_discovery(run_id)
+            return True
+        if qualified >= run.config.opportunity_target:
+            self._finish(run_id, 'completed', 'opportunity_target_reached')
+            return True
+        if candidate is None:
+            with self.store.engine.connect() as conn:
+                failed = conn.execute(text("""
+                    SELECT count(*) FROM campaign_candidates WHERE campaign_run_id = :id
+                    AND status IN ('failed','skipped','cancelled')
+                """), {'id': run_id}).scalar_one()
+            self._finish(run_id, 'partial' if failed else 'completed', 'candidate_queue_exhausted')
+            return True
+        company_id = candidate['company_id']
+        if candidate_expired:
+            self._record_candidate(run_id, company_id, 'skipped', 'candidate_deadline_exceeded')
+            return True
+        company = self.discovery.get(company_id)
+        if company is None:
+            self._record_candidate(run_id, company_id, 'failed', 'company_unavailable')
+            return True
+        if match_fixture(company) is None or eligibility(company).status != 'supported_fixture':
+            self._evaluate(run, company_id, None, None, 'unresolved_fixture_identity')
+            return True
+        http = self._owned(run_id, company_id, 'http')
+        if http is None:
+            try:
+                self.children.dispatch(run_id, company_id, 'http')
+            except BudgetExceeded:
+                self._record_candidate(run_id, company_id, 'skipped', 'resource_budget_exhausted')
+            return True
+        if http.status not in ('completed','partial') or not isinstance(http.job.result, JobResult):
+            self._evaluate(run, company_id, http, None, 'http_unavailable')
+            return True
+        contact = self._owned(run_id, company_id, 'contact')
+        if 'contact' in run.config.stages and contact is None:
+            try:
+                self.children.dispatch(run_id, company_id, 'contact')
+            except BudgetExceeded:
+                self._evaluate(run, company_id, http, None, 'contact_budget_exhausted')
+            return True
+        self._evaluate(run, company_id, http, contact,
+                       'research_evaluated' if contact is None or contact.status in ('completed','partial')
+                       else 'contact_unavailable')
+        return True
+
+    def tick(self) -> bool:
+        """Advance each activated campaign once; expected concurrent conflicts retry."""
+        progressed = False
+        for run_id in self.active_ids():
+            try:
+                progressed = self.advance(run_id) or progressed
+            except CampaignConflict:
+                # A competing process may have advanced/cancelled the snapshot.
+                # Do not turn a conflict into a fabricated terminal assessment.
+                continue
+        return progressed
