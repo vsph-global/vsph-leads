@@ -121,7 +121,11 @@ class BrowserAuditService:
     def _eligibility(self, company_id):
         company=self.discovery.get(company_id)
         if company is None: raise LookupError('Company not found')
-        return eligibility(company)
+        target = eligibility(company)
+        if target.status == 'supported_fixture' and target.target != TARGET:
+            return target.model_copy(update={'status': 'candidate_unverified',
+                'reason': 'Browser recording is not available for this synthetic target.'})
+        return target
 
     def _read(self, conn, raw: str, company_id: str, audit_id: str) -> BrowserAuditRead:
         import json
