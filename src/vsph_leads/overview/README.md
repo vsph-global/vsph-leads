@@ -86,3 +86,7 @@ $python = (Resolve-Path .\.venv\Scripts\python.exe).Path
 Refresh Overview to observe the persisted run and audit changes; inspect the run and open Discover to demonstrate stored filtering and comparison. Stop the local server with Ctrl+C. No model, real network target or real operator database is needed. To show the empty state first, start the server immediately after init and run the preparation commands in a second terminal using the same printed path. Do not present the demo as working until integration and actual browser verification pass.
 
 Review counts and displayed dispositions share a read transaction separate from the ranking read. If the opportunity total changes between the two reads, the API returns unavailable rather than reporting an inconsistent total. Approve/reject/defer are recorded decisions, not a change to machine qualification; saved/unsaved alone are pending under this latest-disposition interpretation.
+
+## Final Windows execution evidence (2026-12-09)
+
+Owner supplied successful Windows output at `555436b05ca521c1eeabc8f4ac69f515ece5f4cb`: 7 focused tests (including 2 actual browser tests), 248 full-suite passes, 1 host symlink skip, 1 existing dependency deprecation warning. Typecheck, production build and Git diff check passed. A separate synthetic demo DB and loopback server started successfully. Screenshot listing was blank in the supplied console output; actual PNG inspection and human acceptance remain pending. See ticket for detailed evidence. This supersedes earlier NOT RUN statements for this tested revision only.

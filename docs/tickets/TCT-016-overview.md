@@ -2,11 +2,11 @@
 
 - Milestone: M5
 - Track: Core
-- Status: IN_REVIEW (integration implemented; final verification and human acceptance pending)
+- Status: IN_REVIEW (Windows automated verification passed; visual review and human acceptance pending)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-016-overview`
 - Original base: `1e296ca0d2a03219cbb2c1b3de679c870f123f6f`
-- Synchronized main: `a1897d57536874e8dfc7a4ac725f2ae594f228a8` (TCT-015 accepted)
+- Synchronized main: `0adce6a48d2913ad4c29fe65ee8a9f9d70f0b875` (through TCT-017)
 - Blocked by: [TCT-011](TCT-011-durable-run.md), [TCT-012](TCT-012-stored-search-compare.md)
 - Suggested parallel partner: [TCT-015](TCT-015-qualification.md)
 - Shared-file writer: short serialized integration after TCT-015 merged, explicitly requested by owner; no migrations, manifests, global contracts or dependency changes.
@@ -28,8 +28,8 @@ Paths are proposed until verified against the actual tree. No unrelated scaffold
 ## Acceptance and verification
 
 - [ ] Counts reconcile with scoped distinct records, empty/partial/error and unavailable states; recent leads link to detail; no inference or fake metric. Qualification/review metrics appear only once existing contracts provide them; final integrated journey checks them.
-- [ ] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
-- [ ] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
+- [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
+- [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
 - [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [06_design.md](../06_design.md), [16_DISCOVERY_WORKSPACE.md](../16_DISCOVERY_WORKSPACE.md), [10_DATA.md](../10_DATA.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
@@ -40,7 +40,7 @@ Feature-local draft authored through the GitHub connector. Actual flat paths: `s
 
 - Repository baseline and prerequisites: PASS (remote comparison and PR metadata).
 - Local Windows worktree, dependency checks, actual SQLite test suite, typecheck, build, browser screenshots and visual review: NOT RUN; local filesystem unavailable and direct Git clone blocked in this environment.
-- Production router/shell and exact run navigation: BLOCKED pending serialized shared integration. No acceptance checkbox is checked, and no human acceptance or demo readiness is claimed. No automatic merge.
+- Production router/shell and exact run navigation: BLOCKED pending serialized shared integration. At that historical revision, no acceptance checkbox was checked and no human acceptance or demo readiness was claimed. No automatic merge.
 
 
 ### Limited connector-only verification
@@ -61,3 +61,14 @@ Final integration adds real public API/security and loopback Playwright checks, 
 ### TCT-017 synchronization
 
 Upstream advanced before the owner's final test run; the script stopped at the synchronization guard, before any new tests. Fork main fast-forwarded to `0adce6a48d2913ad4c29fe65ee8a9f9d70f0b875`. Merge `3efb3449cec20d13ee5ad9140569fc4a8afc1d80` preserved TCT-017 Review tab and backend registration alongside Overview. Latest human disposition and pending decision counts now use stored TCT-017 review records (saved/unsaved are not decisions; approved/rejected/deferred are). Machine qualification outcome is independent. New review regression assertions added; not yet executed. No migration/dependency changes by TCT-016.
+
+### Final Windows verification — 2026-12-09
+
+Owner-supplied terminal output, tested code revision `555436b05ca521c1eeabc8f4ac69f515ece5f4cb`, upstream/fork main `0adce6a48d2913ad4c29fe65ee8a9f9d70f0b875`:
+
+- PASS: fast-forward, ancestry, Python 3.12.10, pip check, npm ci (0 reported vulnerabilities), npm run typecheck, npm run build (65 modules).
+- PASS: python -m pytest tests/features/overview -v -ra --basetemp=<isolated evidence directory>: 7 passed in 21.51s, including both actual loopback Playwright tests and review disposition regression.
+- PASS: python -m pytest -q -ra: 248 passed, 1 skipped in 145.39s. Skip: tests/features/browser-audit/test_browser_artifacts.py:44, symlink creation unavailable on host. Existing Starlette/AnyIO deprecation warning.
+- PASS: git diff --check upstream/main...HEAD; 22 changed files, 1211 insertions, 43 deletions at tested code revision; 0 behind/9 ahead. Local untracked .venv and egg-info are excluded from commits.
+- PASS: separate temporary SQLite demo initialized; synthetic seed, recorded broken HTTP audit, qualification (51–81 provisional interval), recorded discovery and loopback Uvicorn startup succeeded.
+- Pending: actual screenshot inspection (console screenshot listing blank despite passing browser tests), independent human visual/acceptance review, PR review and merge. Do not infer live commercial evidence. The follow-up commit changes documentation only; executable verification applies to the revision above.
