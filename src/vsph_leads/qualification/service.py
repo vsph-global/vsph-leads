@@ -2,12 +2,12 @@
 import hashlib
 import json
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 from uuid import NAMESPACE_URL, uuid5
 from urllib.parse import urlsplit
 
 from sqlalchemy import text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 
 from .contracts import (
     AuditScopeRead, EvaluateRequest, EvidenceRef, FactorRead, GateRead,
@@ -57,9 +57,10 @@ class QualificationService:
 
     def evaluate(self, company_id: str, spec: EvaluateRequest, *,
                  campaign_source_run_id: str | None = None,
-                 campaign_contact_run_id: str | None = None) -> OpportunityRead:
+                 campaign_contact_run_id: str | None = None,
+                 campaign_publish: Callable[[Connection, OpportunityRead], None] | None = None) -> OpportunityRead:
         scoped = campaign_source_run_id is not None
-        if not scoped and campaign_contact_run_id is not None:
+        if not scoped and (campaign_contact_run_id is not None or campaign_publish is not None):
             raise ValueError('Campaign contact selection requires a source run scope.')
         if not spec.confirmed:
             raise ValueError('Explicit synthetic evaluation confirmation required')
@@ -338,6 +339,7 @@ class QualificationService:
         assessment_id = _uid(hashlib.sha256(canonical.encode()).hexdigest())
         result = result.model_copy(update={'assessment_id': assessment_id})
         with self.engine.begin() as conn:
+            conn.exec_driver_sql('BEGIN IMMEDIATE')
             conn.execute(text('''INSERT INTO opportunity_assessments
                 (id, opportunity_id, company_id, evaluated_at, lower_bp, confidence_order, evidence_recency, outcome, snapshot_json)
                 VALUES (:id,:opportunity_id,:company_id,:evaluated_at,:lower_bp,:confidence_order,:recency,:outcome,:snapshot)
@@ -347,7 +349,10 @@ class QualificationService:
                 outcome=score.outcome.value, snapshot=result.model_dump_json()))
             raw = conn.execute(text('SELECT snapshot_json FROM opportunity_assessments WHERE id=:id'),
                                {'id': assessment_id}).scalar_one()
-        return OpportunityRead.model_validate_json(raw)
+            persisted = OpportunityRead.model_validate_json(raw)
+            if campaign_publish is not None:
+                campaign_publish(conn, persisted)
+        return persisted
 
     def page(self, *, company_id: str | None = None, outcome: Outcome | None = None,
              limit: int = 25, offset: int = 0, opportunity_id: str | None = None,
