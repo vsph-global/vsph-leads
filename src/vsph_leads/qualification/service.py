@@ -154,8 +154,11 @@ class QualificationService:
                                 check_id=item.check_id, version=item.check_version))
 
         if spec.browser_audit_id:
-            page = self.browser.history(company_id, limit=20)
-            browser = next((a for a in page.items if a.id == spec.browser_audit_id), None)
+            if scoped:
+                browser = self.browser._audit(company_id, spec.browser_audit_id)
+            else:
+                page = self.browser.history(company_id, limit=20)
+                browser = next((a for a in page.items if a.id == spec.browser_audit_id), None)
             if browser is None or browser.company_id != company_id:
                 raise LookupError('Browser audit not in bounded company history')
             if (http is None or browser.http_audit_id != http.id
