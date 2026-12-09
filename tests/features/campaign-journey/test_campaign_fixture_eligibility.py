@@ -1,4 +1,5 @@
 """Independent synthetic companies must never share evidence or gain live eligibility."""
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
 
 import pytest
@@ -62,7 +63,10 @@ def test_http_recording_is_company_scoped(services, index, expected_status, has_
 def test_contact_recordings_do_not_attribute_aster_or_other_company_channels(services):
     _, _, _, _, contacts = services
     for f in FIXTURES:
-        contacts.run(f.company_id, ContactRequest(request_id='contacts', confirmed=True, scenario=f.contact_scenario))
+        request = ContactRequest(request_id=f.company_id, confirmed=True, scenario=f.contact_scenario)
+        run = contacts.run(f.company_id, request)
+        assert contacts.run(f.company_id, request) == run
+        assert run.company_id == f.company_id and run.job_id == f.company_id
         page = contacts.page(f.company_id)
         assert all(urlsplit(item.source_url).netloc == urlsplit(f.target).netloc
                    for item in [*page.items, *page.unknown_items])
@@ -106,3 +110,39 @@ def test_unavailable_recordings_and_cross_origin_redirect_are_denied(services):
     assert replay.requests == 1
     with pytest.raises(ValueError):
         Replay({}, target='https://arbitrary.example.test/')
+
+
+def test_cross_company_contact_job_id_collision_is_rejected_without_mutation(services):
+    _, _, _, _, contacts = services
+    a, b = FIXTURES[:2]
+    first_request = ContactRequest(request_id='shared-job', confirmed=True, scenario=a.contact_scenario)
+    first = contacts.run(a.company_id, first_request)
+    original = contacts.page(a.company_id)
+    with pytest.raises(ValueError, match='different company'):
+        contacts.run(b.company_id, ContactRequest(
+            request_id='shared-job', confirmed=True, scenario=b.contact_scenario))
+    assert contacts.page(a.company_id) == original
+    assert contacts.page(b.company_id).latest is None
+    assert contacts.run(a.company_id, first_request) == first
+
+
+def test_concurrent_cross_company_contact_job_id_collision_is_safe(services):
+    _, _, _, _, contacts = services
+    def run(fixture):
+        try:
+            return contacts.run(fixture.company_id, ContactRequest(
+                request_id='concurrent-job', confirmed=True, scenario=fixture.contact_scenario))
+        except ValueError as error:
+            assert 'different company' in str(error)
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(run, FIXTURES[:2]))
+    winners = [result for result in results if result is not None]
+    assert len(winners) == 1
+    for fixture in FIXTURES[:2]:
+        page = contacts.page(fixture.company_id)
+        if fixture.company_id == winners[0].company_id:
+            assert page.latest == winners[0]
+        else:
+            assert page.latest is None and page.items == [] and page.unknown_items == []
