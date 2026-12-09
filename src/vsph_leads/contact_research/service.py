@@ -3,7 +3,7 @@ import json
 from datetime import datetime, timezone
 from uuid import NAMESPACE_URL, uuid5
 
-from sqlalchemy import MetaData, Table, func, select
+from sqlalchemy import MetaData, Table, func, select, text
 from sqlalchemy.engine import Engine
 
 from ..discovery.service import DiscoveryService
@@ -122,6 +122,8 @@ class ContactService:
                     status=status, pages_used=pages_used, supported_count=len(supported),
                     unknown_count=len(unknown), captured_at=_iso(CAPTURED),
                     limitations_json=json.dumps(limitations), created_at=_iso(created)))
+                snapshot_items = []
+                snapshot_unknowns = []
                 for item in supported:
                     kind = 'channel' if 'channel' in item else 'role'
                     value = item[kind]
@@ -129,6 +131,14 @@ class ContactService:
                     rank = ROLES.get(normalized, 5) if kind == 'role' else 5
                     contact_id = str(uuid5(NAMESPACE_URL,
                                            f'vsph:contact:v1:{company_id}:{kind}:{normalized}'))
+                    snapshot_items.append(ContactRead(
+                        id=str(uuid5(NAMESPACE_URL, f'vsph:contact-observation:v1:{run_id}:{kind}:{normalized}')),
+                        company_id=company_id, kind=kind, value=value, role_rank=rank,
+                        source_url=item['source_url'], attribution='Synthetic contact fixture',
+                        captured_at=_time(item['captured_at']), excerpt=item['excerpt'],
+                        relevance_reason=item['relevance_reason'], limitations=item['limitations'],
+                        first_observed_at=_time(item['captured_at']),
+                        last_observed_at=_time(item['captured_at'])).model_dump(mode='json'))
                     previous = connection.execute(select(self.contacts).where(
                         self.contacts.c.id == contact_id)).one_or_none()
                     if previous is None:
@@ -155,6 +165,11 @@ class ContactService:
                         connection.execute(self.contacts.update().where(
                             self.contacts.c.id == contact_id).values(**values))
                 for item in unknown:
+                    snapshot_unknowns.append(ContactUnknownRead(
+                        id=str(uuid5(NAMESPACE_URL, f'vsph:contact-unknown:v1:{run_id}:{item["source_url"]}')),
+                        company_id=company_id, source_url=item['source_url'],
+                        captured_at=_time(item['captured_at']), excerpt=item['excerpt'],
+                        reason=item['relevance_reason'], limitations=item['limitations']).model_dump(mode='json'))
                     connection.execute(self.unknowns.insert().values(
                         id=str(uuid5(NAMESPACE_URL,
                                      f'vsph:contact-unknown:v1:{run_id}:{item["source_url"]}')),
@@ -162,6 +177,12 @@ class ContactService:
                         captured_at=item['captured_at'], excerpt=item['excerpt'],
                         reason=item['relevance_reason'],
                         limitations_json=json.dumps(item['limitations'])))
+                connection.execute(text("""
+                    INSERT INTO contact_run_snapshots (run_id, snapshot_json)
+                    VALUES (:run, :snapshot)
+                """), dict(run=run_id, snapshot=json.dumps({
+                    'items': snapshot_items, 'unknown_items': snapshot_unknowns,
+                }, sort_keys=True)))
                 connection.commit()
             except BaseException:
                 connection.rollback()
@@ -169,6 +190,31 @@ class ContactService:
         with self.engine.connect() as connection:
             row = connection.execute(select(self.runs).where(self.runs.c.id == run_id)).one()
         return _read_run(row)
+
+    def run_page(self, company_id: str, run_id: str) -> ContactPage:
+        """Read the exact immutable run, never the current merged contact view."""
+        target = self.eligibility(company_id)
+        with self.engine.connect() as connection:
+            connection.exec_driver_sql('BEGIN')
+            row = connection.execute(select(self.runs).where(
+                self.runs.c.id == run_id, self.runs.c.company_id == company_id)).one_or_none()
+            if row is None:
+                raise LookupError('Contact run not found in company scope')
+            raw = connection.execute(text("""
+                SELECT snapshot_json FROM contact_run_snapshots WHERE run_id = :id
+            """), {'id': run_id}).scalar_one_or_none()
+            if raw is None:
+                raise ValueError('Historical contact run has no immutable evidence snapshot')
+            saved = json.loads(raw)
+            items = [ContactRead.model_validate(item) for item in saved['items']]
+            unknowns = [ContactUnknownRead.model_validate(item) for item in saved['unknown_items']]
+            if (len(items) != row.supported_count or len(unknowns) != row.unknown_count
+                    or any(item.company_id != company_id for item in [*items, *unknowns])
+                    or len({item.id for item in [*items, *unknowns]}) != len(items) + len(unknowns)):
+                raise ValueError('Stored contact snapshot scope mismatch')
+            run = _read_run(row)
+        return ContactPage(eligibility=target, items=items, unknown_items=unknowns,
+                           total=len(items), limit=100, offset=0, as_of=run.captured_at, latest=run)
 
     def page(self, company_id: str, limit: int = 50, offset: int = 0) -> ContactPage:
         company = self._company(company_id)
