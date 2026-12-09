@@ -188,7 +188,7 @@ def test_parent_lease_expiry_recovery_and_stale_writer_rejection(workspace, monk
     engine, discovery, audit, _, _, coordinator = workspace
     run = queued(engine)
     coordinator.activate(run.id, confirmed=True)
-    old = fencing.claim(coordinator.store, run.id, seconds=1)
+    old = fencing.claim(coordinator.store, run.id, seconds=30)
     assert old is not None
     assert coordinator.advance(run.id) is False
     with pytest.raises(fencing.StaleCampaignLease):
@@ -197,7 +197,7 @@ def test_parent_lease_expiry_recovery_and_stale_writer_rejection(workspace, monk
     company = coordinator.source.candidates(run.id)[0].company_id
     child = coordinator.children.dispatch(run.id, company, 'http', lease=old)
     clock = fencing._now()
-    monkeypatch.setattr(fencing, '_now', lambda: clock + timedelta(seconds=2))
+    monkeypatch.setattr(fencing, '_now', lambda: clock + timedelta(seconds=31))
     new = fencing.claim(coordinator.store, run.id)
     assert new is not None and new.token > old.token
     with pytest.raises(fencing.StaleCampaignLease):
