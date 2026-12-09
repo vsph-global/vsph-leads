@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 import re
 from typing import Literal
 
+from .campaign_fixtures import BY_TARGET
 from .transport import TARGET, Replay, RecordedResponse, scoped_url
 
 Fixture = Literal['healthy', 'broken', 'blocked', 'robots_denied', 'unsafe_redirect', 'peer_mismatch', 'timeout', 'oversize', 'malicious']
@@ -15,7 +16,26 @@ VOID = {'area','base','br','col','embed','hr','img','input','link','meta','param
 ENQUIRY = re.compile(r'\b(contact|enquiry|inquiry|request a quote|get in touch)\b', re.I)
 
 
-def fixture_pages(fixture: Fixture) -> dict[str, RecordedResponse]:
+def fixture_pages(fixture: Fixture, target: str = TARGET) -> dict[str, RecordedResponse]:
+    if target != TARGET:
+        association = BY_TARGET.get(target)
+        if association is None or association.http_fixture != fixture:
+            raise ValueError('No such recording for the selected campaign fixture.')
+        if association.external_id == 'campaign-lumen':
+            return {
+                target: RecordedResponse(body='<html><head><title>Lumen Tools catalog</title><meta name="description" content="Fictional precision tools"><meta name="viewport" content="width=device-width"></head><body><h1>Lumen Tools</h1><p>Precision hand tools and repair kits.</p><a href="/services">Tool repair services</a><a href="/contact">Sales enquiries</a></body></html>'),
+                target+'services': RecordedResponse(code=404),
+                target+'contact': RecordedResponse(body='<html><body><p>Contact the fictional Lumen sales desk.</p></body></html>'),
+            }
+        if association.external_id == 'campaign-cedar':
+            return {
+                target: RecordedResponse(body='<html><head><title>Cedar Instruments</title><meta name="description" content="Fictional laboratory instruments"><meta name="viewport" content="width=device-width"></head><body><h1>Cedar Instruments</h1><p>Calibration and laboratory equipment.</p><a href="/about">Our calibration laboratory</a><a href="/contact">Product enquiries</a></body></html>'),
+                target+'about': RecordedResponse(body='<html><body><p>Fictional calibration laboratory.</p></body></html>'),
+                target+'contact': RecordedResponse(body='<html><body><p>Product enquiry information.</p></body></html>'),
+            }
+        if association.external_id == 'campaign-sable':
+            return {target: RecordedResponse(code=429)}
+        raise ValueError('Unknown campaign recording.')
     home = RecordedResponse(body=HEALTHY)
     pages = {TARGET: home, TARGET+'services': RecordedResponse(body='<html><body>Services</body></html>'),
              TARGET+'contact': RecordedResponse(body='<html><body>Contact</body></html>')}
@@ -116,7 +136,7 @@ def screen(replay: Replay) -> list[Check]:
     out: list[Check] = []
     def add(check_id: str, status: Status, url: str, excerpt: str, limitation: str):
         out.append(Check(check_id,status,url,excerpt[:512],limitation))
-    home = replay.fetch(TARGET)
+    home = replay.fetch(replay.target)
     add('A-01', home.status, home.url, home.detail, 'Recorded homepage only; not live reachability.')
     add('A-02','not_run',home.url,'No live TLS handshake or certificate validation','HTTPS URL alone is not certificate evidence.')
     if home.status == 'pass':
@@ -149,7 +169,7 @@ def screen(replay: Replay) -> list[Check]:
         if not page.base:
             for href in page.links:
                 if href.startswith('#'): continue
-                try: target = scoped_url(href,home.url)
+                try: target = scoped_url(href,home.url,scope=replay.target)
                 except ValueError: skipped += 1; continue
                 if target != home.url and target not in targets: targets.append(target)
             for target in targets[:3]:
@@ -160,7 +180,7 @@ def screen(replay: Replay) -> list[Check]:
             add('A-07','unknown',home.url,'No eligible static navigation sample','Base URL or unsupported links; no crawl.')
         if skipped or len(targets)>3:
             add('A-07','not_run',home.url,f'{skipped} outside policy; {max(0,len(targets)-3)} over sample cap','Unvisited links are not broken.')
-        has_contact = page.enquiry or (not page.base and TARGET+'contact' in targets)
+        has_contact = page.enquiry or (not page.base and replay.target+'contact' in targets)
         add('A-10','pass' if has_contact else 'unknown',home.url,
             'Static contact path or labelled enquiry form detected' if has_contact else 'No supported enquiry path detected in sample',
             'No form submission, channel verification or rendered visibility.')
@@ -170,5 +190,5 @@ def screen(replay: Replay) -> list[Check]:
     for cid,label in [('A-08','Performance'),('A-09','Accessibility'),('A-11','Business information completeness'),
                       ('A-12','Technology detection'),('A-13','Visual modernization')]:
         add(cid,'not_run',home.url,label+' not measured','Outside bounded static check subset.')
-    add('A-14','not_applicable',TARGET,'Explicit fictional fixture association','No claim about missing real websites.')
+    add('A-14','not_applicable',replay.target,'Explicit fictional fixture association','No claim about missing real websites.')
     return sorted(out,key=lambda item:item.check_id)
