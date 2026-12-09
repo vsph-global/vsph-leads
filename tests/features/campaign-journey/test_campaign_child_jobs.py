@@ -1,5 +1,6 @@
 """Campaign child dispatch uses the real durable run worker and persisted budgets."""
 from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 import pytest
 from sqlalchemy import text
@@ -150,3 +151,37 @@ def test_later_candidate_cannot_skip_queue(workspace):
     with pytest.raises(CampaignConflict, match='next pending candidate'):
         children.dispatch(parent, second.company_id, 'http')
     assert len(stage.reservations(parent)) == 1
+
+
+def test_dispatch_snapshot_survives_competing_commit_between_reads(workspace, monkeypatch):
+    """Force the exact interleaving instead of depending on thread scheduling."""
+    engine, discovery, _, durable, store, stage, children = workspace
+    parent, company = campaign(store, stage)
+    delayed = CampaignChildJobs(engine, discovery, durable)
+    read_missing = Event()
+    winner_committed = Event()
+    original_link = delayed._link
+
+    def pause_after_first_lookup(conn, run_id, company_id, job_stage):
+        link = original_link(conn, run_id, company_id, job_stage)
+        if not read_missing.is_set():
+            assert link is None
+            read_missing.set()
+            assert winner_committed.wait(timeout=15), 'Competing dispatcher did not commit'
+        return link
+
+    monkeypatch.setattr(delayed, '_link', pause_after_first_lookup)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(delayed.dispatch, parent, company, 'http')
+        try:
+            assert read_missing.wait(timeout=15), 'First dispatcher did not reach lookup'
+            winner = children.dispatch(parent, company, 'http')
+        finally:
+            winner_committed.set()
+        assert pending.result(timeout=15) == winner
+
+    assert len(stage.reservations(parent)) == 2
+    assert sum(e.event_type == 'CHILD_QUEUED' for e in stage.events(parent)) == 1
+    with engine.connect() as conn:
+        for table in ('runs', 'jobs', 'campaign_children'):
+            assert conn.execute(text(f'SELECT count(*) FROM {table}')).scalar_one() == 1
