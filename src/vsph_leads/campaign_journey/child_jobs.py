@@ -1,4 +1,4 @@
-"""Internal bounded HTTP/contact child dispatch and reconciliation.
+"""Internal bounded HTTP/contact/adaptive child dispatch and reconciliation.
 
 The parent worker lifecycle is not enabled by this module. Child creation,
 reservation and parent link commit atomically; the existing worker executes
@@ -13,7 +13,7 @@ from sqlalchemy.engine import Connection, Engine
 
 from ..discovery.service import DiscoveryService
 from ..durable_run.contracts import (
-    ContactJobResult, ContactRunConfig, JobResult, RunConfig, RunRead,
+    AdaptiveJobResult, AdaptiveRunConfig, ContactJobResult, ContactRunConfig, JobResult, RunConfig, RunRead,
     SaveDraftRequest, TERMINAL_RUNS,
 )
 from ..durable_run.service import DurableRunService
@@ -26,7 +26,7 @@ from .store import CampaignConflict, CampaignStore, _run
 from .fencing import ParentLease, check_lease
 
 
-Stage = Literal['http', 'contact']
+Stage = Literal['http', 'contact', 'adaptive']
 
 
 def _id(kind: str, *parts: str) -> str:
@@ -54,12 +54,13 @@ class CampaignChildJobs:
         if child is None or child.company_id != link['company_id']:
             raise CampaignConflict('Persisted child run has invalid ownership.')
         if ((link['stage'] == 'http' and not isinstance(child.config, RunConfig))
-                or (link['stage'] == 'contact' and not isinstance(child.config, ContactRunConfig))):
+                or (link['stage'] == 'contact' and not isinstance(child.config, ContactRunConfig))
+                or (link['stage'] == 'adaptive' and not isinstance(child.config, AdaptiveRunConfig))):
             raise CampaignConflict('Persisted child run has invalid stage.')
         return child
 
     def dispatch(self, run_id: str, company_id: str, stage: Stage, *, lease: ParentLease | None = None) -> RunRead:
-        if stage not in ('http', 'contact'):
+        if stage not in ('http', 'contact', 'adaptive'):
             raise CampaignConflict('Child stage is not yet supported.')
         # Draft validation may write an unexecuted reusable draft, but no child
         # or resource allocation is created until the serialized transaction.
@@ -75,22 +76,30 @@ class CampaignChildJobs:
                 return self._child(conn, link)
             parent = _run(_row(conn, run_id))
             self._check_parent(conn, parent, company_id, stage, datetime.now(timezone.utc))
+            prior_audit_id = self._http_audit_id(conn, run_id, company_id) if stage == 'adaptive' else None
         company = self.discovery.get(company_id)
         fixture = None if company is None else match_fixture(company)
         if fixture is None or eligibility(company).status != 'supported_fixture':
             raise CampaignConflict('Candidate has no approved campaign recording.')
         config = parent.config
-        allocation = (Allowance(http_requests=config.http_requests, tool_calls=1)
-                      if stage == 'http' else
-                      Allowance(http_requests=config.contact_pages, contact_requests=config.contact_pages, tool_calls=1))
         stage_id = f'{company_id}:{stage}'
-        skill = DraftRequest(schema_version=1, skill_id='website_audit' if stage == 'http' else 'contact_research',
-                             skill_version=1, inputs={'company_id': company_id})
-        request = (SaveDraftRequest(draft=skill, fixture=fixture.http_fixture,
-                                    request_limit=config.http_requests)
-                   if stage == 'http' else
-                   SaveDraftRequest(draft=skill, scenario=fixture.contact_scenario,
-                                    page_limit=config.contact_pages))
+        if stage == 'adaptive':
+            allocation = Allowance(model_decisions=config.model_decisions, tool_calls=config.evidence_lookups)
+            skill = DraftRequest(schema_version=1, skill_id='deep_investigation', skill_version=1,
+                inputs={'company_id': company_id, 'audit_id': prior_audit_id, 'provider': config.provider,
+                        'model_limit': config.model_decisions, 'tool_limit': config.evidence_lookups})
+            request = SaveDraftRequest(draft=skill)
+        else:
+            allocation = (Allowance(http_requests=config.http_requests, tool_calls=1)
+                          if stage == 'http' else
+                          Allowance(http_requests=config.contact_pages, contact_requests=config.contact_pages, tool_calls=1))
+            skill = DraftRequest(schema_version=1, skill_id='website_audit' if stage == 'http' else 'contact_research',
+                                 skill_version=1, inputs={'company_id': company_id})
+            request = (SaveDraftRequest(draft=skill, fixture=fixture.http_fixture,
+                                        request_limit=config.http_requests)
+                       if stage == 'http' else
+                       SaveDraftRequest(draft=skill, scenario=fixture.contact_scenario,
+                                        page_limit=config.contact_pages))
         draft = self.durable.save_draft(request)
         child_id = _id('campaign-child', run_id, company_id, stage)
         job_id = _id('job', child_id)
@@ -111,7 +120,8 @@ class CampaignChildJobs:
                 raise CampaignConflict('Candidate fixture association changed.')
             if (draft.company_id != company_id or draft.config.company_id != company_id
                     or draft.config.limits.http_requests != allocation.http_requests
-                    or draft.config.limits.tool_calls != 1 or draft.config.limits.model_decisions != 0):
+                    or draft.config.limits.tool_calls != allocation.tool_calls
+                    or draft.config.limits.model_decisions != allocation.model_decisions):
                 raise CampaignConflict('Child draft does not match the reserved scope.')
             if stage == 'http' and (not isinstance(draft.config, RunConfig)
                                     or draft.config.fixture != fixture.http_fixture):
@@ -120,6 +130,11 @@ class CampaignChildJobs:
                                        or draft.config.scenario != fixture.contact_scenario
                                        or draft.config.page_limit != allocation.contact_requests):
                 raise CampaignConflict('Contact child draft mismatch.')
+            if stage == 'adaptive' and (not isinstance(draft.config, AdaptiveRunConfig)
+                    or draft.config.audit_id != self._http_audit_id(conn, run_id, company_id)
+                    or draft.config.provider != config.provider or draft.config.model_id != config.model_id
+                    or draft.config.evidence != 'mocked'):
+                raise CampaignConflict('Adaptive child draft mismatch.')
             ledger = CampaignDiscovery._reservations(conn, run_id)
             pending = Reservation(stage_id=stage_id, candidate_id=company_id, allocation=allocation)
             if any(r.stage_id == stage_id for r in ledger):
@@ -168,18 +183,28 @@ class CampaignChildJobs:
         """), {'run': parent.id}).scalar_one_or_none()
         if active is not None:
             raise CampaignConflict('Campaign already has an unreconciled child.')
-        if stage == 'contact':
-            if 'contact' not in parent.config.stages:
-                raise CampaignConflict('Contact stage is disabled.')
-            if parent.config.browser or 'adaptive' in parent.config.stages:
-                raise CampaignConflict('Optional predecessor stages are not integrated yet.')
-            prior = self._link(conn, parent.id, company_id, 'http')
-            if prior is None or prior['reconciled_at'] is None:
-                raise CampaignConflict('HTTP stage must be reconciled first.')
-            child = self._child(conn, prior)
-            if (child.status not in ('completed','partial') or not isinstance(child.job.result, JobResult)
-                    or child.job.result.audit_status not in ('completed','partial')):
-                raise CampaignConflict('Contact stage requires usable HTTP evidence.')
+        if stage in ('adaptive', 'contact'):
+            if stage not in parent.config.stages:
+                raise CampaignConflict('Requested stage is disabled.')
+            if parent.config.browser:
+                raise CampaignConflict('Browser predecessor stage is not integrated yet.')
+            self._http_audit_id(conn, parent.id, company_id)
+            if stage == 'adaptive' and parent.config.provider not in ('openai', 'ollama'):
+                raise CampaignConflict('Adaptive stage requires an explicit mock provider.')
+            if stage == 'contact' and 'adaptive' in parent.config.stages:
+                prior = self._link(conn, parent.id, company_id, 'adaptive')
+                if prior is None or prior['reconciled_at'] is None:
+                    raise CampaignConflict('Adaptive stage must be reconciled first.')
+
+    def _http_audit_id(self, conn, run_id, company_id):
+        prior = self._link(conn, run_id, company_id, 'http')
+        if prior is None or prior['reconciled_at'] is None:
+            raise CampaignConflict('HTTP stage must be reconciled first.')
+        child = self._child(conn, prior)
+        if (child.status not in ('completed','partial') or not isinstance(child.job.result, JobResult)
+                or child.job.result.audit_status not in ('completed','partial')):
+            raise CampaignConflict('Research stage requires usable HTTP evidence.')
+        return child.job.result.audit_id
 
     def reconcile(self, run_id: str, company_id: str, stage: Stage, *, lease: ParentLease | None = None) -> RunRead:
         """Reconcile terminal child usage once, retaining unknown capacity conservatively."""
@@ -200,7 +225,22 @@ class CampaignChildJobs:
                 raise CampaignConflict('Child reservation is missing or inconsistent.')
             result = child.job.result
             known = isinstance(result, JobResult if stage == 'http' else ContactJobResult)
-            if known:
+            if stage == 'adaptive' and isinstance(result, AdaptiveJobResult):
+                model, tool = result.model_usage, result.tool_usage
+                if (not isinstance(child.config, AdaptiveRunConfig)
+                        or (result.audit_id, result.provider, result.model_id) != (
+                            child.config.audit_id, child.config.provider, child.config.model_id)
+                        or child.budget.http_requests != 0 or result.requests_used != 0
+                        or child.budget.model_decisions != model.attempted
+                        or child.budget.tool_calls != tool.attempted
+                        or model.attempted != model.confirmed + model.ambiguous
+                        or tool.attempted != tool.confirmed + tool.ambiguous):
+                    raise CampaignConflict('Adaptive result and recorded budget disagree.')
+                settled = pending.settle(
+                    attempted=Allowance(model_decisions=model.attempted, tool_calls=tool.attempted),
+                    confirmed=Allowance(model_decisions=model.confirmed, tool_calls=tool.confirmed),
+                    ambiguous=Allowance(model_decisions=model.ambiguous, tool_calls=tool.ambiguous))
+            elif known:
                 if child.budget.http_requests != result.requests_used or child.budget.model_decisions != 0:
                     raise CampaignConflict('Child result and recorded budget disagree.')
                 usage = Allowance(http_requests=result.requests_used, tool_calls=child.budget.tool_calls,
