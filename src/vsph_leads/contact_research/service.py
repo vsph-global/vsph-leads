@@ -70,6 +70,20 @@ class ContactService:
     def eligibility(self, company_id: str):
         return eligibility(self._company(company_id))
 
+    def _existing_run(self, connection, company_id: str, run_id: str,
+                      request: ContactRequest) -> ContactRunRead | None:
+        # Job IDs are globally unique, including across companies. Check the
+        # same key as the database constraint under both read and write transactions.
+        row = connection.execute(select(self.runs).where(
+            self.runs.c.job_id == request.request_id)).one_or_none()
+        if row is None:
+            return None
+        if row.company_id != company_id or row.id != run_id:
+            raise ValueError('Contact request ID already belongs to a different company')
+        if ContactRequest.model_validate_json(row.request_json) != request:
+            raise ValueError('Request ID already used with a different configuration')
+        return _read_run(row)
+
     def run(self, company_id: str, request: ContactRequest) -> ContactRunRead:
         if not request.confirmed:
             raise ValueError('Explicit synthetic contact-research confirmation required')
@@ -80,13 +94,10 @@ class ContactService:
                            f'vsph:contact-run:v1:{company_id}:{request.request_id}'))
         with self.engine.connect() as connection:
             connection.exec_driver_sql('BEGIN')
-            existing = connection.execute(select(self.runs).where(
-                self.runs.c.id == run_id)).one_or_none()
+            existing = self._existing_run(connection, company_id, run_id, request)
             connection.commit()
         if existing is not None:
-            if ContactRequest.model_validate_json(existing.request_json) != request:
-                raise ValueError('Request ID already used with a different configuration')
-            return _read_run(existing)
+            return existing
 
         recorded = document(request.scenario, request.page_limit, target.target)
         extracted = extract(recorded)
@@ -101,13 +112,10 @@ class ContactService:
         with self.engine.connect() as connection:
             connection.exec_driver_sql('BEGIN IMMEDIATE')
             try:
-                existing = connection.execute(select(self.runs).where(
-                    self.runs.c.id == run_id)).one_or_none()
+                existing = self._existing_run(connection, company_id, run_id, request)
                 if existing is not None:
                     connection.rollback()
-                    if ContactRequest.model_validate_json(existing.request_json) != request:
-                        raise ValueError('Request ID already used with a different configuration')
-                    return _read_run(existing)
+                    return existing
                 connection.execute(self.runs.insert().values(
                     id=run_id, company_id=company_id, job_id=request.request_id,
                     scenario=request.scenario, request_json=request.model_dump_json(),
