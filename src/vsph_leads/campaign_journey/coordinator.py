@@ -1,8 +1,8 @@
-"""Internal automatic HTTP/contact campaign progression over the existing worker.
+"""Internal automatic HTTP/contact/adaptive campaign progression over the existing worker.
 
 Steps use committed child ownership and idempotent assessment insertion. No
 network acquisition, live inference, or implicit public execution endpoint.
-Optional browser/adaptive stages are deliberately refused at activation.
+Browser stages are deliberately refused at activation until integrated.
 """
 from datetime import datetime, timedelta, timezone
 
@@ -10,7 +10,8 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from ..discovery.service import DiscoveryService
-from ..durable_run.contracts import ContactJobResult, JobResult, TERMINAL_RUNS
+from ..durable_run.contracts import AdaptiveJobResult, ContactJobResult, JobResult, TERMINAL_RUNS
+from ..adaptive_research.preflight import mock_preflight, eligible as mock_eligible
 from ..durable_run.service import DurableRunService
 from ..http_audit.campaign_fixtures import match_fixture
 from ..http_audit.service import eligibility
@@ -49,10 +50,17 @@ class CampaignCoordinator:
                 return run
             if run.status != 'queued' or row['lease_owner'] is not None:
                 raise CampaignConflict('Only a fresh queued snapshot may be activated.')
-            if run.config.browser or 'adaptive' in run.config.stages:
+            if run.config.browser:
                 raise CampaignConflict('Requested optional stages are not integrated for automatic execution.')
-            if run.config.provider != 'none' or run.config.source_requests != 1:
-                raise CampaignConflict('Only the bounded recorded source without a model is enabled.')
+            if run.config.source_requests != 1:
+                raise CampaignConflict('Only the bounded recorded source is enabled.')
+            if 'adaptive' in run.config.stages:
+                if (run.config.provider not in ('openai','ollama')
+                        or not mock_eligible(mock_preflight(run.config.provider),
+                                             run.config.provider, run.config.model_id)):
+                    raise CampaignConflict('Mock capability preflight failed.')
+            elif run.config.provider != 'none':
+                raise CampaignConflict('Provider selection requires the adaptive stage.')
             now = datetime.now(timezone.utc).isoformat()
             conn.execute(text("""
                 INSERT INTO campaign_activations (campaign_run_id, activated_at) VALUES (:id, :now)
@@ -155,11 +163,13 @@ class CampaignCoordinator:
                 raise CampaignConflict('Child has not been reconciled.')
             return self.children._child(conn, link)
 
-    def _evaluate(self, run, company_id, http, contact, reason, lease):
+    def _evaluate(self, run, company_id, http, contact, reason, lease, adaptive=None):
         # All explicit evidence IDs originate from reconciled owned children.
         audit_id = http.job.result.audit_id if http and isinstance(http.job.result, JobResult) else None
         contact_id = (contact.job.result.contact_run_id if contact and contact.status in ('completed','partial')
                       and isinstance(contact.job.result, ContactJobResult) else None)
+        adaptive_id = (adaptive.id if adaptive and adaptive.status in ('completed','partial')
+                       and isinstance(adaptive.job.result, AdaptiveJobResult) else None)
         if run.source_run_id is None:
             raise CampaignConflict('Qualification requires committed campaign source evidence.')
         def publish(conn, assessment):
@@ -167,7 +177,7 @@ class CampaignCoordinator:
                 assessment.outcome.value, reason, lease, assessment)
 
         self.qualification.evaluate(company_id,
-            EvaluateRequest(confirmed=True, http_audit_id=audit_id),
+            EvaluateRequest(confirmed=True, http_audit_id=audit_id, adaptive_run_id=adaptive_id),
             campaign_source_run_id=run.source_run_id, campaign_contact_run_id=contact_id,
             campaign_publish=publish)
 
@@ -225,7 +235,8 @@ class CampaignCoordinator:
                 failed = conn.execute(text("""
                     SELECT count(*) FROM campaign_candidates WHERE campaign_run_id = :id
                     AND (status IN ('failed','skipped','cancelled') OR reason IN (
-                        'http_unavailable','contact_unavailable','contact_budget_exhausted'))
+                        'http_unavailable','contact_unavailable','contact_budget_exhausted',
+                        'adaptive_unavailable','adaptive_budget_exhausted'))
                 """), {'id': run_id}).scalar_one()
             self._finish(run_id, 'partial' if failed else 'completed', 'candidate_queue_exhausted', lease)
             return True
@@ -250,16 +261,27 @@ class CampaignCoordinator:
         if http.status not in ('completed','partial') or not isinstance(http.job.result, JobResult):
             self._evaluate(run, company_id, http, None, 'http_unavailable', lease)
             return True
+        adaptive = self._owned(run_id, company_id, 'adaptive')
+        if 'adaptive' in run.config.stages and adaptive is None:
+            try:
+                self.children.dispatch(run_id, company_id, 'adaptive', lease=lease)
+            except BudgetExceeded:
+                self._evaluate(run, company_id, http, None, 'adaptive_budget_exhausted', lease)
+            return True
+        if adaptive is not None and (adaptive.status not in ('completed','partial')
+                                     or not isinstance(adaptive.job.result, AdaptiveJobResult)):
+            self._evaluate(run, company_id, http, None, 'adaptive_unavailable', lease)
+            return True
         contact = self._owned(run_id, company_id, 'contact')
         if 'contact' in run.config.stages and contact is None:
             try:
                 self.children.dispatch(run_id, company_id, 'contact', lease=lease)
             except BudgetExceeded:
-                self._evaluate(run, company_id, http, None, 'contact_budget_exhausted', lease)
+                self._evaluate(run, company_id, http, None, 'contact_budget_exhausted', lease, adaptive=adaptive)
             return True
         self._evaluate(run, company_id, http, contact,
                        'research_evaluated' if contact is None or contact.status in ('completed','partial')
-                       else 'contact_unavailable', lease)
+                       else 'contact_unavailable', lease, adaptive=adaptive)
         return True
 
     def tick(self) -> bool:
