@@ -10,20 +10,26 @@ import subprocess
 import sys
 from typing import get_args
 
-from .capture import Capture, Fixture, MAX_PNG, render
+from .capture import ASTER, TARGET_TOKENS, Capture, Fixture, MAX_PNG, fixture_allowed, render
 
 WALL_SECONDS = 45
 
 
-def _command(fixture: Fixture) -> list[str]:
-    return [sys.executable, '-m', 'vsph_leads.browser_audit.worker', fixture]
+def _command(fixture: Fixture, target: str = ASTER) -> list[str]:
+    if not fixture_allowed(fixture, target):
+        raise ValueError('Unsupported fixture')
+    args = [sys.executable, '-m', 'vsph_leads.browser_audit.worker', fixture]
+    if target != ASTER:
+        args.append(next(key for key, value in TARGET_TOKENS.items() if value == target))
+    return args
 
 
 def capture_bounded(fixture: Fixture, target: str) -> list[Capture]:
-    if fixture not in get_args(Fixture) or target!='https://aster.example.test/':
+    if not fixture_allowed(fixture, target):
         raise ValueError('Unsupported fixture')
     options = {'creationflags':subprocess.CREATE_NEW_PROCESS_GROUP} if os.name=='nt' else {'start_new_session':True}
-    process=subprocess.Popen(_command(fixture),
+    command = _command(fixture) if target == ASTER else _command(fixture, target)
+    process=subprocess.Popen(command,
                              stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,**options)
     try:
         raw,_=process.communicate(timeout=WALL_SECONDS)
@@ -61,7 +67,11 @@ def capture_bounded(fixture: Fixture, target: str) -> list[Capture]:
 
 
 if __name__=='__main__':
-    if len(sys.argv)!=2 or sys.argv[1] not in get_args(Fixture):
+    if len(sys.argv) not in (2, 3) or sys.argv[1] not in get_args(Fixture):
         raise SystemExit(2)
-    result=render(sys.argv[1],'https://aster.example.test/',os.environ.get('CHROMIUM_PATH') or None)
+    token = sys.argv[2] if len(sys.argv) == 3 else 'aster'
+    target = TARGET_TOKENS.get(token)
+    if target is None or not fixture_allowed(sys.argv[1], target):
+        raise SystemExit(2)
+    result=render(sys.argv[1],target,os.environ.get('CHROMIUM_PATH') or None)
     print(json.dumps([{'measurement':item.measurement,'png':base64.b64encode(item.png).decode('ascii')} for item in result]))
