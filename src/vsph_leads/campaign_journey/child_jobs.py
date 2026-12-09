@@ -1,0 +1,225 @@
+"""Internal bounded HTTP/contact child dispatch and reconciliation.
+
+The parent worker lifecycle is not enabled by this module. Child creation,
+reservation and parent link commit atomically; the existing worker executes
+the child. No external request or provider call is performed here.
+"""
+from datetime import datetime, timedelta, timezone
+from typing import Literal
+from uuid import NAMESPACE_URL, uuid5
+
+from sqlalchemy import select, text
+from sqlalchemy.engine import Connection, Engine
+
+from ..discovery.service import DiscoveryService
+from ..durable_run.contracts import (
+    ContactJobResult, ContactRunConfig, JobResult, RunConfig, RunRead,
+    SaveDraftRequest, TERMINAL_RUNS,
+)
+from ..durable_run.service import DurableRunService
+from ..http_audit.campaign_fixtures import match_fixture
+from ..http_audit.service import eligibility
+from ..skill_draft.registry import DraftRequest
+from .budget import Allowance, Reservation, remaining, reserve
+from .discovery_stage import CampaignDiscovery, _row, append_event
+from .store import CampaignConflict, CampaignStore, _run
+
+
+Stage = Literal['http', 'contact']
+
+
+def _id(kind: str, *parts: str) -> str:
+    return str(uuid5(NAMESPACE_URL, ':'.join(('vsph', kind, 'v1', *parts))))
+
+
+class CampaignChildJobs:
+    def __init__(self, engine: Engine, discovery: DiscoveryService, durable: DurableRunService):
+        if discovery.engine is not engine or durable.engine is not engine:
+            raise ValueError('Campaign and durable services must share the same engine.')
+        self.store = CampaignStore(engine)
+        self.discovery = discovery
+        self.durable = durable
+        self.runs = durable.store
+
+    @staticmethod
+    def _link(conn: Connection, run_id: str, company_id: str, stage: Stage):
+        return conn.execute(text("""
+            SELECT * FROM campaign_children WHERE campaign_run_id = :run
+            AND company_id = :company AND stage = :stage
+        """), dict(run=run_id, company=company_id, stage=stage)).mappings().one_or_none()
+
+    def _child(self, conn: Connection, link) -> RunRead:
+        child = self.runs._run(conn, link['child_run_id'])
+        if child is None or child.company_id != link['company_id']:
+            raise CampaignConflict('Persisted child run has invalid ownership.')
+        if ((link['stage'] == 'http' and not isinstance(child.config, RunConfig))
+                or (link['stage'] == 'contact' and not isinstance(child.config, ContactRunConfig))):
+            raise CampaignConflict('Persisted child run has invalid stage.')
+        return child
+
+    def dispatch(self, run_id: str, company_id: str, stage: Stage) -> RunRead:
+        if stage not in ('http', 'contact'):
+            raise CampaignConflict('Child stage is not yet supported.')
+        # Draft validation may write an unexecuted reusable draft, but no child
+        # or resource allocation is created until the serialized transaction.
+        with self.store.engine.connect() as conn:
+            link = self._link(conn, run_id, company_id, stage)
+            if link is not None:
+                return self._child(conn, link)
+            parent = _run(_row(conn, run_id))
+            self._check_parent(conn, parent, company_id, stage, datetime.now(timezone.utc))
+        company = self.discovery.get(company_id)
+        fixture = None if company is None else match_fixture(company)
+        if fixture is None or eligibility(company).status != 'supported_fixture':
+            raise CampaignConflict('Candidate has no approved campaign recording.')
+        config = parent.config
+        allocation = (Allowance(http_requests=config.http_requests, tool_calls=1)
+                      if stage == 'http' else
+                      Allowance(http_requests=config.contact_pages, contact_requests=config.contact_pages, tool_calls=1))
+        stage_id = f'{company_id}:{stage}'
+        skill = DraftRequest(schema_version=1, skill_id='website_audit' if stage == 'http' else 'contact_research',
+                             skill_version=1, inputs={'company_id': company_id})
+        request = (SaveDraftRequest(draft=skill, fixture=fixture.http_fixture,
+                                    request_limit=config.http_requests)
+                   if stage == 'http' else
+                   SaveDraftRequest(draft=skill, scenario=fixture.contact_scenario,
+                                    page_limit=config.contact_pages))
+        draft = self.durable.save_draft(request)
+        child_id = _id('campaign-child', run_id, company_id, stage)
+        job_id = _id('job', child_id)
+        with self.store._write() as conn:
+            link = self._link(conn, run_id, company_id, stage)
+            if link is not None:
+                return self._child(conn, link)
+            current = _run(_row(conn, run_id))
+            now = datetime.now(timezone.utc)
+            self._check_parent(conn, current, company_id, stage, now)
+            if current.config != config:
+                raise CampaignConflict('Campaign configuration changed.')
+            company_row = conn.execute(select(self.discovery.companies).where(
+                self.discovery.companies.c.id == company_id)).one_or_none()
+            latest = None if company_row is None else self.discovery._read(conn, company_row)
+            if latest is None or match_fixture(latest) != fixture or eligibility(latest).target != draft.config.website_target:
+                raise CampaignConflict('Candidate fixture association changed.')
+            if (draft.company_id != company_id or draft.config.company_id != company_id
+                    or draft.config.limits.http_requests != allocation.http_requests
+                    or draft.config.limits.tool_calls != 1 or draft.config.limits.model_decisions != 0):
+                raise CampaignConflict('Child draft does not match the reserved scope.')
+            if stage == 'http' and (not isinstance(draft.config, RunConfig)
+                                    or draft.config.fixture != fixture.http_fixture):
+                raise CampaignConflict('HTTP child draft mismatch.')
+            if stage == 'contact' and (not isinstance(draft.config, ContactRunConfig)
+                                       or draft.config.scenario != fixture.contact_scenario
+                                       or draft.config.page_limit != allocation.contact_requests):
+                raise CampaignConflict('Contact child draft mismatch.')
+            ledger = CampaignDiscovery._reservations(conn, run_id)
+            pending = Reservation(stage_id=stage_id, candidate_id=company_id, allocation=allocation)
+            if any(r.stage_id == stage_id for r in ledger):
+                raise CampaignConflict('Reservation exists without an owned child link.')
+            updated = reserve(config.campaign_limit, config.candidate_limit, ledger, pending)
+            conn.execute(text("""
+                INSERT INTO campaign_reservations (campaign_run_id, stage_id, reservation_json)
+                VALUES (:run, :stage, :reservation)
+            """), dict(run=run_id, stage=stage_id, reservation=pending.model_dump_json()))
+            created = self.runs.create_run_in_transaction(
+                conn, child_id, draft.id, company_id, draft.config.model_dump_json(), job_id, now)
+            if not created:
+                raise CampaignConflict('Unowned child ID already exists.')
+            conn.execute(text("""
+                INSERT INTO campaign_children (campaign_run_id, company_id, stage, stage_id, child_run_id, created_at)
+                VALUES (:run, :company, :stage, :stage_id, :child, :now)
+            """), dict(run=run_id, company=company_id, stage=stage, stage_id=stage_id,
+                       child=child_id, now=now.isoformat()))
+            conn.execute(text("""
+                UPDATE campaign_candidates SET status = 'running',
+                    started_at = coalesce(started_at, :now), updated_at = :now
+                WHERE campaign_run_id = :run AND company_id = :company
+            """), dict(run=run_id, company=company_id, now=now.isoformat()))
+            append_event(conn, run_id, 'CHILD_QUEUED', dict(company_id=company_id, stage=stage,
+                         child_run_id=child_id, job_id=job_id), now.isoformat())
+            append_event(conn, run_id, 'BUDGET_UPDATED', {
+                'remaining': remaining(config.campaign_limit, updated).model_dump()}, now.isoformat())
+            return self._child(conn, self._link(conn, run_id, company_id, stage))
+
+    def _check_parent(self, conn, parent, company_id: str, stage: Stage, now: datetime) -> None:
+        if parent.status != 'running' or parent.source_run_id is None:
+            raise CampaignConflict('Campaign discovery is not active or has not completed.')
+        row = _row(conn, parent.id)
+        if row['lease_owner'] is not None:
+            raise CampaignConflict('This internal seam cannot bypass a parent worker lease.')
+        if now >= parent.deadline_at:
+            raise CampaignConflict('Campaign deadline exceeded.')
+        candidate = conn.execute(text("""
+            SELECT * FROM campaign_candidates WHERE campaign_run_id = :run
+            AND status IN ('pending','running') ORDER BY position LIMIT 1
+        """), {'run': parent.id}).mappings().one_or_none()
+        if candidate is None or candidate['company_id'] != company_id:
+            raise CampaignConflict('Only the next pending candidate may dispatch work.')
+        if candidate['started_at'] is not None and now >= (
+                datetime.fromisoformat(candidate['started_at']) + timedelta(seconds=parent.config.candidate_seconds)):
+            raise CampaignConflict('Candidate deadline exceeded.')
+        active = conn.execute(text("""
+            SELECT 1 FROM campaign_children WHERE campaign_run_id = :run AND reconciled_at IS NULL
+        """), {'run': parent.id}).scalar_one_or_none()
+        if active is not None:
+            raise CampaignConflict('Campaign already has an unreconciled child.')
+        if stage == 'contact':
+            if 'contact' not in parent.config.stages:
+                raise CampaignConflict('Contact stage is disabled.')
+            if parent.config.browser or 'adaptive' in parent.config.stages:
+                raise CampaignConflict('Optional predecessor stages are not integrated yet.')
+            prior = self._link(conn, parent.id, company_id, 'http')
+            if prior is None or prior['reconciled_at'] is None:
+                raise CampaignConflict('HTTP stage must be reconciled first.')
+            child = self._child(conn, prior)
+            if (child.status not in ('completed','partial') or not isinstance(child.job.result, JobResult)
+                    or child.job.result.audit_status not in ('completed','partial')):
+                raise CampaignConflict('Contact stage requires usable HTTP evidence.')
+
+    def reconcile(self, run_id: str, company_id: str, stage: Stage) -> RunRead:
+        """Reconcile terminal child usage once, retaining unknown capacity conservatively."""
+        with self.store._write() as conn:
+            parent = _run(_row(conn, run_id))
+            link = self._link(conn, run_id, company_id, stage)
+            if link is None:
+                raise LookupError('Owned campaign child not found.')
+            child = self._child(conn, link)
+            if link['reconciled_at'] is not None or child.status not in TERMINAL_RUNS:
+                return child
+            if parent.status not in ('running', 'cancelling'):
+                raise CampaignConflict('Cannot reconcile child in terminal or inactive campaign.')
+            if _row(conn, run_id)['lease_owner'] is not None:
+                raise CampaignConflict('This internal seam cannot bypass a parent worker lease.')
+            ledger = CampaignDiscovery._reservations(conn, run_id)
+            pending = next((r for r in ledger if r.stage_id == link['stage_id']), None)
+            if pending is None or pending.candidate_id != company_id or pending.attempted is not None:
+                raise CampaignConflict('Child reservation is missing or inconsistent.')
+            result = child.job.result
+            known = isinstance(result, JobResult if stage == 'http' else ContactJobResult)
+            if known:
+                if child.budget.http_requests != result.requests_used or child.budget.model_decisions != 0:
+                    raise CampaignConflict('Child result and recorded budget disagree.')
+                usage = Allowance(http_requests=result.requests_used, tool_calls=child.budget.tool_calls,
+                                  contact_requests=result.requests_used if stage == 'contact' else 0)
+                settled = pending.settle(attempted=usage, confirmed=usage, ambiguous=Allowance())
+            elif child.status == 'cancelled' and child.job.attempt == 0 and child.job.checkpoint is None:
+                settled = pending.settle(attempted=Allowance(), confirmed=Allowance(), ambiguous=Allowance())
+            else:
+                # No trustworthy terminal result: charge the full allocation.
+                settled = pending.settle(attempted=pending.allocation, confirmed=Allowance(),
+                                         ambiguous=pending.allocation)
+            now = datetime.now(timezone.utc).isoformat()
+            conn.execute(text("""
+                UPDATE campaign_reservations SET reservation_json = :reservation
+                WHERE campaign_run_id = :run AND stage_id = :stage
+            """), dict(run=run_id, stage=link['stage_id'], reservation=settled.model_dump_json()))
+            conn.execute(text("""
+                UPDATE campaign_children SET reconciled_at = :now WHERE child_run_id = :child
+            """), dict(now=now, child=child.id))
+            append_event(conn, run_id, 'CHILD_RECONCILED', {
+                'company_id': company_id, 'stage': stage, 'child_run_id': child.id,
+                'status': child.status, 'ambiguous': settled.ambiguous.model_dump()}, now)
+            updated = tuple(settled if r.stage_id == settled.stage_id else r for r in ledger)
+            append_event(conn, run_id, 'BUDGET_UPDATED', {
+                'remaining': remaining(parent.config.campaign_limit, updated).model_dump()}, now)
+            return child
