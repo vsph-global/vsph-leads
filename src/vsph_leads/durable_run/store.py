@@ -198,31 +198,37 @@ class RunStore:
         return True
 
     def request_cancel(self, run_id: str, now: datetime | None = None) -> RunRead | None:
-        now = now or _now()
         with self._begin(True) as connection:
-            run = connection.execute(select(self.runs).where(self.runs.c.id == run_id)).one_or_none()
-            if run is None:
-                return None
-            if run.status in TERMINAL_RUNS:
-                return self._run(connection, run_id)
-            job = connection.execute(select(self.jobs).where(self.jobs.c.run_id == run_id)).one()
-            if run.status == 'queued' and job.state == 'queued':
-                connection.execute(update(self.runs).where(self.runs.c.id == run_id).values(
-                    status='cancelled', stop_reason='cancelled_by_user',
-                    completed_at=_iso(now), updated_at=_iso(now)))
-                connection.execute(update(self.jobs).where(self.jobs.c.id == job.id).values(
-                    state='cancelled', stop_reason='cancelled_by_user', updated_at=_iso(now)))
-                self.append_event(connection, run_id, 'RUN_CANCELLING', job_id=job.id,
-                                  attempt=0, payload={'requested': True}, now=now)
-                self.append_event(connection, run_id, 'RUN_TERMINATED', job_id=job.id,
-                                  attempt=0, payload={'status': 'cancelled',
-                                                      'stop_reason': 'cancelled_by_user'}, now=now)
-            elif run.status != 'cancelling':
-                connection.execute(update(self.runs).where(self.runs.c.id == run_id).values(
-                    status='cancelling', stop_reason='cancelled_by_user', updated_at=_iso(now)))
-                self.append_event(connection, run_id, 'RUN_CANCELLING', job_id=job.id,
-                                  attempt=job.attempt, payload={'requested': True}, now=now)
+            return self.request_cancel_in_transaction(connection, run_id, now)
+
+    def request_cancel_in_transaction(self, connection, run_id: str,
+                                      now: datetime | None = None) -> RunRead | None:
+        if not connection.in_transaction() or connection.engine is not self.engine:
+            raise ValueError('An active transaction on the run engine is required.')
+        now = now or _now()
+        run = connection.execute(select(self.runs).where(self.runs.c.id == run_id)).one_or_none()
+        if run is None:
+            return None
+        if run.status in TERMINAL_RUNS:
             return self._run(connection, run_id)
+        job = connection.execute(select(self.jobs).where(self.jobs.c.run_id == run_id)).one()
+        if run.status == 'queued' and job.state == 'queued':
+            connection.execute(update(self.runs).where(self.runs.c.id == run_id).values(
+                status='cancelled', stop_reason='cancelled_by_user',
+                completed_at=_iso(now), updated_at=_iso(now)))
+            connection.execute(update(self.jobs).where(self.jobs.c.id == job.id).values(
+                state='cancelled', stop_reason='cancelled_by_user', updated_at=_iso(now)))
+            self.append_event(connection, run_id, 'RUN_CANCELLING', job_id=job.id,
+                              attempt=0, payload={'requested': True}, now=now)
+            self.append_event(connection, run_id, 'RUN_TERMINATED', job_id=job.id,
+                              attempt=0, payload={'status': 'cancelled',
+                                                  'stop_reason': 'cancelled_by_user'}, now=now)
+        elif run.status != 'cancelling':
+            connection.execute(update(self.runs).where(self.runs.c.id == run_id).values(
+                status='cancelling', stop_reason='cancelled_by_user', updated_at=_iso(now)))
+            self.append_event(connection, run_id, 'RUN_CANCELLING', job_id=job.id,
+                              attempt=job.attempt, payload={'requested': True}, now=now)
+        return self._run(connection, run_id)
 
     # -- worker operations -------------------------------------------------
     def reconcile(self, now: datetime | None = None) -> int:
