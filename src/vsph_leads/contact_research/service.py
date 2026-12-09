@@ -74,7 +74,7 @@ class ContactService:
         if not request.confirmed:
             raise ValueError('Explicit synthetic contact-research confirmation required')
         target = self.eligibility(company_id)
-        if target.status != 'supported_fixture':
+        if target.status != 'supported_fixture' or target.target is None:
             raise ValueError(target.reason)
         run_id = str(uuid5(NAMESPACE_URL,
                            f'vsph:contact-run:v1:{company_id}:{request.request_id}'))
@@ -88,11 +88,12 @@ class ContactService:
                 raise ValueError('Request ID already used with a different configuration')
             return _read_run(existing)
 
-        extracted = extract(document(request.scenario, request.page_limit))
+        recorded = document(request.scenario, request.page_limit, target.target)
+        extracted = extract(recorded)
         supported = [item for item in extracted['contacts'] if item['status'] == 'supported']
         unknown = [item for item in extracted['contacts'] if item['status'] != 'supported']
         status = 'completed' if supported and not unknown else 'partial'
-        pages_used = len(document(request.scenario, request.page_limit)['pages'])
+        pages_used = len(recorded['pages'])
         limitations = list(LIMITATIONS)
         if not supported:
             limitations.append('No supported public business channel or role was present in the supplied pages.')
