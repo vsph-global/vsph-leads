@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ..http_audit.contracts import Eligibility, Id
 from ..http_audit.checks import Status
-from .capture import Fixture, MAX_PNG
+from .capture import BrowserTarget, Fixture, MAX_PNG, fixture_allowed
 
 Viewport = Literal['desktop','mobile']
 
@@ -33,7 +33,7 @@ class Measurement(BaseModel):
     browser_version: str = Field(max_length=100)
     playwright_version: str = Field(max_length=100)
     captured_at: datetime
-    source_url: Literal['https://aster.example.test/']
+    source_url: BrowserTarget
     elapsed_ms: int = Field(ge=0, le=60000)
     denied_requests: int = Field(ge=0,le=16)
     client_width: int = Field(ge=1,le=10000)
@@ -76,7 +76,7 @@ class BrowserObservation(BaseModel):
     check_version: Literal['browser-v1'] = 'browser-v1'
     viewport: Viewport
     status: Status
-    source_url: Literal['https://aster.example.test/']
+    source_url: BrowserTarget
     captured_at: datetime
     excerpt: str = Field(max_length=512)
     limitation: str = Field(max_length=512)
@@ -99,7 +99,7 @@ class CaptureRead(BaseModel):
         if len({o.evidence_id for o in self.observations})!=5:
             raise ValueError('Duplicate evidence IDs')
         for o in self.observations:
-            if (o.audit_id,o.company_id,o.artifact_id,o.viewport,o.captured_at)!=(a.audit_id,a.company_id,a.id,a.viewport,a.captured_at):
+            if (o.audit_id,o.company_id,o.artifact_id,o.viewport,o.captured_at,o.source_url)!=(a.audit_id,a.company_id,a.id,a.viewport,a.captured_at,m.source_url):
                 raise ValueError('Browser evidence scope mismatch')
         return self
 
@@ -109,7 +109,7 @@ class BrowserAuditRead(BaseModel):
     company_id: Id
     http_audit_id: Id
     http_evidence_id: Id
-    website_target: Literal['https://aster.example.test/']
+    website_target: BrowserTarget
     fixture: Fixture
     stage: Literal['browser'] = 'browser'
     catalog_version: Literal['browser-v1'] = 'browser-v1'
@@ -122,6 +122,8 @@ class BrowserAuditRead(BaseModel):
 
     @model_validator(mode='after')
     def capture_scope(self):
+        if not fixture_allowed(self.fixture, self.website_target):
+            raise ValueError('Browser fixture and target mismatch')
         if self.completed_at<self.started_at:
             raise ValueError('Invalid audit timestamps')
         if self.status=='error':
@@ -129,7 +131,7 @@ class BrowserAuditRead(BaseModel):
         elif {c.measurement.viewport for c in self.captures}!={'desktop','mobile'}:
             raise ValueError('Both viewport captures required')
         for c in self.captures:
-            if (c.artifact.audit_id,c.artifact.company_id)!=(self.id,self.company_id):
+            if (c.artifact.audit_id,c.artifact.company_id,c.measurement.source_url)!=(self.id,self.company_id,self.website_target):
                 raise ValueError('Foreign browser capture')
         return self
 
