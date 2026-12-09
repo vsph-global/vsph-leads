@@ -23,6 +23,7 @@ from ..skill_draft.registry import DraftRequest
 from .budget import Allowance, Reservation, remaining, reserve
 from .discovery_stage import CampaignDiscovery, _row, append_event
 from .store import CampaignConflict, CampaignStore, _run
+from .fencing import ParentLease, check_lease
 
 
 Stage = Literal['http', 'contact']
@@ -57,12 +58,13 @@ class CampaignChildJobs:
             raise CampaignConflict('Persisted child run has invalid stage.')
         return child
 
-    def dispatch(self, run_id: str, company_id: str, stage: Stage) -> RunRead:
+    def dispatch(self, run_id: str, company_id: str, stage: Stage, *, lease: ParentLease | None = None) -> RunRead:
         if stage not in ('http', 'contact'):
             raise CampaignConflict('Child stage is not yet supported.')
         # Draft validation may write an unexecuted reusable draft, but no child
         # or resource allocation is created until the serialized transaction.
         with self.store.engine.connect() as conn:
+            check_lease(conn, run_id, lease)
             link = self._link(conn, run_id, company_id, stage)
             if link is not None:
                 return self._child(conn, link)
@@ -88,6 +90,7 @@ class CampaignChildJobs:
         child_id = _id('campaign-child', run_id, company_id, stage)
         job_id = _id('job', child_id)
         with self.store._write() as conn:
+            check_lease(conn, run_id, lease)
             link = self._link(conn, run_id, company_id, stage)
             if link is not None:
                 return self._child(conn, link)
@@ -144,9 +147,6 @@ class CampaignChildJobs:
     def _check_parent(self, conn, parent, company_id: str, stage: Stage, now: datetime) -> None:
         if parent.status != 'running' or parent.source_run_id is None:
             raise CampaignConflict('Campaign discovery is not active or has not completed.')
-        row = _row(conn, parent.id)
-        if row['lease_owner'] is not None:
-            raise CampaignConflict('This internal seam cannot bypass a parent worker lease.')
         if now >= parent.deadline_at:
             raise CampaignConflict('Campaign deadline exceeded.')
         candidate = conn.execute(text("""
@@ -176,7 +176,7 @@ class CampaignChildJobs:
                     or child.job.result.audit_status not in ('completed','partial')):
                 raise CampaignConflict('Contact stage requires usable HTTP evidence.')
 
-    def reconcile(self, run_id: str, company_id: str, stage: Stage) -> RunRead:
+    def reconcile(self, run_id: str, company_id: str, stage: Stage, *, lease: ParentLease | None = None) -> RunRead:
         """Reconcile terminal child usage once, retaining unknown capacity conservatively."""
         with self.store._write() as conn:
             parent = _run(_row(conn, run_id))
@@ -188,8 +188,7 @@ class CampaignChildJobs:
                 return child
             if parent.status not in ('running', 'cancelling'):
                 raise CampaignConflict('Cannot reconcile child in terminal or inactive campaign.')
-            if _row(conn, run_id)['lease_owner'] is not None:
-                raise CampaignConflict('This internal seam cannot bypass a parent worker lease.')
+            check_lease(conn, run_id, lease)
             ledger = CampaignDiscovery._reservations(conn, run_id)
             pending = next((r for r in ledger if r.stage_id == link['stage_id']), None)
             if pending is None or pending.candidate_id != company_id or pending.attempted is not None:
