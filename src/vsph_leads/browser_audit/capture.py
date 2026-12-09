@@ -3,12 +3,61 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from importlib.metadata import version
 from time import monotonic
-from typing import Literal
+from typing import Literal, get_args
 from urllib.parse import urljoin
 
 from .network import install_network_guards
 
 Fixture = Literal['healthy', 'overflow', 'scrollable', 'dynamic', 'broken', 'blocked', 'malicious']
+BrowserTarget = Literal['https://aster.example.test/', 'https://lumen-tools.example.test/',
+                        'https://cedar-instruments.example.test/']
+ASTER = 'https://aster.example.test/'
+LUMEN = 'https://lumen-tools.example.test/'
+CEDAR = 'https://cedar-instruments.example.test/'
+# Fixed tokens cross the subprocess boundary, never caller HTML or arbitrary URLs.
+TARGET_TOKENS = {'aster': ASTER, 'lumen': LUMEN, 'cedar': CEDAR}
+CAMPAIGN_BROWSER_FIXTURES = {LUMEN: 'broken', CEDAR: 'healthy'}
+
+
+def fixture_allowed(fixture: str, target: str) -> bool:
+    return ((target == ASTER and fixture in get_args(Fixture))
+            or (target in CAMPAIGN_BROWSER_FIXTURES and CAMPAIGN_BROWSER_FIXTURES[target] == fixture))
+
+
+def planned_paths(target: str) -> tuple[str, ...]:
+    if target == CEDAR:
+        return ('/', '/about', '/contact')
+    if target in (ASTER, LUMEN):
+        return ('/', '/services', '/contact')
+    raise ValueError('Unsupported synthetic association')
+
+
+def campaign_markup(fixture: Fixture, path: str, target: str) -> str:
+    """Independent, fixed documents for the two approved campaign companies."""
+    if not fixture_allowed(fixture, target) or path not in planned_paths(target):
+        raise ValueError('Outside campaign fixture page plan')
+    documents = {
+        LUMEN: {
+            '/': '<h1>Lumen Tools (fictional)</h1><p>Precision hand tools and repair kits.</p>'
+                 '<nav><a href="/services">Tool repair services</a><a href="/contact">Sales enquiries</a></nav>',
+            '/contact': '<h1>Lumen Tools sales desk</h1><p>Fictional sales enquiries.</p>',
+        },
+        CEDAR: {
+            '/': '<h1>Cedar Instruments (fictional)</h1><p>Calibration and laboratory equipment.</p>'
+                 '<nav><a href="/about">Our calibration laboratory</a><a href="/contact">Product enquiries</a></nav>',
+            '/about': '<h1>Cedar Instruments calibration laboratory</h1><p>Fictional laboratory.</p>',
+            '/contact': '<h1>Cedar Instruments product enquiries</h1><p>Fictional product information.</p>',
+        },
+    }
+    if path not in documents[target]:
+        raise ValueError('Unavailable recorded destination')
+    return ('<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="'+CSP+'">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<style>body{font:18px Arial,sans-serif;margin:0;padding:24px;box-sizing:border-box;color:#183b35}'
+            'main{max-width:720px;margin:auto}nav{display:flex;gap:16px;flex-wrap:wrap}</style>'
+            '</head><body><main>'+documents[target][path]+'</main></body></html>')
+
+
 PROFILES = (('desktop', 1366, 768, False), ('mobile', 390, 844, True))
 MAX_PNG = 2 * 1024 * 1024
 MAX_REQUESTS = 16
@@ -24,7 +73,11 @@ class Capture:
     png: bytes
 
 
-def markup(fixture: Fixture, path: str) -> str:
+def markup(fixture: Fixture, path: str, target: str = ASTER) -> str:
+    if not fixture_allowed(fixture, target):
+        raise ValueError('Unsupported synthetic association')
+    if target != ASTER:
+        return campaign_markup(fixture, path, target)
     if path not in ('/', '/services', '/contact'):
         raise ValueError('Outside fixture page plan')
     if path != '/':
@@ -44,7 +97,7 @@ def markup(fixture: Fixture, path: str) -> str:
 
 
 def render(fixture: Fixture, target: str, executable_path: str | None = None) -> list[Capture]:
-    if target != 'https://aster.example.test/' or fixture not in ('healthy','overflow','scrollable','dynamic','broken','blocked','malicious'):
+    if not fixture_allowed(fixture, target):
         raise ValueError('Unsupported synthetic association')
     from playwright.sync_api import sync_playwright
     captures = []
@@ -64,7 +117,7 @@ def render(fixture: Fixture, target: str, executable_path: str | None = None) ->
                     page = context.new_page()
                     page.set_default_timeout(TIMEOUT)
                     page.set_default_navigation_timeout(TIMEOUT)
-                    page.set_content(markup(fixture,'/'),wait_until='domcontentloaded',timeout=TIMEOUT)
+                    page.set_content(markup(fixture,'/',target),wait_until='domcontentloaded',timeout=TIMEOUT)
                     metrics = page.evaluate('''() => {
                       const root=document.documentElement;
                       const visible=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&r.width>0&&r.height>0};
@@ -82,7 +135,7 @@ def render(fixture: Fixture, target: str, executable_path: str | None = None) ->
                     sampled = []
                     for link in metrics.pop('links'):
                         url = urljoin(target,link['href'])
-                        if url not in (target+'services',target+'contact'):
+                        if url not in tuple(urljoin(target, path) for path in planned_paths(target) if path != '/'):
                             sampled.append({'url':url,'status':'not_run','reason':'Outside fixed fixture page plan'})
                             continue
                         if len([x for x in sampled if x['status']!='not_run'])>=2:
@@ -91,7 +144,7 @@ def render(fixture: Fixture, target: str, executable_path: str | None = None) ->
                             sampled.append({'url':url,'status':'finding' if fixture=='broken' else 'blocked',
                                 'reason':'Recorded fixture destination 404' if fixture=='broken' else 'Recorded fixture destination 403'})
                             continue
-                        page.set_content(markup(fixture,'/'+url.rsplit('/',1)[1]),wait_until='domcontentloaded',timeout=TIMEOUT)
+                        page.set_content(markup(fixture,'/'+url.rsplit('/',1)[1],target),wait_until='domcontentloaded',timeout=TIMEOUT)
                         heading = page.locator('h1').inner_text(timeout=TIMEOUT)
                         sampled.append({'url':url,'status':'pass','reason':'Controlled destination document rendered: '+heading})
                     if len(denied)>MAX_REQUESTS or len(context.pages)!=1:
