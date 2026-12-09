@@ -170,24 +170,32 @@ class RunStore:
     def create_run(self, run_id: str, draft_id: str, company_id: str, config_json: str,
                    job_id: str, created: datetime) -> bool:
         with self._begin(True) as connection:
-            if connection.execute(select(self.runs.c.id)
-                                  .where(self.runs.c.id == run_id)).scalar_one_or_none():
-                return False
-            stamp = _iso(created)
-            connection.execute(self.runs.insert().values(
-                id=run_id, draft_id=draft_id, company_id=company_id, config_json=config_json,
-                status='queued', stop_reason=None,
-                budget_json=BudgetUsage().model_dump_json(),
-                event_sequence=0, created_at=stamp, started_at=None, completed_at=None,
-                updated_at=stamp))
-            connection.execute(self.jobs.insert().values(
-                id=job_id, run_id=run_id, company_id=company_id, state='queued', attempt=0,
-                lease_owner=None, lease_expires_at=None, fencing_token=0,
-                checkpoint_json=None, result_json=None, stop_reason=None,
-                created_at=stamp, updated_at=stamp))
-            self.append_event(connection, run_id, 'RUN_QUEUED', job_id=job_id,
-                              payload={'status': 'queued'}, now=created)
-            return True
+            return self.create_run_in_transaction(connection, run_id, draft_id, company_id,
+                                                  config_json, job_id, created)
+
+    def create_run_in_transaction(self, connection, run_id: str, draft_id: str, company_id: str,
+                                  config_json: str, job_id: str, created: datetime) -> bool:
+        """Insert a run and its first job/event inside a caller-owned immediate transaction."""
+        if not connection.in_transaction() or connection.engine is not self.engine:
+            raise ValueError('An active transaction on the run engine is required.')
+        if connection.execute(select(self.runs.c.id)
+                              .where(self.runs.c.id == run_id)).scalar_one_or_none():
+            return False
+        stamp = _iso(created)
+        connection.execute(self.runs.insert().values(
+            id=run_id, draft_id=draft_id, company_id=company_id, config_json=config_json,
+            status='queued', stop_reason=None,
+            budget_json=BudgetUsage().model_dump_json(),
+            event_sequence=0, created_at=stamp, started_at=None, completed_at=None,
+            updated_at=stamp))
+        connection.execute(self.jobs.insert().values(
+            id=job_id, run_id=run_id, company_id=company_id, state='queued', attempt=0,
+            lease_owner=None, lease_expires_at=None, fencing_token=0,
+            checkpoint_json=None, result_json=None, stop_reason=None,
+            created_at=stamp, updated_at=stamp))
+        self.append_event(connection, run_id, 'RUN_QUEUED', job_id=job_id,
+                          payload={'status': 'queued'}, now=created)
+        return True
 
     def request_cancel(self, run_id: str, now: datetime | None = None) -> RunRead | None:
         now = now or _now()
