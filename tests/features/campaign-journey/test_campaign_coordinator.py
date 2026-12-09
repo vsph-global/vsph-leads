@@ -180,3 +180,96 @@ def test_activation_and_terminal_replay_are_idempotent(workspace):
     done = drain(engine, discovery, audit, run.id)
     assert coordinator.activate(run.id, confirmed=True) == done
     assert coordinator.cancel(run.id) == done
+
+
+def test_parent_lease_expiry_recovery_and_stale_writer_rejection(workspace, monkeypatch):
+    from datetime import timedelta
+    from vsph_leads.campaign_journey import fencing
+    engine, discovery, audit, _, _, coordinator = workspace
+    run = queued(engine)
+    coordinator.activate(run.id, confirmed=True)
+    old = fencing.claim(coordinator.store, run.id, seconds=1)
+    assert old is not None
+    assert coordinator.advance(run.id) is False
+    with pytest.raises(fencing.StaleCampaignLease):
+        coordinator.source.advance_discovery(run.id)
+    coordinator.source.advance_discovery(run.id, lease=old)
+    company = coordinator.source.candidates(run.id)[0].company_id
+    child = coordinator.children.dispatch(run.id, company, 'http', lease=old)
+    clock = fencing._now()
+    monkeypatch.setattr(fencing, '_now', lambda: clock + timedelta(seconds=2))
+    new = fencing.claim(coordinator.store, run.id)
+    assert new is not None and new.token > old.token
+    with pytest.raises(fencing.StaleCampaignLease):
+        coordinator.children.dispatch(run.id, company, 'http', lease=old)
+    fencing.release(coordinator.store, old)
+    assert coordinator.children.dispatch(run.id, company, 'http', lease=new) == child
+    assert fencing.claim(coordinator.store, run.id) is None
+    fencing.release(coordinator.store, new)
+    run_worker(engine, discovery, audit, once=True)
+    coordinator.advance(run.id)
+    assert sum(e.event_type == 'CHILD_QUEUED' for e in coordinator.source.events(run.id)) == 1
+
+
+def _ready_to_qualify(engine, discovery, audit, coordinator):
+    run = queued(engine, stages=StageOptions(contact=False))
+    coordinator.activate(run.id, confirmed=True)
+    coordinator.advance(run.id)  # discovery
+    coordinator.advance(run.id)  # HTTP queued
+    assert run_worker(engine, discovery, audit, once=True) == 1
+    coordinator.advance(run.id)  # HTTP reconciled
+    assert coordinator.source.candidates(run.id)[0].assessment_id is None
+    return run
+
+
+def test_cancellation_before_assessment_publication_rolls_back(workspace, monkeypatch):
+    engine, discovery, audit, _, qualification, coordinator = workspace
+    run = _ready_to_qualify(engine, discovery, audit, coordinator)
+    evaluate = qualification.evaluate
+
+    def race(*args, **kwargs):
+        coordinator.cancel(run.id)
+        return evaluate(*args, **kwargs)
+
+    monkeypatch.setattr(qualification, 'evaluate', race)
+    with pytest.raises(CampaignConflict, match='active assessment scope'):
+        coordinator.advance(run.id)
+    assert qualification.page().total == 0
+    assert coordinator.source.candidates(run.id)[0].assessment_id is None
+    coordinator.advance(run.id)
+    assert coordinator.store.get_run(run.id).status == 'cancelled'
+
+
+def test_assessment_link_failure_rolls_back_and_can_retry(workspace):
+    from sqlalchemy.exc import IntegrityError
+    engine, discovery, audit, _, qualification, coordinator = workspace
+    run = _ready_to_qualify(engine, discovery, audit, coordinator)
+    with engine.begin() as conn:
+        conn.exec_driver_sql("""
+            CREATE TRIGGER reject_candidate_assessment BEFORE UPDATE OF assessment_id ON campaign_candidates
+            WHEN NEW.assessment_id IS NOT NULL
+            BEGIN SELECT RAISE(ABORT, 'synthetic association failure'); END
+        """)
+    with pytest.raises(IntegrityError, match='synthetic association failure'):
+        coordinator.advance(run.id)
+    assert qualification.page().total == 0
+    assert coordinator.source.candidates(run.id)[0].assessment_id is None
+    with engine.begin() as conn:
+        conn.exec_driver_sql('DROP TRIGGER reject_candidate_assessment')
+    assert coordinator.advance(run.id)
+    assert qualification.page().total == 1
+    assert coordinator.source.candidates(run.id)[0].assessment_id is not None
+
+
+def test_concurrent_parent_claims_have_one_winner(workspace):
+    from concurrent.futures import ThreadPoolExecutor
+    from vsph_leads.campaign_journey.fencing import claim, release
+    engine, _, _, _, _, coordinator = workspace
+    run = queued(engine)
+    coordinator.activate(run.id, confirmed=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        leases = list(pool.map(lambda _: claim(coordinator.store, run.id), range(4)))
+    winners = [lease for lease in leases if lease is not None]
+    assert len(winners) == 1
+    release(coordinator.store, winners[0])
+    assert coordinator.advance(run.id)
