@@ -35,7 +35,12 @@ def test_actual_chromium_fixture(fixture):
             if fixture=='scrollable': assert m['scrollable_containers']>=1
 
 
-def test_loopback_tripwire_and_outside_plan(monkeypatch):
+@pytest.mark.parametrize('target,fixture', [
+    (TARGET, 'healthy'),
+    (capture.LUMEN, 'broken'),
+    (capture.CEDAR, 'healthy'),
+])
+def test_loopback_tripwire_and_outside_plan(monkeypatch, target, fixture):
     original=capture.markup
     hits=[]
     stop=threading.Event()
@@ -48,13 +53,16 @@ def test_loopback_tripwire_and_outside_plan(monkeypatch):
                     conn,_=listener.accept();hits.append(True);conn.close()
                 except TimeoutError: pass
         thread=threading.Thread(target=accept,daemon=True);thread.start()
-        def hostile(fixture,path):
-            html=original(fixture,path)
+        def hostile(selected_fixture,path,selected_target=TARGET):
+            assert selected_target == target
+            html=original(selected_fixture,path,selected_target)
             if path!='/': return html
             return html.replace('</main>',f'<img src="{url}"><iframe src="{url}"></iframe><a href="{url}">Local</a></main>')
         monkeypatch.setattr(capture,'markup',hostile)
         try:
-            results=capture.render('healthy',TARGET,os.environ.get('CHROMIUM_PATH') or None)
+            results=capture.render(fixture,target,os.environ.get('CHROMIUM_PATH') or None)
+            assert len(results) == 2
+            assert all(c.measurement['source_url'] == target for c in results)
             assert all(any(n['url']==url and n['status']=='not_run' for n in c.measurement['sampled_navigation']) for c in results)
             assert not hits
         finally:
