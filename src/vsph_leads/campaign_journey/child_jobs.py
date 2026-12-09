@@ -64,6 +64,11 @@ class CampaignChildJobs:
         # Draft validation may write an unexecuted reusable draft, but no child
         # or resource allocation is created until the serialized transaction.
         with self.store.engine.connect() as conn:
+            # SQLite legacy transaction control does not begin a read
+            # transaction for SELECT alone. Use one consistent snapshot for
+            # the link lookup and parent checks; recheck under BEGIN IMMEDIATE
+            # before enqueueing, so a concurrent winner is returned intact.
+            conn.exec_driver_sql('BEGIN')
             check_lease(conn, run_id, lease)
             link = self._link(conn, run_id, company_id, stage)
             if link is not None:
