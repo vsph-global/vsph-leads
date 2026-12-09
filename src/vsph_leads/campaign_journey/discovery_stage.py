@@ -16,6 +16,7 @@ from ..discovery.service import DiscoveryService
 from ..discovery.source import POLICY_VERSION, SOURCE_ID, SourceRequest, SourceResult
 from .budget import Allowance, Reservation, reserve, remaining
 from .store import CampaignConflict, CampaignRunRead, CampaignStore, _run
+from .fencing import ParentLease, check_lease
 
 
 TERMINAL = frozenset(('completed', 'partial', 'cancelled', 'failed'))
@@ -112,7 +113,7 @@ class CampaignDiscovery:
             raise CampaignConflict('Reservation stage identity mismatch.')
         return records
 
-    def advance_discovery(self, run_id: str) -> CampaignRunRead:
+    def advance_discovery(self, run_id: str, *, lease: ParentLease | None = None) -> CampaignRunRead:
         """Advance a queued, unleased run through source acquisition exactly once locally.
 
         If interrupted before commit, all local effects roll back together. The
@@ -123,8 +124,9 @@ class CampaignDiscovery:
             run = _run(row)
             if run.status in TERMINAL or run.source_run_id is not None:
                 return run
-            if row['lease_owner'] is not None or run.status != 'queued':
-                raise CampaignConflict('Discovery requires a queued campaign without an active lease.')
+            check_lease(conn, run_id, lease)
+            if run.status != 'queued':
+                raise CampaignConflict('Discovery requires a queued campaign.')
             now_dt = datetime.now(timezone.utc)
             now = now_dt.isoformat()
             if now_dt >= run.deadline_at:
@@ -212,7 +214,8 @@ class CampaignDiscovery:
             run = _run(row)
             if run.status in TERMINAL:
                 return run
-            if run.status != 'queued' or run.source_run_id is not None or row['lease_owner'] is not None:
+            check_lease(conn, run_id, None)
+            if run.status != 'queued' or run.source_run_id is not None:
                 raise CampaignConflict('Cancellation after discovery requires the integrated worker.')
             now = datetime.now(timezone.utc).isoformat()
             append_event(conn, run.id, 'CANCELLATION_REQUESTED', {}, now)
