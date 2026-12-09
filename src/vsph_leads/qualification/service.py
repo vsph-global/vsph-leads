@@ -232,6 +232,7 @@ class QualificationService:
                 evidence_problem = True
                 continue
             if add(EvidenceRef(id=item.id, company_id=item.company_id, kind='contact',
+                               parent_id=campaign_contact_run_id if scoped else None,
                                source_url=item.source_url, captured_at=item.last_observed_at,
                                status='supported', observation=item.relevance_reason,
                                limitation='; '.join(item.limitations))):
