@@ -20,6 +20,7 @@ from .budget import BudgetExceeded
 from .child_jobs import CampaignChildJobs
 from .discovery_stage import CampaignDiscovery, TERMINAL, _row, _terminate, append_event
 from .store import CampaignConflict, CampaignRunRead, CampaignStore, _run
+from .fencing import ParentLease, check_lease, claim, release
 
 
 class CampaignCoordinator:
@@ -74,8 +75,6 @@ class CampaignCoordinator:
         """), {'id': run_id}).scalar_one_or_none()
         if active is None:
             raise CampaignConflict('Campaign is not activated.')
-        if _row(conn, run_id)['lease_owner'] is not None:
-            raise CampaignConflict('Parent worker lease is not supported by this internal coordinator.')
         candidate = conn.execute(text("""
             SELECT * FROM campaign_candidates WHERE campaign_run_id = :id
             AND status IN ('pending','running') ORDER BY position LIMIT 1
@@ -88,11 +87,12 @@ class CampaignCoordinator:
         """), {'id': run_id}).scalar_one()
         return run, candidate, linked, qualified
 
-    def _finish(self, run_id, status, reason):
+    def _finish(self, run_id, status, reason, lease):
         with self.store._write() as conn:
             run, _, linked, _ = self._state(conn, run_id)
             if run.status in TERMINAL:
                 return run
+            check_lease(conn, run_id, lease)
             if linked is not None:
                 return run
             if run.status == 'cancelling':
@@ -105,30 +105,33 @@ class CampaignCoordinator:
             """), dict(id=run_id, status=candidate_status, reason=reason, now=now))
             return _terminate(conn, run_id, status, reason, now)
 
-    def _record_candidate(self, run_id, company_id, status, reason, assessment=None):
+    def _record_candidate(self, run_id, company_id, status, reason, lease):
         with self.store._write() as conn:
-            run, candidate, linked, _ = self._state(conn, run_id)
-            if run.status != 'running' or candidate is None or candidate['company_id'] != company_id or linked:
-                return False
-            now_dt = datetime.now(timezone.utc)
-            if assessment is not None and (now_dt >= run.deadline_at or (
-                    candidate['started_at'] and now_dt >= datetime.fromisoformat(candidate['started_at'])
-                    + timedelta(seconds=run.config.candidate_seconds))):
-                return False
-            now = now_dt.isoformat()
-            if assessment is not None and (assessment.company_id != company_id or assessment.outcome.value != status):
-                raise CampaignConflict('Assessment scope or outcome mismatch.')
-            assessment_id = assessment.assessment_id if assessment else None
-            conn.execute(text("""
-                UPDATE campaign_candidates SET status = :status, reason = :reason,
-                    assessment_id = :assessment, updated_at = :now
-                WHERE campaign_run_id = :id AND company_id = :company
-            """), dict(id=run_id, company=company_id, status=status, reason=reason,
-                       assessment=assessment_id, now=now))
-            append_event(conn, run_id, 'CANDIDATE_TERMINATED', {
-                'company_id': company_id, 'status': status, 'reason': reason,
-                'assessment_id': assessment_id}, now)
-            return True
+            self._record_candidate_in_transaction(conn, run_id, company_id, status, reason, lease)
+
+    def _record_candidate_in_transaction(self, conn, run_id, company_id, status, reason, lease, assessment=None):
+        check_lease(conn, run_id, lease)
+        run, candidate, linked, _ = self._state(conn, run_id)
+        if run.status != 'running' or candidate is None or candidate['company_id'] != company_id or linked:
+            raise CampaignConflict('Candidate no longer owns the active assessment scope.')
+        now_dt = datetime.now(timezone.utc)
+        if assessment is not None and (now_dt >= run.deadline_at or (
+                candidate['started_at'] and now_dt >= datetime.fromisoformat(candidate['started_at'])
+                + timedelta(seconds=run.config.candidate_seconds))):
+            raise CampaignConflict('Assessment publication deadline exceeded.')
+        now = now_dt.isoformat()
+        if assessment is not None and (assessment.company_id != company_id or assessment.outcome.value != status):
+            raise CampaignConflict('Assessment scope or outcome mismatch.')
+        assessment_id = assessment.assessment_id if assessment else None
+        conn.execute(text("""
+            UPDATE campaign_candidates SET status = :status, reason = :reason,
+                assessment_id = :assessment, updated_at = :now
+            WHERE campaign_run_id = :id AND company_id = :company
+        """), dict(id=run_id, company=company_id, status=status, reason=reason,
+                   assessment=assessment_id, now=now))
+        append_event(conn, run_id, 'CANDIDATE_TERMINATED', {
+            'company_id': company_id, 'status': status, 'reason': reason,
+            'assessment_id': assessment_id}, now)
 
     def cancel(self, run_id: str) -> CampaignRunRead:
         with self.store._write() as conn:
@@ -152,19 +155,32 @@ class CampaignCoordinator:
                 raise CampaignConflict('Child has not been reconciled.')
             return self.children._child(conn, link)
 
-    def _evaluate(self, run, company_id, http, contact, reason):
+    def _evaluate(self, run, company_id, http, contact, reason, lease):
         # All explicit evidence IDs originate from reconciled owned children.
         audit_id = http.job.result.audit_id if http and isinstance(http.job.result, JobResult) else None
         contact_id = (contact.job.result.contact_run_id if contact and contact.status in ('completed','partial')
                       and isinstance(contact.job.result, ContactJobResult) else None)
         if run.source_run_id is None:
             raise CampaignConflict('Qualification requires committed campaign source evidence.')
-        result = self.qualification.evaluate(company_id,
+        def publish(conn, assessment):
+            self._record_candidate_in_transaction(conn, run.id, company_id,
+                assessment.outcome.value, reason, lease, assessment)
+
+        self.qualification.evaluate(company_id,
             EvaluateRequest(confirmed=True, http_audit_id=audit_id),
-            campaign_source_run_id=run.source_run_id, campaign_contact_run_id=contact_id)
-        self._record_candidate(run.id, company_id, result.outcome.value, reason, result)
+            campaign_source_run_id=run.source_run_id, campaign_contact_run_id=contact_id,
+            campaign_publish=publish)
 
     def advance(self, run_id: str) -> bool:
+        lease = claim(self.store, run_id)
+        if lease is None:
+            return False
+        try:
+            return self._advance(run_id, lease)
+        finally:
+            release(self.store, lease)
+
+    def _advance(self, run_id: str, lease: ParentLease) -> bool:
         """Perform one replayable transition; return False when waiting or terminal.
 
         Child execution itself remains in the durable worker. Transactional
@@ -172,6 +188,7 @@ class CampaignCoordinator:
         """
         with self.store.engine.connect() as conn:
             conn.exec_driver_sql('BEGIN')
+            check_lease(conn, run_id, lease)
             run, candidate, linked, qualified = self._state(conn, run_id)
         if run.status in TERMINAL:
             return False
@@ -182,24 +199,26 @@ class CampaignCoordinator:
         if linked:
             child = self.durable.get_run(linked['child_run_id'])
             if child.status in TERMINAL_RUNS:
-                self.children.reconcile(run_id, linked['company_id'], linked['stage'])
+                self.children.reconcile(run_id, linked['company_id'], linked['stage'], lease=lease)
                 return True
             if run.status == 'cancelling' or expired or candidate_expired:
                 if child.status != 'cancelling':
-                    self.durable.cancel(child.id)
+                    with self.store._write() as conn:
+                        check_lease(conn, run_id, lease)
+                        self.durable.store.request_cancel_in_transaction(conn, child.id)
                     return True
             return False
         if run.status == 'cancelling':
-            self._finish(run_id, 'cancelled', 'cancelled_by_user')
+            self._finish(run_id, 'cancelled', 'cancelled_by_user', lease)
             return True
         if expired:
-            self._finish(run_id, 'partial', 'deadline_exceeded')
+            self._finish(run_id, 'partial', 'deadline_exceeded', lease)
             return True
         if run.status == 'queued':
-            self.source.advance_discovery(run_id)
+            self.source.advance_discovery(run_id, lease=lease)
             return True
         if qualified >= run.config.opportunity_target:
-            self._finish(run_id, 'completed', 'opportunity_target_reached')
+            self._finish(run_id, 'completed', 'opportunity_target_reached', lease)
             return True
         if candidate is None:
             with self.store.engine.connect() as conn:
@@ -208,39 +227,39 @@ class CampaignCoordinator:
                     AND (status IN ('failed','skipped','cancelled') OR reason IN (
                         'http_unavailable','contact_unavailable','contact_budget_exhausted'))
                 """), {'id': run_id}).scalar_one()
-            self._finish(run_id, 'partial' if failed else 'completed', 'candidate_queue_exhausted')
+            self._finish(run_id, 'partial' if failed else 'completed', 'candidate_queue_exhausted', lease)
             return True
         company_id = candidate['company_id']
         if candidate_expired:
-            self._record_candidate(run_id, company_id, 'skipped', 'candidate_deadline_exceeded')
+            self._record_candidate(run_id, company_id, 'skipped', 'candidate_deadline_exceeded', lease)
             return True
         company = self.discovery.get(company_id)
         if company is None:
-            self._record_candidate(run_id, company_id, 'failed', 'company_unavailable')
+            self._record_candidate(run_id, company_id, 'failed', 'company_unavailable', lease)
             return True
         if match_fixture(company) is None or eligibility(company).status != 'supported_fixture':
-            self._evaluate(run, company_id, None, None, 'unresolved_fixture_identity')
+            self._evaluate(run, company_id, None, None, 'unresolved_fixture_identity', lease)
             return True
         http = self._owned(run_id, company_id, 'http')
         if http is None:
             try:
-                self.children.dispatch(run_id, company_id, 'http')
+                self.children.dispatch(run_id, company_id, 'http', lease=lease)
             except BudgetExceeded:
-                self._record_candidate(run_id, company_id, 'skipped', 'resource_budget_exhausted')
+                self._record_candidate(run_id, company_id, 'skipped', 'resource_budget_exhausted', lease)
             return True
         if http.status not in ('completed','partial') or not isinstance(http.job.result, JobResult):
-            self._evaluate(run, company_id, http, None, 'http_unavailable')
+            self._evaluate(run, company_id, http, None, 'http_unavailable', lease)
             return True
         contact = self._owned(run_id, company_id, 'contact')
         if 'contact' in run.config.stages and contact is None:
             try:
-                self.children.dispatch(run_id, company_id, 'contact')
+                self.children.dispatch(run_id, company_id, 'contact', lease=lease)
             except BudgetExceeded:
-                self._evaluate(run, company_id, http, None, 'contact_budget_exhausted')
+                self._evaluate(run, company_id, http, None, 'contact_budget_exhausted', lease)
             return True
         self._evaluate(run, company_id, http, contact,
                        'research_evaluated' if contact is None or contact.status in ('completed','partial')
-                       else 'contact_unavailable')
+                       else 'contact_unavailable', lease)
         return True
 
     def tick(self) -> bool:
