@@ -134,6 +134,14 @@ _OTHER = _row('forge-002', 'North Forge (fictional)', 'Sample South', 'https://s
 _REFRESH = {**_FIRST, 'observed_at': '2026-12-05T09:15:00Z', 'website_url': 'https://conflict.example.test/'}
 _RECORDINGS: dict[str, tuple[Status, list[dict]]] = {
     'forge': ('ok', [_FIRST, _ALIAS, _OTHER]),
+    'campaign demo': ('ok', [
+        _row('campaign-lumen', 'Lumen Tools (fictional)', 'Sample North', 'https://lumen-tools.example.test/'),
+        _row('campaign-lumen-alias', 'Lumen Toolworks (fictional)', 'Sample North',
+             'https://lumen-tools.example.test/', alias_of='campaign-lumen'),
+        _row('campaign-cedar', 'Cedar Instruments (fictional)', 'Sample South', 'https://cedar-instruments.example.test/'),
+        _row('campaign-sable', 'Sable Components (fictional)', 'Sample North', 'https://sable-components.example.test/'),
+        _row('campaign-unresolved', 'Quartz Supply (fictional)', 'Sample South', None),
+    ]),
     'forge refresh': ('ok', [_REFRESH]),
     'missing website': ('ok', [_row('no-site', 'Sample Tools (fictional)', 'Sample North', None)]),
     'invalid website': ('ok', [_row('invalid-site', 'Sample Invalid Site (fictional)', 'Sample North', 'file:///not-a-site')]),
