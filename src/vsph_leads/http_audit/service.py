@@ -119,6 +119,19 @@ class AuditService:
             conn.commit()
         return result
 
+    def get_audit(self, company_id: str, audit_id: str) -> AuditRead:
+        """Read a specific immutable audit, independent of history pagination."""
+        with self.engine.connect() as conn:
+            conn.exec_driver_sql('BEGIN')
+            raw = conn.execute(select(self.audits.c.result_json).where(
+                self.audits.c.company_id == company_id, self.audits.c.id == audit_id)).scalar_one_or_none()
+            if raw is None:
+                raise LookupError('HTTP audit not found in company scope')
+            result = self._read(conn, raw)
+            if result.id != audit_id or result.company_id != company_id:
+                raise ValueError('Stored audit scope mismatch')
+            return result
+
     def history(self, company_id: str, limit: int=10, offset: int=0) -> AuditPage:
         if not 1<=limit<=20 or not 0<=offset<=10000:
             raise ValueError('Invalid history bounds')
