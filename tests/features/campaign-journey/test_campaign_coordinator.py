@@ -44,12 +44,12 @@ def workspace(tmp_path):
         engine.dispose()
 
 
-def queued(engine, **kwargs):
+def queued(engine, *, provider='none', **kwargs):
     store = CampaignStore(engine)
     draft = store.create_draft(CampaignDraftRequest(
         name='Automatic campaign', skill=DraftRequest(schema_version=1,
         skill_id='opportunity_finder', skill_version=1,
-        inputs={'query': 'campaign demo', 'candidate_limit': 5}), **kwargs))
+        inputs={'query': 'campaign demo', 'candidate_limit': 5, 'provider': provider}), **kwargs))
     return store._record_queued_snapshot(draft.id, QueueRequest(
         request_id='confirmed-launch', draft_revision=1, confirmed=True))
 
@@ -273,3 +273,62 @@ def test_concurrent_parent_claims_have_one_winner(workspace):
     assert len(winners) == 1
     release(coordinator.store, winners[0])
     assert coordinator.advance(run.id)
+
+
+@pytest.mark.parametrize('provider', ['openai', 'ollama'])
+def test_adaptive_campaign_uses_owned_mock_child_and_budget(workspace, provider):
+    from vsph_leads.durable_run.contracts import AdaptiveRunConfig, AdaptiveJobResult
+    engine, discovery, audit, durable, qualification, coordinator = workspace
+    run = queued(engine, provider=provider, opportunity_target=1,
+                 stages=StageOptions(adaptive=True))
+    coordinator.activate(run.id, confirmed=True)
+    done = drain(engine, discovery, audit, run.id)
+    assert done.status == 'completed' and done.stop_reason == 'opportunity_target_reached'
+    candidate = coordinator.source.candidates(run.id)[0]
+    assert candidate.status == 'qualified'
+    with engine.connect() as conn:
+        links = {row.stage: row.child_run_id for row in conn.execute(text("""
+            SELECT stage, child_run_id FROM campaign_children WHERE campaign_run_id=:id
+        """), {'id': run.id})}
+    assert set(links) == {'http','adaptive','contact'}
+    http = durable.get_run(links['http'])
+    adaptive = durable.get_run(links['adaptive'])
+    assert isinstance(adaptive.config, AdaptiveRunConfig)
+    assert adaptive.config.audit_id == http.job.result.audit_id
+    assert adaptive.config.provider == provider and adaptive.config.evidence == 'mocked'
+    assert isinstance(adaptive.job.result, AdaptiveJobResult)
+    result = adaptive.job.result
+    assert result.evidence == 'mocked' and result.findings
+    assert result.model_usage.attempted > 0 and result.tool_usage.attempted > 0
+    record = next(r for r in coordinator.source.reservations(run.id) if r.stage_id.endswith(':adaptive'))
+    assert record.allocation == Allowance(model_decisions=4, tool_calls=2)
+    assert record.attempted == Allowance(model_decisions=result.model_usage.attempted,
+                                         tool_calls=result.tool_usage.attempted)
+    assert record.confirmed == Allowance(model_decisions=result.model_usage.confirmed,
+                                         tool_calls=result.tool_usage.confirmed)
+    assert record.ambiguous == Allowance(model_decisions=result.model_usage.ambiguous,
+                                         tool_calls=result.tool_usage.ambiguous)
+    item = qualification.page().items[0]
+    assert item.assessment_id == candidate.assessment_id
+    assert item.adaptive_run_id == adaptive.id
+    assert set(item.adaptive_findings) <= {e.id for e in item.evidence if e.kind == 'http'}
+    assert item.contact_run_id is not None
+    stages = [e.payload['stage'] for e in coordinator.source.events(run.id)
+              if e.event_type == 'CHILD_QUEUED']
+    assert stages == ['http','adaptive','contact']
+
+
+def test_adaptive_budget_denial_never_dispatches_model_child(workspace):
+    engine, discovery, audit, _, qualification, coordinator = workspace
+    run = queued(engine, provider='ollama', stages=StageOptions(adaptive=True),
+                 campaign_limit=Allowance(source_requests=1, http_requests=160,
+                                          tool_calls=120, contact_requests=80))
+    coordinator.activate(run.id, confirmed=True)
+    done = drain(engine, discovery, audit, run.id)
+    assert done.status == 'partial'
+    first = coordinator.source.candidates(run.id)[0]
+    assert first.status == 'qualified' and first.reason == 'adaptive_budget_exhausted'
+    assert all(r.allocation.model_decisions == 0 for r in coordinator.source.reservations(run.id))
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM campaign_children WHERE stage='adaptive'")).scalar_one() == 0
+    assert all(item.adaptive_run_id is None for item in qualification.page().items)
