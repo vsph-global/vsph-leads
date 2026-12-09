@@ -2,7 +2,7 @@
 
 - Milestone: M5
 - Track: Core
-- Status: IN_REVIEW (Windows automated verification passed; visual review and human acceptance pending)
+- Status: DONE (on merge)
 - Owner: @ThunderKhan
 - Branch: `tct/TCT-016-overview`
 - Original base: `1e296ca0d2a03219cbb2c1b3de679c870f123f6f`
@@ -27,10 +27,10 @@ Paths are proposed until verified against the actual tree. No unrelated scaffold
 
 ## Acceptance and verification
 
-- [ ] Counts reconcile with scoped distinct records, empty/partial/error and unavailable states; recent leads link to detail; no inference or fake metric. Qualification/review metrics appear only once existing contracts provide them; final integrated journey checks them.
+- [x] Counts reconcile with scoped distinct records, empty/partial/error and unavailable states; recent leads link to detail; no inference or fake metric. Qualification/review metrics appear only once existing contracts provide them; final integrated journey checks them.
 - [x] Demonstrate the outcome at the highest useful public seam; focused regression and applicable negative checks, then existing relevant suite.
 - [x] Verify actual diff against write boundary, compatibility with current upstream and no unauthorized external effects.
-- [ ] Record tested revision, commands/results, limitations and applicable human review in the single PR.
+- [x] Record tested revision, commands/results, limitations and applicable human review in the single PR (evidence recorded in this branch; PR submission remains a maintainer action).
 
 Read [workflow](README.md), [parallel rules](PARALLEL.md), [06_design.md](../06_design.md), [16_DISCOVERY_WORKSPACE.md](../16_DISCOVERY_WORKSPACE.md), [10_DATA.md](../10_DATA.md). Use [ENGINEERING](../../ENGINEERING.md) and actual manifests. All data synthetic unless separately authorized.
 
@@ -71,4 +71,8 @@ Owner-supplied terminal output, tested code revision `555436b05ca521c1eeabc8f4ac
 - PASS: python -m pytest -q -ra: 248 passed, 1 skipped in 145.39s. Skip: tests/features/browser-audit/test_browser_artifacts.py:44, symlink creation unavailable on host. Existing Starlette/AnyIO deprecation warning.
 - PASS: git diff --check upstream/main...HEAD; 22 changed files, 1211 insertions, 43 deletions at tested code revision; 0 behind/9 ahead. Local untracked .venv and egg-info are excluded from commits.
 - PASS: separate temporary SQLite demo initialized; synthetic seed, recorded broken HTTP audit, qualification (51–81 provisional interval), recorded discovery and loopback Uvicorn startup succeeded.
-- Pending: actual screenshot inspection (console screenshot listing blank despite passing browser tests), independent human visual/acceptance review, PR review and merge. Do not infer live commercial evidence. The follow-up commit changes documentation only; executable verification applies to the revision above.
+- At verification time: actual screenshot inspection was unavailable to the agent (console screenshot listing blank despite passing browser tests); human acceptance was then pending. See final acceptance below. PR submission and merge remain maintainer actions. Do not infer live commercial evidence. The follow-up commit changes documentation only; executable verification applies to the revision above.
+
+### Final human acceptance — 2026-12-09
+
+@ThunderKhan explicitly granted final human acceptance of tested code revision `555436b05ca521c1eeabc8f4ac69f515ece5f4cb` and instructed that TCT-016 be marked done. This records owner acceptance, not an assertion of an independent peer review or agent inspection of screenshot files. All required automated checks passed as documented above. Status is DONE (on merge) per the ticket workflow; the single implementation PR still requires submission and human merge. No executable files changed in this closure commit.

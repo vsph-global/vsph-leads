@@ -1,6 +1,6 @@
 # TCT-016 Overview — integration boundary
 
-Integrated against accepted main through TCT-017. The shared writer slot was used for the minimal registration/navigation handoff only after the owner confirmed TCT-015 merged. Final Windows and browser verification remain pending.
+Integrated against accepted main through TCT-017. The shared writer slot was used for the minimal registration/navigation handoff only after the owner confirmed TCT-015 merged. Final Windows and browser verification passed; owner acceptance recorded on 2026-12-09.
 
 ## Read contract
 
@@ -12,7 +12,7 @@ GET /api/overview returns exact workspace-wide distinct company and audit/run st
 - Root Discover remains backward-compatible; the workspace navigation opens `/?view=overview`. Search query, offset and session selection are preserved. Overview company links open the requested profile section; run links use the stored handler and exact run ID, validated by the existing handler-specific clients before any stream begins.
 - Qualification uses the accepted TCT-015 service; latest assessment per opportunity; current human disposition from TCT-017 is shown separately; no speculative score or sale probability.
 - Navigation reads only; existing confirmation controls and independent worker remain unchanged. Browser history restores the surface, and switching companies clears stale section/run links.
-- Owner's baseline Windows test results: 213 passed, 1 skipped at 7cf158d (before TCT-015 and integration). Post-integration verification and screenshots are pending.
+- Owner's baseline Windows test results: 213 passed, 1 skipped at 7cf158d (before TCT-015 and integration). See final Windows execution evidence below for post-integration verification.
 
 ## Isolated verification at implementation commit
 
@@ -89,4 +89,4 @@ Review counts and displayed dispositions share a read transaction separate from 
 
 ## Final Windows execution evidence (2026-12-09)
 
-Owner supplied successful Windows output at `555436b05ca521c1eeabc8f4ac69f515ece5f4cb`: 7 focused tests (including 2 actual browser tests), 248 full-suite passes, 1 host symlink skip, 1 existing dependency deprecation warning. Typecheck, production build and Git diff check passed. A separate synthetic demo DB and loopback server started successfully. Screenshot listing was blank in the supplied console output; actual PNG inspection and human acceptance remain pending. See ticket for detailed evidence. This supersedes earlier NOT RUN statements for this tested revision only.
+Owner supplied successful Windows output at `555436b05ca521c1eeabc8f4ac69f515ece5f4cb`: 7 focused tests (including 2 actual browser tests), 248 full-suite passes, 1 host symlink skip, 1 existing dependency deprecation warning. Typecheck, production build and Git diff check passed. A separate synthetic demo DB and loopback server started successfully. Screenshot listing was blank in the supplied console output; agent PNG inspection was not performed. The owner subsequently granted explicit final human acceptance on 2026-12-09. Ticket status is DONE (on merge); maintainer PR submission and merge remain pending. See ticket for detailed evidence. This supersedes earlier NOT RUN statements for this tested revision only.
