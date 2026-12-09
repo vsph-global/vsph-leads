@@ -187,6 +187,10 @@ class CampaignStore:
             """), dict(id=run_id, draft=draft_id, revision=draft.revision,
                        request=spec.request_id, snapshot=plan.effective.model_dump_json(),
                        now=now.isoformat(), deadline=(now + timedelta(seconds=plan.effective.campaign_seconds)).isoformat()))
+            conn.execute(text("""
+                INSERT INTO campaign_events (campaign_run_id, sequence, event_type, created_at, payload_json)
+                VALUES (:id, 1, 'CAMPAIGN_QUEUED', :now, '{}')
+            """), dict(id=run_id, now=now.isoformat()))
             row = conn.execute(text('SELECT * FROM campaign_runs WHERE id = :id'),
                                {'id': run_id}).mappings().one()
             return _run(row)
