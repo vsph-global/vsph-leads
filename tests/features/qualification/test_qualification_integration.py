@@ -157,8 +157,39 @@ def test_migration_contacts_transaction_concurrency_and_backup(tmp_path):
         company = discovery.import_seed(Seed.model_validate(SEED)).business
         http = AuditService(engine, discovery)
         source = http.run(company.id, AuditRequest(request_id='migration', confirmed=True, fixture='broken'))
-        contacts = ContactService(engine, discovery)
-        contacts.run(company.id, ContactRequest(request_id='qualification-contact', confirmed=True, scenario='positive'))
+        # Seed the historical schema using an explicit synthetic fixture, not
+        # today's ContactService (which requires the later snapshot migration).
+        from uuid import NAMESPACE_URL, uuid5
+        from vsph_leads.contact_research.extract import ROLES, extract
+        from vsph_leads.contact_research.fixtures import STAMP, document
+        request = ContactRequest(request_id='qualification-contact', confirmed=True, scenario='positive')
+        run_id = str(uuid5(NAMESPACE_URL, f'vsph:contact-run:v1:{company.id}:{request.request_id}'))
+        recorded = document(request.scenario, request.page_limit)
+        supported = extract(recorded)['contacts']
+        assert supported and all(item['status'] == 'supported' for item in supported)
+        with engine.begin() as conn:
+            conn.exec_driver_sql("""
+                INSERT INTO contact_runs (id,company_id,job_id,scenario,request_json,status,
+                    pages_used,supported_count,unknown_count,captured_at,limitations_json,created_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+            """, (run_id, company.id, request.request_id, request.scenario, request.model_dump_json(),
+                  'completed', len(recorded['pages']), len(supported), 0, STAMP,
+                  json.dumps(['Synthetic legacy test fixture']), STAMP))
+            for item in supported:
+                kind = 'channel' if 'channel' in item else 'role'
+                value = item[kind]
+                contact_id = str(uuid5(NAMESPACE_URL, f'vsph:contact:v1:{company.id}:{kind}:{value.casefold()}'))
+                conn.exec_driver_sql("""
+                    INSERT INTO contacts (id,company_id,run_id,kind,value,normalized_value,role_rank,
+                        source_url,attribution,captured_at,excerpt,relevance_reason,limitations_json,
+                        first_observed_at,last_observed_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """, (contact_id, company.id, run_id, kind, value, value.casefold(),
+                      ROLES.get(value.casefold(), 5), item['source_url'], 'Synthetic contact fixture',
+                      item['captured_at'], item['excerpt'], item['relevance_reason'],
+                      json.dumps(item['limitations']), item['captured_at'], item['captured_at']))
+        legacy = ContactService(engine, discovery).page(company.id)
+        assert legacy.latest.id == run_id and len(legacy.items) == len(supported)
     finally:
         engine.dispose()
     initialize(db)
@@ -168,6 +199,10 @@ def test_migration_contacts_transaction_concurrency_and_backup(tmp_path):
         assert discovery.get(company.id) == company
         http = AuditService(engine, discovery)
         assert http.history(company.id).items == [source]
+        migrated_contacts = ContactService(engine, discovery)
+        assert migrated_contacts.page(company.id) == legacy
+        with pytest.raises(ValueError, match='no immutable evidence snapshot'):
+            migrated_contacts.run_page(company.id, run_id)
         svc = QualificationService(engine, discovery, http, BrowserAuditService(engine, discovery, http, db),
                                    DurableRunService(engine, discovery, http), ContactService(engine, discovery))
         spec = EvaluateRequest(confirmed=True, http_audit_id=source.id)
