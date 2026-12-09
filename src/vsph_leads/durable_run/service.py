@@ -10,6 +10,7 @@ from ..adaptive_research.evidence import scope_for_audit
 from ..adaptive_research.preflight import eligible as mock_eligible, mock_preflight
 from ..provider_settings.adapters import ProviderFailure
 from ..http_audit.service import AuditService, eligibility
+from ..http_audit.campaign_fixtures import match_fixture
 from ..skill_draft.registry import DraftRequest, preview
 from .contracts import (AdaptiveRunConfig, BudgetLimits, ContactRunConfig, DraftRead, EventBatch, RunConfig,
                         RunRead, SaveDraftRequest, StartRunRequest)
@@ -55,6 +56,12 @@ class DurableRunService:
         if target.status != 'supported_fixture' or target.target is None:
             raise DraftInvalid('The stored target is not eligible for synthetic research: '
                                + target.reason)
+        association = match_fixture(company)
+        if association is not None:
+            if body.draft.skill_id == 'website_audit' and body.fixture != association.http_fixture:
+                raise DraftInvalid('Selected HTTP recording is not available for this target.')
+            if body.draft.skill_id == 'contact_research' and body.scenario != association.contact_scenario:
+                raise DraftInvalid('Selected contact recording is not available for this target.')
         if body.draft.skill_id == 'website_audit':
             config = RunConfig(
                 company_id=company.id, business_name=company.business_name,
