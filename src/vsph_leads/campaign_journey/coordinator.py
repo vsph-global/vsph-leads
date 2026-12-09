@@ -95,6 +95,8 @@ class CampaignCoordinator:
                 return run
             if linked is not None:
                 return run
+            if run.status == 'cancelling':
+                status, reason = 'cancelled', 'cancelled_by_user'
             now = datetime.now(timezone.utc).isoformat()
             candidate_status = 'cancelled' if status == 'cancelled' else 'skipped'
             conn.execute(text("""
@@ -108,7 +110,12 @@ class CampaignCoordinator:
             run, candidate, linked, _ = self._state(conn, run_id)
             if run.status != 'running' or candidate is None or candidate['company_id'] != company_id or linked:
                 return False
-            now = datetime.now(timezone.utc).isoformat()
+            now_dt = datetime.now(timezone.utc)
+            if assessment is not None and (now_dt >= run.deadline_at or (
+                    candidate['started_at'] and now_dt >= datetime.fromisoformat(candidate['started_at'])
+                    + timedelta(seconds=run.config.candidate_seconds))):
+                return False
+            now = now_dt.isoformat()
             if assessment is not None and (assessment.company_id != company_id or assessment.outcome.value != status):
                 raise CampaignConflict('Assessment scope or outcome mismatch.')
             assessment_id = assessment.assessment_id if assessment else None
@@ -139,12 +146,19 @@ class CampaignCoordinator:
     def _owned(self, run_id, company_id, stage):
         with self.store.engine.connect() as conn:
             link = self.children._link(conn, run_id, company_id, stage)
-            return None if link is None else self.children._child(conn, link)
+            if link is None:
+                return None
+            if link['reconciled_at'] is None:
+                raise CampaignConflict('Child has not been reconciled.')
+            return self.children._child(conn, link)
 
     def _evaluate(self, run, company_id, http, contact, reason):
         # All explicit evidence IDs originate from reconciled owned children.
         audit_id = http.job.result.audit_id if http and isinstance(http.job.result, JobResult) else None
-        contact_id = contact.job.result.contact_run_id if contact and isinstance(contact.job.result, ContactJobResult) else None
+        contact_id = (contact.job.result.contact_run_id if contact and contact.status in ('completed','partial')
+                      and isinstance(contact.job.result, ContactJobResult) else None)
+        if run.source_run_id is None:
+            raise CampaignConflict('Qualification requires committed campaign source evidence.')
         result = self.qualification.evaluate(company_id,
             EvaluateRequest(confirmed=True, http_audit_id=audit_id),
             campaign_source_run_id=run.source_run_id, campaign_contact_run_id=contact_id)
@@ -191,7 +205,8 @@ class CampaignCoordinator:
             with self.store.engine.connect() as conn:
                 failed = conn.execute(text("""
                     SELECT count(*) FROM campaign_candidates WHERE campaign_run_id = :id
-                    AND status IN ('failed','skipped','cancelled')
+                    AND (status IN ('failed','skipped','cancelled') OR reason IN (
+                        'http_unavailable','contact_unavailable','contact_budget_exhausted'))
                 """), {'id': run_id}).scalar_one()
             self._finish(run_id, 'partial' if failed else 'completed', 'candidate_queue_exhausted')
             return True
