@@ -81,6 +81,24 @@ class DiscoveryService:
             return ImportResult(created=created, business=self._read(connection, row))
 
     def discover(self, request: SourceRequest) -> SourceResult:
+        with self.engine.connect() as connection:
+            connection.exec_driver_sql('BEGIN IMMEDIATE')
+            try:
+                result = self.discover_in_transaction(connection, request)
+                connection.commit()
+                return result
+            except BaseException:
+                connection.rollback()
+                raise
+
+    def discover_in_transaction(self, connection, request: SourceRequest) -> SourceResult:
+        """Replay the fixed in-memory source in a caller-owned immediate transaction.
+
+        Only the recorded adapter is supported. Never use this seam for network
+        acquisition. The caller owns commit/rollback, including campaign links.
+        """
+        if not connection.in_transaction() or connection.engine is not self.engine:
+            raise ValueError('An active transaction on the discovery engine is required.')
         acquisition = RecordedSourceAdapter().acquire(request)
         run_id = stable_id('recorded-run', request.model_dump(), acquisition.model_dump(mode='json'))
         result = SourceResult(run_id=run_id, source_id=request.source_id, query=request.query,
@@ -89,23 +107,17 @@ class DiscoveryService:
                               next_cursor=acquisition.next_cursor, requests_used=acquisition.requests_used,
                               request_limit=request.request_limit, candidate_limit=request.candidate_limit,
                               city=request.city, industry=request.industry, cursor=request.cursor)
-        # No writes on denied policy or zero request budget.
         if not acquisition.requests_used:
             return result
-        with self.engine.connect() as connection:
-            # Serialize read/resolve/write across concurrent processes before inspecting aliases.
-            connection.exec_driver_sql('BEGIN IMMEDIATE')
-            previous = connection.execute(select(self.runs.c.result_json).where(self.runs.c.id == run_id)).scalar_one_or_none()
-            if previous is not None:
-                connection.commit()
-                return SourceResult.model_validate_json(previous)
-            connection.execute(insert(self.runs).values(id=run_id, result_json=result.model_dump_json()))
-            for candidate in acquisition.candidates:
-                company_id = self._persist_candidate(connection, request.source_id, candidate, run_id)
-                if company_id not in result.company_ids:
-                    result.company_ids.append(company_id)
-            connection.execute(self.runs.update().where(self.runs.c.id == run_id).values(result_json=result.model_dump_json()))
-            connection.commit()
+        previous = connection.execute(select(self.runs.c.result_json).where(self.runs.c.id == run_id)).scalar_one_or_none()
+        if previous is not None:
+            return SourceResult.model_validate_json(previous)
+        connection.execute(insert(self.runs).values(id=run_id, result_json=result.model_dump_json()))
+        for candidate in acquisition.candidates:
+            company_id = self._persist_candidate(connection, request.source_id, candidate, run_id)
+            if company_id not in result.company_ids:
+                result.company_ids.append(company_id)
+        connection.execute(self.runs.update().where(self.runs.c.id == run_id).values(result_json=result.model_dump_json()))
         return result
 
     def _persist_candidate(self, connection, source_id: str, candidate: RecordedCandidate, run_id: str) -> str:
