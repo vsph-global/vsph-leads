@@ -1,5 +1,6 @@
 """Independent worker loop; the API only enqueues, this process executes."""
 import time
+from pathlib import Path
 from uuid import uuid4
 
 from sqlalchemy.engine import Engine
@@ -9,6 +10,10 @@ from ..adaptive_research.durable import AdaptiveJobHandler
 from ..contact_research.service import ContactService
 from ..discovery.service import DiscoveryService
 from ..http_audit.service import AuditService
+from ..campaign_journey.coordinator import CampaignCoordinator
+from ..browser_audit.service import BrowserAuditService
+from ..qualification.service import QualificationService
+from .service import DurableRunService
 from .contracts import BudgetUsage
 from .jobs import AuditJobHandler, JobContext, JobHandler
 from .store import LeasedJob, RunStore, StaleLease
@@ -105,14 +110,20 @@ def run_worker(engine: Engine, discovery: DiscoveryService, audit: AuditService,
     store = RunStore(engine)
     handlers = _handlers(discovery, audit)
     owner = owner or 'worker-' + uuid4().hex[:12]
+    durable = DurableRunService(engine, discovery, audit)
+    browser = BrowserAuditService(engine, discovery, audit, Path(engine.url.database))
+    qualification = QualificationService(engine, discovery, audit, browser, durable, ContactService(engine, discovery))
+    campaigns = CampaignCoordinator(engine, discovery, durable, qualification)
     processed = 0
     while True:
         store.reconcile()
+        progressed = campaigns.tick()
         leased = store.lease(owner, lease_seconds)
         if leased is None:
             if once:
                 break
-            time.sleep(poll_seconds)
+            if not progressed:
+                time.sleep(poll_seconds)
             continue
         try:
             _execute(store, handlers, leased)
