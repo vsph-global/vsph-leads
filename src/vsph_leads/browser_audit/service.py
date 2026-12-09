@@ -19,6 +19,7 @@ from .artifacts import Artifacts, regular
 from .contracts import (ArtifactRead, BrowserAuditRead, BrowserObservation, BrowserPage,
                         BrowserRequest, CaptureRead, Measurement)
 from .worker import capture_bounded
+from .capture import CAMPAIGN_BROWSER_FIXTURES, fixture_allowed
 
 _HEAVY = Lock()
 LIMITATIONS = [
@@ -122,7 +123,8 @@ class BrowserAuditService:
         company=self.discovery.get(company_id)
         if company is None: raise LookupError('Company not found')
         target = eligibility(company)
-        if target.status == 'supported_fixture' and target.target != TARGET:
+        if (target.status == 'supported_fixture' and target.target != TARGET
+                and target.target not in CAMPAIGN_BROWSER_FIXTURES):
             return target.model_copy(update={'status': 'candidate_unverified',
                 'reason': 'Browser recording is not available for this synthetic target.'})
         return target
@@ -154,10 +156,12 @@ class BrowserAuditService:
     def run(self, company_id: str, spec: BrowserRequest) -> BrowserAuditRead:
         if not spec.confirmed: raise ValueError('Explicit synthetic confirmation required')
         target=self._eligibility(company_id)
-        if target.status!='supported_fixture' or target.target!=TARGET:
+        if target.status!='supported_fixture' or target.target is None:
             raise ValueError(target.reason)
+        if not fixture_allowed(spec.fixture, target.target):
+            raise ValueError('Browser fixture not available for selected target.')
         parent=self.http.get_evidence(company_id,spec.http_audit_id,spec.http_evidence_id)
-        if parent.check_id!='A-01' or parent.status!='pass' or parent.source_url!=TARGET:
+        if parent.check_id!='A-01' or parent.status!='pass' or parent.source_url!=target.target:
             raise ValueError('Passing scoped HTTP homepage evidence required')
         audit_id=identifier(f'vsph:browser-audit:v1:{company_id}:{spec.request_id}')
         with self.engine.connect() as conn:
@@ -171,10 +175,14 @@ class BrowserAuditService:
             captures=[]
             images=[]
             limits=list(LIMITATIONS)
+            if target.target != TARGET:
+                limits[0] = 'Controlled company-specific in-memory campaign fixture, not a real company website or a network navigation.'
             try:
-                raw=capture_bounded(spec.fixture,TARGET)
+                raw=capture_bounded(spec.fixture,target.target)
                 for item in raw:
                     m=Measurement.model_validate(item.measurement)
+                    if m.source_url != target.target:
+                        raise ValueError('Browser renderer returned a foreign target')
                     a=ArtifactRead(id=identifier(f'{audit_id}:{m.viewport}:png'),audit_id=audit_id,
                         company_id=company_id,viewport=m.viewport,captured_at=m.captured_at,
                         byte_size=len(item.png),sha256=hashlib.sha256(item.png).hexdigest())
@@ -188,7 +196,7 @@ class BrowserAuditService:
                 status='error'
                 limits.append('Browser capture unavailable, invalid or timed out; no website defect inferred. Check installed Chromium and local permissions.')
             result=BrowserAuditRead(id=audit_id,company_id=company_id,http_audit_id=spec.http_audit_id,
-                http_evidence_id=spec.http_evidence_id,website_target=TARGET,fixture=spec.fixture,
+                http_evidence_id=spec.http_evidence_id,website_target=target.target,fixture=spec.fixture,
                 started_at=started,completed_at=datetime.now(timezone.utc),status=status,limitations=limits,captures=captures)
             try:
                 with self.engine.connect() as conn:
