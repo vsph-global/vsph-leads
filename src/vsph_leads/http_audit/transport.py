@@ -4,7 +4,10 @@ from ipaddress import ip_address
 import re
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
+from .campaign_fixtures import BY_TARGET
+
 TARGET = 'https://aster.example.test/'
+APPROVED_TARGETS = frozenset((TARGET, *BY_TARGET))
 POLICY_VERSION = 'synthetic-http-v1'
 PATHS = {'/', '/home', '/services', '/contact', '/about'}
 REDIRECTS = {301, 302, 303, 307, 308}
@@ -26,12 +29,14 @@ def validated_url(raw: str) -> str:
     return urlunsplit((p.scheme, host, p.path or '/', p.query, ''))
 
 
-def scoped_url(raw: str, base: str = TARGET) -> str:
+def scoped_url(raw: str, base: str = TARGET, *, scope: str = TARGET) -> str:
+    if scope not in APPROVED_TARGETS:
+        raise ValueError('Unapproved synthetic fixture scope')
     if not raw or any(ord(c) <= 32 or ord(c) >= 127 or c == '\\' for c in raw):
         raise ValueError('Unsafe target')
     target = validated_url(urljoin(base, raw))
     p = urlsplit(target)
-    if p[:2] != urlsplit(TARGET)[:2] or p.path not in PATHS or p.query:
+    if p[:2] != urlsplit(scope)[:2] or p.path not in PATHS or p.query:
         raise ValueError('Outside approved fixture page plan')
     return target
 
@@ -82,7 +87,10 @@ class Result:
 
 class Replay:
     """Sequential immutable records; peer is a simulation, not OS egress proof."""
-    def __init__(self, pages: dict[str, RecordedResponse], request_limit: int = 8):
+    def __init__(self, pages: dict[str, RecordedResponse], request_limit: int = 8, *, target: str = TARGET):
+        if target not in APPROVED_TARGETS:
+            raise ValueError('Unapproved synthetic fixture target')
+        self.target = target
         if type(request_limit) is not int or not 0 <= request_limit <= 12 or len(pages) > 16:
             raise ValueError('Invalid replay bounds')
         self.pages = dict(pages)
@@ -91,9 +99,9 @@ class Replay:
 
     def fetch(self, raw: str) -> Result:
         try:
-            url = scoped_url(raw)
+            url = scoped_url(raw, self.target, scope=self.target)
         except ValueError:
-            return Result('blocked', TARGET, 'Target outside synthetic destination policy')
+            return Result('blocked', self.target, 'Target outside synthetic destination policy')
         chain: list[str] = []
         for hop in range(4):
             if url in chain:
@@ -131,7 +139,7 @@ class Replay:
                 return Result('error', url, 'Recorded response exceeds byte cap', chain=tuple(chain))
             if record.code in REDIRECTS:
                 try:
-                    target = scoped_url(record.location or '', url)
+                    target = scoped_url(record.location or '', url, scope=self.target)
                 except ValueError:
                     return Result('blocked', url, 'Unsafe or out-of-scope redirect denied', record.code, chain=tuple(chain))
                 if hop == 3:
