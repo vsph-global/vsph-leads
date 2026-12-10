@@ -1,7 +1,7 @@
 export const runStatuses = ['queued', 'running', 'recoverable', 'cancelling', 'completed', 'partial', 'cancelled', 'failed'] as const;
 export const auditStatuses = ['completed', 'partial', 'blocked', 'error'] as const;
 export const actions = ['resolve_website', 'resolve_identity', 'review_missing_website', 'inspect_evidence_gap', 'review_audit'] as const;
-export const runHandlers = ['synthetic_http_audit_v1','synthetic_contact_research_v1','synthetic_adaptive_research_v1'] as const;
+export const runHandlers = ['synthetic_http_audit_v1','synthetic_contact_research_v1','synthetic_adaptive_research_v1','synthetic_browser_audit_v1'] as const;
 export type RunHandler = typeof runHandlers[number];
 type RunStatus = typeof runStatuses[number];
 type AuditStatus = typeof auditStatuses[number];
