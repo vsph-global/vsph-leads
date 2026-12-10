@@ -13,6 +13,7 @@ from ..discovery.service import DiscoveryService
 from ..durable_run.contracts import AdaptiveJobResult, BrowserJobResult, ContactJobResult, JobResult, TERMINAL_RUNS
 from ..browser_audit.capture import CAMPAIGN_BROWSER_FIXTURES
 from ..adaptive_research.preflight import mock_preflight, eligible as mock_eligible
+from ..provider_settings.adapters import ProviderFailure
 from ..durable_run.service import DurableRunService
 from ..http_audit.campaign_fixtures import match_fixture
 from ..http_audit.service import eligibility
@@ -59,9 +60,13 @@ class CampaignCoordinator:
         if run.config.source_requests != 1:
             raise CampaignConflict('Only the bounded recorded source is enabled.')
         if 'adaptive' in run.config.stages:
-            if (run.config.provider not in ('openai','ollama')
-                    or not mock_eligible(mock_preflight(run.config.provider),
-                                         run.config.provider, run.config.model_id)):
+            try:
+                supported = (run.config.provider in ('openai','ollama')
+                             and mock_eligible(mock_preflight(run.config.provider),
+                                               run.config.provider, run.config.model_id))
+            except (ProviderFailure, ValueError):
+                supported = False
+            if not supported:
                 raise CampaignConflict('Mock capability preflight failed.')
         elif run.config.provider != 'none':
             raise CampaignConflict('Provider selection requires the adaptive stage.')
