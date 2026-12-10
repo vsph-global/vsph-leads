@@ -12,7 +12,7 @@ from ..provider_settings.adapters import ProviderFailure
 from ..http_audit.service import AuditService, eligibility
 from ..http_audit.campaign_fixtures import match_fixture
 from ..skill_draft.registry import DraftRequest, preview
-from .contracts import (AdaptiveRunConfig, BudgetLimits, ContactRunConfig, DraftRead, EventBatch, RunConfig,
+from .contracts import (AdaptiveRunConfig, BrowserRunConfig, BudgetLimits, ContactRunConfig, DraftRead, EventBatch, RunConfig,
                         RunRead, SaveDraftRequest, StartRunRequest)
 from .store import RunStore
 
@@ -132,6 +132,8 @@ class DurableRunService:
         draft = self.get_draft(draft_id)
         if not body.confirmed:
             raise RunConflict('Explicit run confirmation is required.')
+        if isinstance(draft.config, BrowserRunConfig):
+            raise RunConflict('Browser campaign jobs must be dispatched by the owning campaign.')
         run_id = str(uuid5(NAMESPACE_URL, f'vsph:run:v1:{draft_id}:{body.request_id}'))
         existing = self.store.get_run(run_id)
         if existing is not None:
