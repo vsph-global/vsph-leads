@@ -46,7 +46,7 @@ export function AuditSection({companyId}: {companyId:string}) {
   }
   const current=page?.offset===offset?page:null;
   const parents=(current?.items??[]).flatMap(a=>{
-    const o=a.observations.find(o=>o.check_id==='A-01'&&o.status==='pass'&&o.source_url==='https://aster.example.test/');
+    const o=a.observations.find(o=>o.check_id==='A-01'&&o.status==='pass'&&o.source_url===a.website_target);
     return o?[{auditId:a.id,evidenceId:o.evidence_id,label:a.fixture+' · '+a.completed_at}]:[];
   });
   return <section aria-label="Website audit" aria-busy={loading||running}>
