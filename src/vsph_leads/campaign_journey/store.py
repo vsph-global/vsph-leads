@@ -1,7 +1,6 @@
 """Local campaign persistence. No worker dispatch or external effects.
 
-The queue insertion primitive is reserved for a future server-authorized launch
-service. The current public draft service only creates, edits and reads drafts.
+Queue insertion is internal; the public launch service activates it atomically.
 """
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -157,40 +156,41 @@ class CampaignStore:
             return _run(row)
 
     def _record_queued_snapshot(self, draft_id: str, spec: QueueRequest) -> CampaignRunRead:
-        """Internal persistence primitive, not an execution authorization endpoint.
+        with self._write() as conn:
+            return self._queue_in_transaction(conn, draft_id, spec)
 
-        The future launch service must enforce execution preflight before calling
-        this method. Today no application router, CLI or worker calls it.
-        """
+    def _queue_in_transaction(self, conn: Connection, draft_id: str, spec: QueueRequest) -> CampaignRunRead:
+        """Freeze a confirmed snapshot inside the caller's serialized transaction."""
+        if conn.engine is not self.engine or not conn.in_transaction():
+            raise ValueError('Active campaign transaction required.')
         if not spec.confirmed:
             raise CampaignConflict('Explicit launch confirmation is required.')
-        with self._write() as conn:
-            old = conn.execute(text("""
-                SELECT * FROM campaign_runs WHERE draft_id = :id AND request_id = :request
-            """), dict(id=draft_id, request=spec.request_id)).mappings().one_or_none()
-            if old is not None:
-                if old['draft_revision'] != spec.draft_revision:
-                    raise CampaignConflict('Launch key already belongs to a different draft revision.')
-                return _run(old)
-            draft = _read_draft(conn, draft_id)
-            if draft.revision != spec.draft_revision:
-                raise CampaignConflict('Campaign draft changed since confirmation.')
-            plan = preview_campaign(draft.request)
-            if not plan.valid or plan.effective is None or plan.effective.source_requests == 0:
-                raise CampaignInvalid('Campaign configuration cannot be frozen for execution.')
-            now = _now()
-            run_id = str(uuid5(NAMESPACE_URL, f'vsph:campaign-run:v1:{draft_id}:{spec.request_id}'))
-            conn.execute(text("""
-                INSERT INTO campaign_runs (id, draft_id, draft_revision, request_id, snapshot_json,
-                    status, created_at, updated_at, deadline_at)
-                VALUES (:id, :draft, :revision, :request, :snapshot, 'queued', :now, :now, :deadline)
-            """), dict(id=run_id, draft=draft_id, revision=draft.revision,
-                       request=spec.request_id, snapshot=plan.effective.model_dump_json(),
-                       now=now.isoformat(), deadline=(now + timedelta(seconds=plan.effective.campaign_seconds)).isoformat()))
-            conn.execute(text("""
-                INSERT INTO campaign_events (campaign_run_id, sequence, event_type, created_at, payload_json)
-                VALUES (:id, 1, 'CAMPAIGN_QUEUED', :now, '{}')
-            """), dict(id=run_id, now=now.isoformat()))
-            row = conn.execute(text('SELECT * FROM campaign_runs WHERE id = :id'),
-                               {'id': run_id}).mappings().one()
-            return _run(row)
+        old = conn.execute(text("""
+            SELECT * FROM campaign_runs WHERE draft_id = :id AND request_id = :request
+        """), dict(id=draft_id, request=spec.request_id)).mappings().one_or_none()
+        if old is not None:
+            if old['draft_revision'] != spec.draft_revision:
+                raise CampaignConflict('Launch key already belongs to a different draft revision.')
+            return _run(old)
+        draft = _read_draft(conn, draft_id)
+        if draft.revision != spec.draft_revision:
+            raise CampaignConflict('Campaign draft changed since confirmation.')
+        plan = preview_campaign(draft.request)
+        if not plan.valid or plan.effective is None or plan.effective.source_requests == 0:
+            raise CampaignInvalid('Campaign configuration cannot be frozen for execution.')
+        now = _now()
+        run_id = str(uuid5(NAMESPACE_URL, f'vsph:campaign-run:v1:{draft_id}:{spec.request_id}'))
+        conn.execute(text("""
+            INSERT INTO campaign_runs (id, draft_id, draft_revision, request_id, snapshot_json,
+                status, created_at, updated_at, deadline_at)
+            VALUES (:id, :draft, :revision, :request, :snapshot, 'queued', :now, :now, :deadline)
+        """), dict(id=run_id, draft=draft_id, revision=draft.revision,
+                   request=spec.request_id, snapshot=plan.effective.model_dump_json(),
+                   now=now.isoformat(), deadline=(now + timedelta(seconds=plan.effective.campaign_seconds)).isoformat()))
+        conn.execute(text("""
+            INSERT INTO campaign_events (campaign_run_id, sequence, event_type, created_at, payload_json)
+            VALUES (:id, 1, 'CAMPAIGN_QUEUED', :now, '{}')
+        """), dict(id=run_id, now=now.isoformat()))
+        row = conn.execute(text('SELECT * FROM campaign_runs WHERE id = :id'),
+                           {'id': run_id}).mappings().one()
+        return _run(row)
