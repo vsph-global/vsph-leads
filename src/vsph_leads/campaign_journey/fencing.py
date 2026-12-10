@@ -67,6 +67,9 @@ def claim(store: CampaignStore, run_id: str, seconds: int = 30) -> ParentLease |
                 fencing_token=:token WHERE id=:id
         """), dict(id=run_id, owner=lease.owner, token=lease.token,
                    expiry=(now + timedelta(seconds=seconds)).isoformat()))
+        if row['lease_owner'] is not None:
+            from .discovery_stage import append_event
+            append_event(conn, run_id, 'RECOVERY_STARTED', {'fencing_token': lease.token}, now.isoformat())
         return lease
 
 
