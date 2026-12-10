@@ -85,7 +85,7 @@ class CompanySummary(BaseModel):
 
 
 RunHandler = Literal['synthetic_http_audit_v1', 'synthetic_contact_research_v1',
-                     'synthetic_adaptive_research_v1']
+                     'synthetic_adaptive_research_v1', 'synthetic_browser_audit_v1']
 
 
 class RunSummary(BaseModel):
