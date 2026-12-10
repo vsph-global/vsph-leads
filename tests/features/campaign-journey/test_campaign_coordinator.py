@@ -117,12 +117,17 @@ def test_unactivated_snapshot_is_not_executed(workspace):
     assert coordinator.source.candidates(run.id) == []
 
 
-def test_optional_stage_activation_is_rejected_not_silently_skipped(workspace):
+def test_browser_stage_activation_is_explicit_and_inert_until_worker(workspace):
     engine, _, _, _, _, coordinator = workspace
     run = queued(engine, stages=StageOptions(browser=True))
-    with pytest.raises(CampaignConflict, match='optional stages'):
-        coordinator.activate(run.id, confirmed=True)
+    with pytest.raises(CampaignConflict, match='confirmation'):
+        coordinator.activate(run.id)
     assert coordinator.active_ids() == []
+    coordinator.activate(run.id, confirmed=True)
+    assert coordinator.active_ids() == [run.id]
+    assert coordinator.source.candidates(run.id) == []
+    with engine.connect() as conn:
+        assert conn.execute(text('SELECT count(*) FROM jobs')).scalar_one() == 0
 
 
 def test_cancellation_only_cancels_owned_child(workspace):
@@ -332,3 +337,116 @@ def test_adaptive_budget_denial_never_dispatches_model_child(workspace):
     with engine.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM campaign_children WHERE stage='adaptive'")).scalar_one() == 0
     assert all(item.adaptive_run_id is None for item in qualification.page().items)
+
+
+def test_full_campaign_browser_adaptive_contact_and_scoped_qualification(workspace):
+    from vsph_leads.durable_run.contracts import BrowserJobResult, BrowserRunConfig
+    engine, discovery, audit, durable, qualification, coordinator = workspace
+    run = queued(engine, provider='ollama', stages=StageOptions(browser=True, adaptive=True))
+    coordinator.activate(run.id, confirmed=True)
+    done = drain(engine, discovery, audit, run.id)
+    assert done.status == 'partial' and done.stop_reason == 'candidate_queue_exhausted'
+    candidates = coordinator.source.candidates(run.id)
+    assert [c.status for c in candidates] == ['qualified','rejected','inconclusive','inconclusive']
+    assert all(c.assessment_id for c in candidates)
+    for candidate in candidates[:2]:
+        with engine.connect() as conn:
+            links = {row.stage: row.child_run_id for row in conn.execute(text("""
+                SELECT stage, child_run_id FROM campaign_children
+                WHERE campaign_run_id=:id AND company_id=:company
+            """), dict(id=run.id, company=candidate.company_id))}
+        assert set(links) == {'http','browser','adaptive','contact'}
+        http = durable.get_run(links['http'])
+        browser = durable.get_run(links['browser'])
+        assert isinstance(browser.config, BrowserRunConfig)
+        assert isinstance(browser.job.result, BrowserJobResult)
+        assert browser.config.http_audit_id == http.job.result.audit_id
+        assert browser.job.result.captures == 2
+        item = next(i for i in qualification.page().items if i.company_id == candidate.company_id)
+        assert item.assessment_id == candidate.assessment_id
+        assert item.adaptive_run_id == links['adaptive'] and item.contact_run_id is not None
+        refs = [e for e in item.evidence if e.kind == 'browser']
+        assert refs and all(e.parent_id == browser.job.result.browser_audit_id for e in refs)
+        assert {e.viewport for e in refs} == {'desktop','mobile'}
+        stages = [e.payload['stage'] for e in coordinator.source.events(run.id)
+                  if e.event_type == 'CHILD_QUEUED' and e.payload['company_id'] == candidate.company_id]
+        assert stages == ['http','browser','adaptive','contact']
+    ledger = coordinator.source.reservations(run.id)
+    browser_records = [r for r in ledger if r.stage_id.endswith(':browser')]
+    assert len(browser_records) == 2
+    assert all(r.allocation == r.attempted == r.confirmed == Allowance(browser_tasks=1, tool_calls=1)
+               and r.ambiguous == Allowance() for r in browser_records)
+    assert all(r.attempted is not None for r in ledger)
+
+
+def test_browser_budget_exhaustion_stops_before_second_browser(workspace):
+    engine, discovery, audit, _, qualification, coordinator = workspace
+    run = queued(engine, stages=StageOptions(browser=True),
+        campaign_limit=Allowance(source_requests=1, http_requests=160, browser_tasks=1,
+                                 tool_calls=120, contact_requests=80))
+    coordinator.activate(run.id, confirmed=True)
+    done = drain(engine, discovery, audit, run.id)
+    assert done.status == 'partial'
+    candidates = coordinator.source.candidates(run.id)
+    assert candidates[0].status == 'qualified'
+    assert candidates[1].status == 'inconclusive' and candidates[1].reason == 'browser_budget_exhausted'
+    records = [r for r in coordinator.source.reservations(run.id) if r.stage_id.endswith(':browser')]
+    assert len(records) == 1 and records[0].confirmed.browser_tasks == 1
+    cedar = next(i for i in qualification.page().items if i.company_id == candidates[1].company_id)
+    assert not any(e.kind == 'browser' for e in cedar.evidence)
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM campaign_children WHERE stage='browser'")).scalar_one() == 1
+
+
+def _queued_browser(workspace):
+    engine, discovery, audit, durable, _, coordinator = workspace
+    run = queued(engine, stages=StageOptions(browser=True))
+    coordinator.activate(run.id, confirmed=True)
+    coordinator.advance(run.id)  # discovery
+    coordinator.advance(run.id)  # queue HTTP
+    assert run_worker(engine, discovery, audit, once=True) == 1
+    coordinator.advance(run.id)  # reconcile HTTP
+    coordinator.advance(run.id)  # queue browser
+    with engine.connect() as conn:
+        child = conn.execute(text("SELECT child_run_id FROM campaign_children WHERE stage='browser'")).scalar_one()
+    return run, durable.get_run(child)
+
+
+def test_browser_campaign_cancellation_releases_unstarted_reservation(workspace):
+    _, _, _, durable, _, coordinator = workspace
+    run, browser = _queued_browser(workspace)
+    assert browser.status == 'queued'
+    coordinator.cancel(run.id)
+    coordinator.advance(run.id)
+    assert durable.get_run(browser.id).status == 'cancelled'
+    coordinator.advance(run.id)
+    coordinator.advance(run.id)
+    assert coordinator.store.get_run(run.id).status == 'cancelled'
+    record = next(r for r in coordinator.source.reservations(run.id) if r.stage_id.endswith(':browser'))
+    assert record.allocation == Allowance(browser_tasks=1, tool_calls=1)
+    assert record.charged == Allowance()
+
+
+def test_browser_campaign_interrupted_intent_retains_ambiguous_budget(workspace, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from vsph_leads.durable_run.contracts import BrowserCheckpoint
+    engine, discovery, audit, durable, _, coordinator = workspace
+    run, browser = _queued_browser(workspace)
+    leased = durable.store.lease('interrupted', 30)
+    assert leased.run_id == browser.id
+    durable.store.save_checkpoint(leased, BrowserCheckpoint(
+        phase='browser_intent', browser_request_id=browser.job.id))
+    with engine.begin() as conn:
+        conn.execute(text('UPDATE jobs SET lease_expires_at=:past WHERE id=:id'),
+                     dict(past=(datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat(), id=browser.job.id))
+    def forbidden(*args, **kwargs):
+        pytest.fail('Interrupted browser intent must not be replayed')
+    monkeypatch.setattr(BrowserAuditService, 'run', forbidden)
+    assert run_worker(engine, discovery, audit, once=True) == 1
+    coordinator.advance(run.id)
+    record = next(r for r in coordinator.source.reservations(run.id) if r.stage_id.endswith(':browser'))
+    assert record.charged == record.ambiguous == Allowance(browser_tasks=1, tool_calls=1)
+    assert record.confirmed == Allowance()
+    coordinator.advance(run.id)
+    first = coordinator.source.candidates(run.id)[0]
+    assert first.status == 'qualified' and first.reason == 'browser_unavailable'
