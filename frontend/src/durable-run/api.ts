@@ -81,7 +81,7 @@ const companyPath = (id:string) => '/api/durable/companies/'+encodeURIComponent(
 export function ownedHandlerRows(value:unknown,company:string,handler:string):unknown[]{
   if(!record(value)||!Array.isArray(value.items)||!num(value.total,100000)||value.items.length>100||
      !value.items.every(v=>record(v)&&v.company_id===company&&record(v.config)&&v.config.company_id===company&&
-       typeof v.config.handler==='string'&&['synthetic_http_audit_v1','synthetic_contact_research_v1','synthetic_adaptive_research_v1'].includes(v.config.handler)))
+       typeof v.config.handler==='string'&&['synthetic_http_audit_v1','synthetic_contact_research_v1','synthetic_adaptive_research_v1','synthetic_browser_audit_v1'].includes(v.config.handler)))
     throw new Error('Invalid or foreign history.');
   return value.items.filter(v=>record(v)&&record(v.config)&&v.config.handler===handler);
 }
