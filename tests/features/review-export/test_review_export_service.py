@@ -11,6 +11,7 @@ from uuid import NAMESPACE_URL, uuid5
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from vsph_leads.db import engine_for, initialize
 from vsph_leads.qualification.contracts import EvidenceRef, OpportunityRead, FactorRead, GateRead
@@ -198,12 +199,19 @@ def test_campaign_contact_uses_exact_immutable_observation_not_current_view(engi
     assessment = op.model_copy(update={'evidence': [op.evidence[0], ref]})
     with engine.begin() as conn:
         conn.execute(text('UPDATE contact_runs SET supported_count=1 WHERE id=:id'), {'id': run})
-        conn.execute(text('INSERT INTO contact_run_snapshots(run_id,snapshot_json) VALUES (:id,:snapshot)'),
-                     {'id': run, 'snapshot': json.dumps({'items': [item], 'unknown_items': []})})
         conn.execute(text('UPDATE opportunity_assessments SET snapshot_json=:payload WHERE id=:id'),
                      {'id': op.assessment_id, 'payload': assessment.model_dump_json()})
     service = ExportService(engine)
     req = selected(op, contacts=True)
+    # A legacy run without a snapshot must not fall back to current contacts.
+    missing = service.preview(req)
+    row = missing['records'][0]
+    assert row['contacts'] == [] and row['evidence'][1]['availability'] == 'missing'
+    with engine.begin() as conn:
+        conn.execute(text('INSERT INTO contact_run_snapshots(run_id,snapshot_json) VALUES (:id,:snapshot)'),
+                     {'id': run, 'snapshot': json.dumps({'items': [item], 'unknown_items': []})})
+    with pytest.raises(StalePreview):
+        confirm(service, req, missing)
     preview = service.preview(req)
     row = preview['records'][0]
     assert row['contacts'][0]['value'] == 'sales@aster.test'
@@ -212,9 +220,8 @@ def test_campaign_contact_uses_exact_immutable_observation_not_current_view(engi
     with engine.begin() as conn:
         conn.execute(text("UPDATE contacts SET value='info@aster.test' WHERE id='supported-one'"))
     assert json.loads(confirm(service, req, preview).data)['records'] == preview['records']
-    with engine.begin() as conn:
-        conn.execute(text('DELETE FROM contact_run_snapshots WHERE run_id=:id'), {'id': run})
-    with pytest.raises(StalePreview):
-        confirm(service, req, preview)
-    row = service.preview(req)['records'][0]
-    assert row['contacts'] == [] and row['evidence'][1]['availability'] == 'missing'
+    # The real migration protects snapshots from deletion; keep that guard intact.
+    with pytest.raises(IntegrityError, match='Contact run snapshot is immutable'):
+        with engine.begin() as conn:
+            conn.execute(text('DELETE FROM contact_run_snapshots WHERE run_id=:id'), {'id': run})
+    assert json.loads(confirm(service, req, preview).data)['records'] == preview['records']
