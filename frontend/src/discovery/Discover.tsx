@@ -4,6 +4,7 @@ import {CompareTable} from '../search-compare/CompareTable';
 import {SearchControls} from '../search-compare/Controls';
 import {readView, saveView, type View} from '../search-compare/session';
 import {RecordedDiscovery} from './RecordedDiscovery';
+import type {DraftRequest} from '../skill-draft/api';
 import {SkillLauncher} from '../skill-draft/SkillLauncher';
 import {ProviderSettings} from '../provider-settings/ProviderSettings';
 import {RankedOpportunities} from '../qualification/Qualification';
@@ -19,7 +20,7 @@ const asOf = (value: string) => new Date(value).toISOString();
 
 type LoadedPage = {key: string; items: CompanySummary[]; total: number; asOf: string; facets: Facets};
 
-export function Discover({compareOpen, setCompareOpen}: {compareOpen: boolean; setCompareOpen: (open: boolean) => void}) {
+export function Discover({compareOpen, setCompareOpen, onCampaign}: {compareOpen: boolean; setCompareOpen: (open: boolean) => void; onCampaign?: (skill:DraftRequest)=>void}) {
   const [workspace, setWorkspace] = useState(() => readWorkspace(new URL(window.location.href)));
   const {query, offset, companyId} = workspace;
   const selected = companyId !== null;
@@ -111,7 +112,7 @@ export function Discover({compareOpen, setCompareOpen}: {compareOpen: boolean; s
       <SearchControls filters={filters} facets={facets} onChange={changeFilters}
                       onClear={() => changeFilters(defaultFilters)}/>
     </section>
-    <SkillLauncher companyId={companyId}/>
+    <SkillLauncher companyId={companyId} onCampaign={onCampaign}/>
     <RecordedDiscovery onPersisted={() => {navigate(readWorkspace(new URL(window.location.href)).query, 0);}}/>
     <div className={'workspace' + (selected || compareOpen ? ' has-selection' : '')}>
       <section className="results" aria-label="Business results" aria-busy={loading || (!matches && !error)}>
