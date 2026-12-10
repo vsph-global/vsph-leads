@@ -16,7 +16,7 @@ from .configuration import CampaignDraftRequest, CampaignPreview, preview_campai
 from .coordinator import CampaignCoordinator
 from .discovery_stage import CampaignEvent, CandidateRead, TERMINAL, _row
 from .store import (CampaignConflict, CampaignRunRead, DraftRead, Id, QueueRequest,
-                    _read_draft, _run, _valid_draft)
+                    _run, _valid_draft)
 
 
 class DraftEdit(BaseModel):
@@ -56,6 +56,7 @@ class CampaignCandidate(BaseModel):
 class CampaignDetail(BaseModel):
     run: CampaignRunRead
     candidates: list[CampaignCandidate]
+    ranked: list[OpportunityRead]
     reservations: tuple[Reservation, ...]
     remaining: Allowance
     last_sequence: int
@@ -96,7 +97,6 @@ class CampaignService:
             exists = conn.execute(text('SELECT 1 FROM campaign_drafts WHERE id=:id'),
                                   {'id': draft_id}).scalar_one_or_none()
             if exists:
-                saved = _read_draft(conn, draft_id)
                 # A direct-launch replay must remain bound to its original revision.
                 old = conn.execute(text("""
                     SELECT * FROM campaign_runs WHERE draft_id=:id AND request_id=:key
@@ -170,11 +170,20 @@ class CampaignService:
                 candidates.append(CampaignCandidate(candidate=candidate,
                     business_name=company.business_name if company else None, children=children,
                     assessment=assessment))
+            # Same canonical ordering as qualification.page, but select only
+            # immutable assessment IDs associated with this campaign.
+            ranked = [OpportunityRead.model_validate_json(raw) for raw in conn.execute(text("""
+                SELECT a.snapshot_json FROM campaign_candidates c
+                JOIN opportunity_assessments a ON a.id=c.assessment_id AND a.company_id=c.company_id
+                WHERE c.campaign_run_id=:id
+                ORDER BY CASE a.outcome WHEN 'qualified' THEN 0 WHEN 'inconclusive' THEN 1 ELSE 2 END,
+                    a.lower_bp DESC,a.confidence_order,a.evidence_recency DESC,a.opportunity_id
+            """), {'id': run_id}).scalars()]
             ledger = self.coordinator.source._reservations(conn, run_id)
             sequence = conn.execute(text("""
                 SELECT coalesce(max(sequence),0) FROM campaign_events WHERE campaign_run_id=:id
             """), {'id': run_id}).scalar_one()
-            return CampaignDetail(run=run, candidates=candidates, reservations=ledger,
+            return CampaignDetail(run=run, candidates=candidates, ranked=ranked, reservations=ledger,
                 remaining=remaining(run.config.campaign_limit, ledger), last_sequence=sequence,
                 terminal=run.status in TERMINAL)
 
