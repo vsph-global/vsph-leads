@@ -2,7 +2,7 @@
 
 - Milestone: M4
 - Track: Core
-- Status: IN_REVIEW (implementation complete; automated verification passed; final acceptance and merge pending)
+- Status: DONE (implementation integrated in PR #27; owner-directed closure recorded in TCT-018)
 - Owner: @ThunderKhan
 - Blocked by: [TCT-013](TCT-013-adaptive-research.md), [TCT-014](TCT-014-contact-research.md)
 - Suggested parallel partner: [TCT-016](TCT-016-overview.md)
@@ -54,4 +54,10 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [10_DATA.md](../10_DA
 - Owner-supplied Windows PowerShell results at exact code revision `9589f17aaaed576708a0d92229e6ed350d0f6a24` (Python 3.12.10): discovery recovery 6/6, HTTP audit 2/2, qualification 23/23, TypeScript typecheck and Vite production build passed. Full `uv run pytest -q`: **233 passed, 0 failed, 1 skipped, 1 warning in 132.09 s**. All seven previous failures resolved. Committed, unstaged and staged `git diff --check` checks passed after fetching upstream main.
 - Commands: `uv run pytest -v tests/features/discovery/test_seed_recovery.py`, `uv run pytest -v tests/features/http-audit/test_http_audit_service.py`, `uv run pytest -v tests/features/qualification`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build`, `uv run pytest -q`, `git diff --check upstream/main...HEAD`, `git diff --check`, `git diff --cached --check`.
 - One skip reason not shown in output; Starlette/AnyIO deprecation warning and untracked generated `src/vsph_leads.egg-info/` noted. No production activity. Manual sample/visual acceptance and distinct human review or documented exact-revision narrow risk acceptance for migration/shared-contract changes remain unrecorded.
-- Implementation and automated verification complete. Owner requested closure; [implementation PR #27](https://github.com/vsph-global/vsph-leads/pull/27) is open, not merged. Formal DONE (on merge) remains gated by repository review rules. This documentation-only update does not change the tested code.
+- Implementation and automated verification complete. Owner requested closure; [implementation PR #27](https://github.com/vsph-global/vsph-leads/pull/27) is open, not merged. At the time of this entry, formal closure was still gated by repository review rules. This documentation-only update did not change the tested code.
+
+### Closure reconciliation — 2026-12-10
+
+- Confirmed that PR #27 was integrated as [upstream commit a1897d57536874e8dfc7a4ac725f2ae594f228a8](https://github.com/vsph-global/vsph-leads/commit/a1897d57536874e8dfc7a4ac725f2ae594f228a8), an ancestor of upstream main at d051f747e8442b7bbce905a18842e3af0d8d98e3. The earlier open-PR status was historical, not current.
+- Owner @ThunderKhan directed closure of TCT-015 on 2026-12-10 after being informed of the outstanding human-acceptance requirement and migration/shared-contract review risk. Record this as owner-directed narrow acceptance of the synthetic qualification implementation at the documented tested revision 9589f17aaaed576708a0d92229e6ed350d0f6a24 and integrated commit above, relying on its recorded 233 passing tests and subsequent TCT-018 regression at daf8d29c98100765590d5af3352a3566899b4248 (340 passed, one Windows symlink skip). This is not an independent human review or a claim that unperformed manual visual/sample checks occurred. Historical acceptance checkboxes and evidence are preserved rather than retroactively asserting unrecorded checks.
+- Closure applies only to the existing synthetic qualification scope, with its provisional rubric, documented limitations and no production/live-data authorization. It does not approve TCT-018's new migration or concurrency/shared-contract changes. Record reconciliation in the otherwise-needed TCT-018 PR under the ticket workflow; no standalone status PR and no change to qualification code.
