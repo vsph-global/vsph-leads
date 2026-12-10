@@ -55,7 +55,11 @@ def test_campaign_operator_workflow_and_reconnect(tmp_path):
     initialize(db)
     with serve(db) as base, sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,
-            chromium_sandbox=True, args=['--host-resolver-rules=MAP * ~NOTFOUND'])
+            chromium_sandbox=True, args=[
+                # Permit the exact IPv4 loopback used by the local app only.
+                '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+                '--no-proxy-server',
+            ])
         context = browser.new_context(viewport={'width':1366,'height':768})
         errors = []
         external = []
