@@ -137,7 +137,7 @@ export function SkillLauncher({companyId,onCampaign}: {companyId: string | null;
           <div role="status">{pending ? 'Validating locally.' : plan ? plan.valid ? 'Configuration is valid. Execution is disabled.' : 'Validation found errors.' : 'No current preview. Review inputs and request validation.'}</div>
           {error && <p role="alert" className="skill-error">{error}</p>}
           {plan && <Preview plan={plan} skill={active}/>}
-          <p>{active.reason}</p>{active.skill_id==='opportunity_finder'&&plan?.valid&&onCampaign&&<button type="button" onClick={()=>onCampaign(plan.requested)}>Configure campaign</button>}{active.skill_id === 'compare_leads' ? <button type="button" disabled>Compare stored leads (unavailable)</button> : <button type="button" disabled>Start research (unavailable)</button>}
+          <p>{active.reason}</p>{active.skill_id==='opportunity_finder'&&plan?.valid&&onCampaign&&<button type="button" onClick={()=>onCampaign({...plan.requested,inputs:plan.effective??plan.requested.inputs})}>Configure campaign</button>}{active.skill_id === 'compare_leads' ? <button type="button" disabled>Compare stored leads (unavailable)</button> : <button type="button" disabled>Start research (unavailable)</button>}
         </section>
       </div>
     </div>}
