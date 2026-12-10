@@ -5,6 +5,8 @@ network acquisition, live inference, or implicit public execution endpoint.
 All research effects use bounded synthetic handlers.
 """
 from datetime import datetime, timedelta, timezone
+import json
+import logging
 
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
@@ -19,7 +21,7 @@ from ..http_audit.campaign_fixtures import match_fixture
 from ..http_audit.service import eligibility
 from ..qualification.contracts import EvaluateRequest
 from ..qualification.service import QualificationService
-from .budget import BudgetExceeded
+from .budget import Allowance, BudgetExceeded, remaining
 from .child_jobs import CampaignChildJobs
 from .discovery_stage import CampaignDiscovery, TERMINAL, _row, _terminate, append_event
 from .store import CampaignConflict, CampaignRunRead, CampaignStore, _run
@@ -116,10 +118,17 @@ class CampaignCoordinator:
                 status, reason = 'cancelled', 'cancelled_by_user'
             now = datetime.now(timezone.utc).isoformat()
             candidate_status = 'cancelled' if status == 'cancelled' else 'skipped'
+            unfinished = conn.execute(text("""
+                SELECT company_id FROM campaign_candidates WHERE campaign_run_id=:id
+                AND status IN ('pending','running') ORDER BY position
+            """), {'id': run_id}).scalars().all()
             conn.execute(text("""
                 UPDATE campaign_candidates SET status = :status, reason = :reason, updated_at = :now
                 WHERE campaign_run_id = :id AND status IN ('pending','running')
             """), dict(id=run_id, status=candidate_status, reason=reason, now=now))
+            for company_id in unfinished:
+                append_event(conn, run_id, 'CANDIDATE_TERMINATED', dict(company_id=company_id,
+                    status=candidate_status, reason=reason, assessment_id=None), now)
             return _terminate(conn, run_id, status, reason, now)
 
     def _record_candidate(self, run_id, company_id, status, reason, lease):
@@ -251,7 +260,21 @@ class CampaignCoordinator:
                         'adaptive_unavailable','adaptive_budget_exhausted',
                         'browser_unavailable','browser_budget_exhausted'))
                 """), {'id': run_id}).scalar_one()
-            self._finish(run_id, 'partial' if failed else 'completed', 'candidate_queue_exhausted', lease)
+                raw = conn.execute(text("""
+                    SELECT payload_json FROM campaign_events WHERE campaign_run_id=:id
+                    AND event_type='DISCOVERY_COMPLETED'
+                """), {'id':run_id}).scalar_one_or_none()
+                source = json.loads(raw) if raw else {}
+                budget_skips = conn.execute(text("""
+                    SELECT count(*) FROM campaign_candidates WHERE campaign_run_id=:id
+                    AND reason='resource_budget_exhausted'
+                """), {'id':run_id}).scalar_one()
+                available = remaining(run.config.campaign_limit, self.source._reservations(conn, run_id))
+            reason = ('resource_budget_exhausted' if budget_skips and not
+                      Allowance(http_requests=run.config.http_requests, tool_calls=1).fits(available)
+                      else 'candidate_limit_reached' if source.get('next_cursor') is not None
+                      else 'candidate_queue_exhausted')
+            self._finish(run_id, 'partial' if failed else 'completed', reason, lease)
             return True
         company_id = candidate['company_id']
         if candidate_expired:
@@ -314,6 +337,28 @@ class CampaignCoordinator:
                        else 'contact_unavailable', lease, adaptive=adaptive, browser=browser)
         return True
 
+    def _record_step_failure(self, run_id: str) -> bool:
+        """Isolate candidate-level missing/invalid evidence without fabricating a result."""
+        lease = claim(self.store, run_id)
+        if lease is None:
+            return False
+        try:
+            with self.store.engine.connect() as conn:
+                conn.exec_driver_sql('BEGIN')
+                run, candidate, linked, _ = self._state(conn, run_id)
+            if run.status in TERMINAL or linked is not None:
+                return False
+            if run.status == 'cancelling':
+                self._finish(run_id, 'cancelled', 'cancelled_by_user', lease)
+            elif run.status == 'running' and candidate is not None:
+                self._record_candidate(run_id, candidate['company_id'], 'failed',
+                                       'candidate_evidence_unavailable', lease)
+            else:
+                self._finish(run_id, 'failed', 'campaign_step_unavailable', lease)
+            return True
+        finally:
+            release(self.store, lease)
+
     def tick(self) -> bool:
         """Advance each activated campaign once; expected concurrent conflicts retry."""
         progressed = False
@@ -324,4 +369,10 @@ class CampaignCoordinator:
                 # A competing process may have advanced/cancelled the snapshot.
                 # Do not turn a conflict into a fabricated terminal assessment.
                 continue
+            except (LookupError, ValueError):
+                logging.getLogger(__name__).warning('Campaign step could not validate persisted scope: %s', run_id)
+                try:
+                    progressed = self._record_step_failure(run_id) or progressed
+                except CampaignConflict:
+                    continue
         return progressed
