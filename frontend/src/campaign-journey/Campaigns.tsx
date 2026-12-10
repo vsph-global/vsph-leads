@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {DraftRequest} from '../skill-draft/api';
 import {OpportunitySummary} from '../qualification/Qualification';
-import {cancel,defaults,event,eventPageFor,eventsPath,getDetail,launch,listDrafts,listRuns,previewCampaign,resources,saveDraft,terminal,
+import {cancel,defaults,event,eventPageFor,eventsPath,getDetail,launch,listDrafts,listRuns,previewCampaign,resources,saveDraft,
   type Allowance,type CampaignEvent,type CampaignRequest,type Detail,type Draft,type Preview,type Run,type StageOptions} from './api';
 import './campaigns.css';
 
@@ -160,6 +160,7 @@ export function Campaigns({initialSkill,onCompany,initialRunId}:{initialSkill?:D
   const [draftTotal,setDraftTotal]=useState(0),[runTotal,setRunTotal]=useState(0);
   const [refresh,setRefresh]=useState(0);
   const [runId,setRunId]=useState(initialRunId??'');
+  useEffect(()=>{const url=new URL(window.location.href);if(runId)url.searchParams.set('campaign',runId);else url.searchParams.delete('campaign');window.history.replaceState(null,'',url);},[runId]);
   const [key,setKey]=useState(requestKey);
   const request=useRef<AbortController|null>(null);
   useEffect(()=>()=>request.current?.abort(),[]);
@@ -185,7 +186,7 @@ export function Campaigns({initialSkill,onCompany,initialRunId}:{initialSkill?:D
       }else{
         if(!plan?.valid||!plan.effective||!confirmed||dirty||plan.effective.source_requests!==1)throw new Error('Review and confirm the effective plan first.');
         const result=await launch(body,key,controller.signal,saved);
-        setRunId(result.id);setConfirmed(false);setRefresh(n=>n+1);
+        setRunId(result.id);setConfirmed(false);setKey(requestKey());setRefresh(n=>n+1);
       }
     }catch(e:unknown){if(!controller.signal.aborted)setError(message(e));}
     finally{if(request.current===controller)setBusy(false);}
