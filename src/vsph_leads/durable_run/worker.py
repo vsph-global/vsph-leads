@@ -71,6 +71,9 @@ def _execute(store: RunStore, handlers: dict[str, JobHandler | AdaptiveJobHandle
     try:
         intent = handler.intent(leased.job_id)
         store.save_checkpoint(leased, intent)
+        if not store.effect_guard(leased):
+            store.cancel_leased(leased)
+            return
         store.tool_event(leased, 'TOOL_STARTED', {'handler': handler.name})
         result = handler.execute(context, run.config.limits, intent)
     except StaleLease:
