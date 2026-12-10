@@ -126,7 +126,7 @@ class CampaignChildJobs:
                        SaveDraftRequest(draft=skill, scenario=fixture.contact_scenario,
                                         page_limit=config.contact_pages))
         if stage != 'browser':
-            draft = self.durable.save_draft(request)
+            draft = self.durable.save_draft(request, campaign_owned_audit=stage == 'adaptive')
         child_id = _id('campaign-child', run_id, company_id, stage)
         job_id = _id('job', child_id)
         with self.store._write() as conn:
