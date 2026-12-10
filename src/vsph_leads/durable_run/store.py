@@ -304,6 +304,23 @@ class RunStore:
         if fenced.rowcount != 1:
             raise StaleLease('Job lease is no longer held by this worker')
 
+    def browser_dispatch_guard(self, leased: LeasedJob, expected: CheckpointValue) -> bool:
+        """Fence a bounded browser effect and extend only its own job lease."""
+        with self._begin(True) as connection:
+            now = _now()
+            self._fence(connection, leased, now)
+            current = self._run(connection, leased.run_id)
+            if current is None or current.job.checkpoint != expected:
+                raise StaleLease('Browser intent changed')
+            if current.status == 'cancelling':
+                return False
+            if current.config.handler != 'synthetic_browser_audit_v1':
+                raise ValueError('Browser lease extension requires browser job')
+            # Capture wall timeout 45s, termination/cleanup and SQLite writes.
+            connection.execute(update(self.jobs).where(self.jobs.c.id == leased.job_id)
+                               .values(lease_expires_at=_iso(now + timedelta(seconds=90))))
+            return True
+
     def adaptive_dispatch_guard(self, leased: LeasedJob, expected: AdaptiveCheckpoint) -> None:
         """Fence and compare persisted intent immediately before a mock/read effect."""
         with self._begin(True) as connection:
@@ -382,10 +399,20 @@ class RunStore:
 
     def finish(self, leased: LeasedJob, job_state: str, run_status: str, stop_reason: str,
                result: JobResultValue | None, budget: BudgetUsage, events: list[tuple[str, dict]],
-               now: datetime | None = None) -> None:
+               now: datetime | None = None, *, honor_cancel: bool = False) -> None:
         now = now or _now()
         stamp = _iso(now)
         with self._begin(True) as connection:
+            if honor_cancel:
+                status = connection.execute(select(self.runs.c.status).where(
+                    self.runs.c.id == leased.run_id)).scalar_one()
+                if status == 'cancelling':
+                    job_state = run_status = 'cancelled'
+                    stop_reason = 'cancelled_by_user'
+                    events = [(kind, payload) for kind, payload in events
+                              if kind not in ('JOB_TERMINATED', 'RUN_TERMINATED')]
+                    events += [('JOB_TERMINATED', {'status': 'cancelled'}),
+                               ('RUN_TERMINATED', {'status': 'cancelled', 'stop_reason': stop_reason})]
             finished = connection.execute(
                 update(self.jobs).where(self.jobs.c.id == leased.job_id,
                                         self.jobs.c.state == 'running',
