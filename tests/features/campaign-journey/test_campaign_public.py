@@ -6,7 +6,6 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError
 
 from vsph_leads.app import create_app
 from vsph_leads.cli import main
@@ -115,6 +114,8 @@ def test_confirmed_saved_launch_api_cli_and_actual_all_stage_workflow(db, capsys
         assert done['run']['stop_reason'] == 'candidate_queue_exhausted'
         assert [c['candidate']['status'] for c in done['candidates']] == [
             'qualified', 'rejected', 'inconclusive', 'inconclusive']
+        assert [a['outcome'] for a in done['ranked']] == ['qualified','inconclusive','inconclusive','rejected']
+        assert {a['assessment_id'] for a in done['ranked']} == {c['candidate']['assessment_id'] for c in done['candidates']}
         assert all(c['assessment']['assessment_id'] == c['candidate']['assessment_id']
                    for c in done['candidates'])
         assert len([r for r in done['reservations'] if r['stage_id'].endswith(':browser')]) == 2
@@ -215,3 +216,47 @@ def test_concurrent_public_launch_one_snapshot_and_activation(db):
             assert len(set(pool.map(launch_one, range(4)))) == 1
         assert count(db, 'campaign_runs') == count(db, 'campaign_activations') == 1
         assert count(db, 'campaign_events') == 2
+
+
+def test_candidate_limit_reports_unconsumed_recorded_cursor(db):
+    body = config(opportunity_target=2, stages={'browser': False, 'adaptive': False, 'contact': False})
+    body['skill']['inputs'].update(candidate_limit=2, provider='none')
+    with TestClient(create_app(db), base_url=BASE) as client:
+        run = post(client, '/launch', {'request': body, 'request_id': 'limit', 'confirmed': True}, 202)
+        result = finish(db, client, run['id'])
+        assert result['run']['stop_reason'] == 'candidate_limit_reached'
+        assert len(result['candidates']) == 1  # two observations include the Lumen alias
+        assert len(result['ranked']) == 1
+
+
+def test_cancel_after_child_lease_denies_browser_effect(db, monkeypatch):
+    from vsph_leads.browser_audit.service import BrowserAuditService
+    from vsph_leads.browser_audit.durable import BrowserJobHandler
+    from vsph_leads.durable_run.store import RunStore
+    with TestClient(create_app(db), base_url=BASE) as client:
+        body = config()
+        run = post(client, '/launch', {'request': body, 'request_id': 'guard', 'confirmed': True}, 202)
+        coordinator = client.app.state.campaigns.coordinator
+        coordinator.advance(run['id'])  # discovery
+        coordinator.advance(run['id'])  # queue HTTP
+        worker_step(db)  # execute HTTP
+        coordinator.advance(run['id'])  # reconcile HTTP
+        coordinator.advance(run['id'])  # queue browser
+        engine = engine_for(db)
+        try:
+            store = RunStore(engine)
+            lease = store.lease('guard-test', 30)
+            assert lease is not None
+            post(client, '/runs/' + run['id'] + '/cancel', {})
+            def forbidden(*args, **kwargs):
+                pytest.fail('Browser effect occurred after parent cancellation')
+            monkeypatch.setattr(BrowserAuditService, 'run', forbidden)
+            discovery = DiscoveryService(engine)
+            browser = BrowserAuditService(engine, discovery, AuditService(engine, discovery), db)
+            BrowserJobHandler(browser).execute(store, lease)
+            assert store.get_run(lease.run_id).status == 'cancelled'
+        finally:
+            engine.dispose()
+        result = finish(db, client, run['id'])
+        assert result['run']['status'] == 'cancelled'
+        assert result['ranked'] == []
