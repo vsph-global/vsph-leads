@@ -2,7 +2,7 @@
 
 - Milestone: M5
 - Track: Core
-- Status: IN_REVIEW (implementation published; consolidated verification and acceptance pending)
+- Status: IN_REVIEW (implementation and automated verification complete; human acceptance and merge pending)
 - Owner: @ThunderKhan
 - Blocked by: [TCT-005](TCT-005-source-discovery.md), [TCT-008](TCT-008-skill-draft.md), [TCT-011](TCT-011-durable-run.md), [TCT-013](TCT-013-adaptive-research.md), [TCT-014](TCT-014-contact-research.md), [TCT-015](TCT-015-qualification.md)
 - Suggested parallel partner: [TCT-017](TCT-017-review-collections.md)
@@ -38,4 +38,11 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [02_MVP.md](../02_MVP
 - Owner-reported prior verification: `f9da0ec83f99f04888a3be10eee02a03f0ad52d6`, 327 passed, 1 skipped (Windows symlink), 1 dependency warning. New browser orchestration, public launch and monitoring, CLI/API/SSE, ranked result reads and frontend are published but not runtime verified.
 - Consolidated verification: [verify.ps1](../../tests/features/campaign-journey/verify.ps1). [Demo and contract notes](../../src/vsph_leads/campaign_journey/README.md).
 - No production effects, live source acquisition, paid model calls, outreach or deployment authorized. TCT-015 canonical status remains IN_REVIEW; exact-revision dependency risk acceptance remains outstanding.
-- Connector-only work; no local checkout execution, completed documentation/independent review or manual visual acceptance claimed. Final test evidence, review, PR and integration pending; keep acceptance boxes unchecked until supported.
+- Connector-only work; no local checkout execution, completed documentation/independent review or manual visual acceptance claimed. Manual visual acceptance, independent review, PR and integration pending; keep final acceptance gated.
+
+### Consolidated automated verification
+
+- Owner-supplied Windows PowerShell output at exact tested revision `daf8d29c98100765590d5af3352a3566899b4248` (Python 3.12.10): the previously failing Chromium UI test passed in 12.77 s; locked dependency installation, npm ci (0 reported vulnerabilities), TypeScript typecheck, Vite build, upstream ancestry and all three diff checks passed. Full pytest: **340 passed, 0 failed, 1 skipped, 1 warning in 213.50 s**.
+- The one skip is `tests/features/browser-audit/test_browser_artifacts.py:44`: symlink creation unavailable on this Windows host. The warning is Starlette's deprecated AnyIO BlockingPortal alias. Generated untracked `src/vsph_leads.egg-info/` is not part of the implementation.
+- The previous consolidated run at `b98ae92c3987964820256284aca36f1228578360` passed 339 tests with one failure in UI test loopback DNS configuration. The test-only correction at the tested revision permits the exact loopback host and disables proxy use while preserving the browser sandbox and request guard.
+- Automated multi-candidate API/CLI and real UI operator journeys, cancellation, migration and recovery tests passed. No manual management demo or independent human review is inferred from this result. TCT-015 remains dependency-gated pending exact-revision risk acceptance. No PR opened or merged.
