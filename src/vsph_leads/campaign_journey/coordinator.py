@@ -42,30 +42,35 @@ class CampaignCoordinator:
         if confirmed is not True:
             raise CampaignConflict('Explicit automatic campaign confirmation required.')
         with self.store._write() as conn:
-            row = _row(conn, run_id)
-            run = _run(row)
-            active = conn.execute(text("""
-                SELECT 1 FROM campaign_activations WHERE campaign_run_id = :id
-            """), {'id': run_id}).scalar_one_or_none()
-            if active:
-                return run
-            if run.status != 'queued' or row['lease_owner'] is not None:
-                raise CampaignConflict('Only a fresh queued snapshot may be activated.')
-            if run.config.source_requests != 1:
-                raise CampaignConflict('Only the bounded recorded source is enabled.')
-            if 'adaptive' in run.config.stages:
-                if (run.config.provider not in ('openai','ollama')
-                        or not mock_eligible(mock_preflight(run.config.provider),
-                                             run.config.provider, run.config.model_id)):
-                    raise CampaignConflict('Mock capability preflight failed.')
-            elif run.config.provider != 'none':
-                raise CampaignConflict('Provider selection requires the adaptive stage.')
-            now = datetime.now(timezone.utc).isoformat()
-            conn.execute(text("""
-                INSERT INTO campaign_activations (campaign_run_id, activated_at) VALUES (:id, :now)
-            """), dict(id=run_id, now=now))
-            append_event(conn, run_id, 'CAMPAIGN_ACTIVATED', {}, now)
+            return self._activate_in_transaction(conn, run_id)
+
+    def _activate_in_transaction(self, conn, run_id: str) -> CampaignRunRead:
+        if conn.engine is not self.store.engine or not conn.in_transaction():
+            raise ValueError('Active campaign transaction required.')
+        row = _row(conn, run_id)
+        run = _run(row)
+        active = conn.execute(text("""
+            SELECT 1 FROM campaign_activations WHERE campaign_run_id = :id
+        """), {'id': run_id}).scalar_one_or_none()
+        if active:
             return run
+        if run.status != 'queued' or row['lease_owner'] is not None:
+            raise CampaignConflict('Only a fresh queued snapshot may be activated.')
+        if run.config.source_requests != 1:
+            raise CampaignConflict('Only the bounded recorded source is enabled.')
+        if 'adaptive' in run.config.stages:
+            if (run.config.provider not in ('openai','ollama')
+                    or not mock_eligible(mock_preflight(run.config.provider),
+                                         run.config.provider, run.config.model_id)):
+                raise CampaignConflict('Mock capability preflight failed.')
+        elif run.config.provider != 'none':
+            raise CampaignConflict('Provider selection requires the adaptive stage.')
+        now = datetime.now(timezone.utc).isoformat()
+        conn.execute(text("""
+            INSERT INTO campaign_activations (campaign_run_id, activated_at) VALUES (:id, :now)
+        """), dict(id=run_id, now=now))
+        append_event(conn, run_id, 'CAMPAIGN_ACTIVATED', {}, now)
+        return run
 
     def active_ids(self) -> list[str]:
         with self.store.engine.connect() as conn:
