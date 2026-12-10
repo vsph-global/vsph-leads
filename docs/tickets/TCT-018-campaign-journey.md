@@ -2,8 +2,8 @@
 
 - Milestone: M5
 - Track: Core
-- Status: OPEN (dependency-gated)
-- Owner: Unassigned
+- Status: IN_REVIEW (implementation published; consolidated verification and acceptance pending)
+- Owner: @ThunderKhan
 - Blocked by: [TCT-005](TCT-005-source-discovery.md), [TCT-008](TCT-008-skill-draft.md), [TCT-011](TCT-011-durable-run.md), [TCT-013](TCT-013-adaptive-research.md), [TCT-014](TCT-014-contact-research.md), [TCT-015](TCT-015-qualification.md)
 - Suggested parallel partner: [TCT-017](TCT-017-review-collections.md)
 - Shared-file writer: No; consume accepted interfaces. Coordinate/serialize any unavoidable shared edit.
@@ -33,4 +33,9 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [02_MVP.md](../02_MVP
 
 ## Evidence and handoff
 
-Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
+- Branch: `tct/TCT-018-campaign-journey`; upstream base: `d051f747e8442b7bbce905a18842e3af0d8d98e3`.
+- Coordinated shared-write slot covers durable worker, migration, app/CLI registration and UI compatibility; TCT-019 remains separate. Actual campaign paths are `src/vsph_leads/campaign_journey/` and `frontend/src/campaign-journey/`.
+- Owner-reported prior verification: `f9da0ec83f99f04888a3be10eee02a03f0ad52d6`, 327 passed, 1 skipped (Windows symlink), 1 dependency warning. New browser orchestration, public launch and monitoring, CLI/API/SSE, ranked result reads and frontend are published but not runtime verified.
+- Consolidated verification: [verify.ps1](../../tests/features/campaign-journey/verify.ps1). [Demo and contract notes](../../src/vsph_leads/campaign_journey/README.md).
+- No production effects, live source acquisition, paid model calls, outreach or deployment authorized. TCT-015 canonical status remains IN_REVIEW; exact-revision dependency risk acceptance remains outstanding.
+- Connector-only work; no local checkout execution, completed documentation/independent review or manual visual acceptance claimed. Final test evidence, review, PR and integration pending; keep acceptance boxes unchecked until supported.
