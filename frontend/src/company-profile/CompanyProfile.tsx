@@ -8,6 +8,7 @@ import {ContactSection} from '../contact-research/ContactSection';
 import {QualificationSection} from '../qualification/Qualification';
 import {AdaptiveSection} from '../adaptive-research/AdaptiveSection';
 import {ReviewSection} from '../review-collections/ReviewSection';
+import {ExportPanel} from '../review-export/ExportPanel';
 
 export type Section = 'Overview' | 'Audit' | 'Evidence' | 'History' | 'Contacts' | 'Investigation' | 'Opportunity' | 'Review';
 type Result = {id: string; attempt: number; company: Company} | {id: string; attempt: number; error: string};
@@ -142,7 +143,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
         {section === 'Contacts' && <ContactSection companyId={company.id} initialRunId={initialSection === 'Contacts' ? initialRunId : undefined}/>}
         {section === 'Opportunity' && <QualificationSection companyId={company.id} onChanged={onQualificationChanged}/>}
         {section === 'Investigation' && <AdaptiveSection companyId={company.id} initialRunId={initialSection === 'Investigation' ? initialRunId : undefined}/>}
-        {section === 'Review' && <ReviewSection companyId={company.id}/>}
+        {section === 'Review' && <><ReviewSection companyId={company.id}/><ExportPanel companyId={company.id}/></>}
       </div><p className="profile-footer">Stored profile · Synthetic audit available only on explicit confirmation; contact research is bounded synthetic replay.</p>
     </>}
   </div>;

@@ -28,6 +28,7 @@ from .qualification.service import QualificationService
 from .provider_settings.cli import register as register_providers, run as run_providers
 from .provider_settings.service import service_for as provider_service_for
 from .campaign_journey.cli import register as register_campaigns, run as run_campaigns
+from .review_export.cli import register as register_export, run as run_export
 from .campaign_journey.service import CampaignService
 
 
@@ -95,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     worker.add_argument('--max-jobs', type=int, default=0)
     register_providers(commands)
     register_campaigns(commands)
+    register_export(commands)
     commands.add_parser('serve')
     args = parser.parse_args(argv)
     try:
@@ -107,6 +109,8 @@ def main(argv: list[str] | None = None) -> int:
             engine = engine_for(args.db)
             try:
                 require_initialized(engine)
+                if args.command == 'export':
+                    return run_export(args, engine, args.db)
                 if args.command == 'providers':
                     return run_providers(args, provider_service_for(args.db))
                 service = DiscoveryService(engine)

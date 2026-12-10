@@ -1,0 +1,108 @@
+"""Real loopback export workflow and download on desktop and narrow viewport."""
+import csv
+import io
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+import time
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from playwright.sync_api import expect, sync_playwright
+from vsph_leads.app import create_app
+from vsph_leads.db import ROOT, initialize
+
+PORT = 18819
+BASE = f'http://127.0.0.1:{PORT}'
+
+
+def test_export_panel_download_and_focus(tmp_path):
+    db = tmp_path / 'export-browser.sqlite3'
+    initialize(db)
+    with TestClient(create_app(db, PORT), base_url=BASE) as client:
+        headers = {'Origin': BASE, 'X-CSRF-Token': client.get('/api/session').json()['csrf_token']}
+        def post(path, body):
+            r = client.post(path, json=body, headers=headers)
+            assert r.status_code in (200, 201), r.text
+            return r.json()
+        seed = json.loads((ROOT / 'tests/contracts/seed.json').read_text())
+        company = post('/api/companies/import', seed)['business']
+        path = '/api/companies/' + company['id']
+        audit = post(path + '/audits', {'confirmed': True, 'request_id': 'export-browser', 'fixture': 'broken'})
+        op = post(path + '/opportunities', {'confirmed': True, 'http_audit_id': audit['id']})
+        post(path + '/opportunities/' + op['id'] + '/review', {'disposition': 'approved', 'reason': 'Synthetic fixture', 'operator': 'fixture'})
+    def dump():
+        with sqlite3.connect(db) as conn:
+            return list(conn.iterdump())
+    before = dump()
+    server = subprocess.Popen([sys.executable, '-c',
+        'import uvicorn,sys; from pathlib import Path; from vsph_leads.app import create_app; '
+        'uvicorn.run(create_app(Path(sys.argv[1]), int(sys.argv[2])), host="127.0.0.1", port=int(sys.argv[2]), proxy_headers=False)',
+        str(db), str(PORT)], env=dict(os.environ, PYTHONPATH=str(ROOT/'src')))
+    try:
+        for _ in range(100):
+            assert server.poll() is None
+            try:
+                if httpx.get(BASE + '/api/companies', timeout=.2).status_code == 200:
+                    break
+            except httpx.HTTPError:
+                pass
+            time.sleep(.1)
+        else:
+            pytest.fail('Export browser server not ready')
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+            try:
+                page = browser.new_page(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
+                errors, external, posts = [], [], []
+                page.on('pageerror', lambda e: errors.append(str(e)))
+                page.on('request', lambda r: external.append(r.url) if r.url.startswith(('http:', 'https:')) and not r.url.startswith(BASE + '/') else None)
+                page.on('request', lambda r: posts.append(r.url) if r.method == 'POST' else None)
+                page.goto(BASE + '/?company=' + company['id'])
+                detail = page.get_by_role('region', name='Business detail')
+                detail.get_by_role('button', name='Review', exact=True).click()
+                panel = detail.get_by_role('region', name='Export stored opportunities')
+                trigger = panel.get_by_role('button', name='Export opportunities', exact=True)
+                trigger.focus()
+                page.keyboard.press('Enter')
+                expect(panel.get_by_role('heading', name='Export stored opportunities')).to_be_focused()
+                expect(panel.get_by_text('1 selected (limit 50)')).to_be_visible(timeout=10000)
+                contact = panel.get_by_label('Include assessment-linked public business contact values in preview')
+                expect(contact).not_to_be_checked()
+                panel.get_by_role('button', name='Preview export').click()
+                expect(panel.get_by_role('heading', name='Confirm preview — 1 opportunities')).to_be_visible(timeout=10000)
+                expect(panel.get_by_text('Contact values excluded', exact=False)).to_be_visible()
+                page.screenshot(path=str(tmp_path / 'export-desktop.png'), full_page=True)
+                with page.expect_download() as download:
+                    panel.get_by_role('button', name='Confirm and download CSV').click()
+                download.value.save_as(str(tmp_path / 'download.csv'))
+                rows = list(csv.DictReader(io.StringIO((tmp_path/'download.csv').read_text(encoding='utf-8-sig'))))
+                assert len(rows) == 1 and rows[0]['opportunity_id'] == op['id']
+                assert rows[0]['human_review'] == 'approved' and rows[0]['contacts_json'] == r'\N'
+                page.set_viewport_size({'width': 390, 'height': 844})
+                panel.get_by_label('Format').select_option('json')
+                contact.check()
+                panel.get_by_role('button', name='Preview export').click()
+                generate = panel.get_by_role('button', name='Confirm and download JSON')
+                expect(generate).to_be_disabled(timeout=10000)
+                panel.get_by_label('I confirm including these supported public business contacts in the file').check()
+                expect(generate).to_be_enabled()
+                page.screenshot(path=str(tmp_path / 'export-narrow.png'), full_page=True)
+                with page.expect_download() as download:
+                    generate.click()
+                download.value.save_as(str(tmp_path / 'download.json'))
+                record = json.loads((tmp_path/'download.json').read_bytes())['records'][0]
+                assert record['assessment_id'] == op['assessment_id'] and record['contacts'] == []
+                panel.get_by_role('button', name='Cancel / close export').click()
+                expect(trigger).to_be_focused()
+                assert not errors and not external
+                assert posts and all(url.startswith(BASE + '/api/exports/') for url in posts)
+            finally:
+                browser.close()
+        assert dump() == before
+    finally:
+        server.terminate()
+        server.wait(timeout=10)
