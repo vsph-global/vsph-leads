@@ -5,6 +5,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from ..http_audit.checks import Fixture
+from ..browser_audit.capture import BrowserTarget, Fixture as BrowserFixture
 from ..adaptive_research.steps import Evidence, State, Usage
 from ..adaptive_research.decisions import Provider
 from ..provider_settings.adapters import Preflight
@@ -102,7 +103,26 @@ class AdaptiveRunConfig(Frozen):
     evidence: Literal['mocked'] = 'mocked'
 
 
-RunConfigValue = RunConfig | ContactRunConfig | AdaptiveRunConfig
+class BrowserRunConfig(Frozen):
+    """Internal campaign-only offline browser job over exact HTTP evidence."""
+    model_config = ConfigDict(extra='forbid', strict=True)
+    schema_version: Literal[1] = 1
+    handler: Literal['synthetic_browser_audit_v1'] = 'synthetic_browser_audit_v1'
+    company_id: Id
+    business_name: str | None
+    website_target: BrowserTarget
+    http_audit_id: Id
+    http_evidence_id: Id
+    fixture: BrowserFixture
+    skill_id: Literal['campaign_browser'] = 'campaign_browser'
+    skill_version: Literal[1] = 1
+    effective: dict[str, Any]
+    policy_version: Literal['offline-fixture-v1'] = 'offline-fixture-v1'
+    catalog_version: Literal['browser-v1'] = 'browser-v1'
+    limits: BudgetLimits
+
+
+RunConfigValue = RunConfig | ContactRunConfig | AdaptiveRunConfig | BrowserRunConfig
 
 
 class SaveDraftRequest(BaseModel):
@@ -225,8 +245,32 @@ class AdaptiveJobResult(BaseModel):
                 'audit_id': self.audit_id, 'findings': list(self.findings)}
 
 
-JobResultValue = JobResult | ContactJobResult | AdaptiveJobResult
-CheckpointValue = Checkpoint | ContactCheckpoint | AdaptiveCheckpoint
+class BrowserCheckpoint(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    phase: Literal['browser_intent', 'browser_result']
+    browser_request_id: Id
+    browser_audit_id: Id | None = None
+
+
+class BrowserJobResult(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    browser_audit_id: Id
+    http_audit_id: Id
+    browser_status: Literal['completed', 'partial', 'error']
+    requests_used: Literal[0] = 0
+    captures: int = Field(ge=0, le=2)
+
+    @property
+    def outcome(self) -> AuditOutcome:
+        return self.browser_status
+
+    def event_payload(self) -> dict[str, Any]:
+        return {'browser_audit_id': self.browser_audit_id, 'http_audit_id': self.http_audit_id,
+                'browser_status': self.browser_status, 'captures': self.captures}
+
+
+JobResultValue = JobResult | ContactJobResult | AdaptiveJobResult | BrowserJobResult
+CheckpointValue = Checkpoint | ContactCheckpoint | AdaptiveCheckpoint | BrowserCheckpoint
 
 
 class JobRead(BaseModel):
