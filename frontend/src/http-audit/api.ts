@@ -22,7 +22,8 @@ const str = (v: unknown,max=2048): v is string => typeof v==='string' && v.lengt
 const num = (v: unknown,max: number): v is number => typeof v==='number' && Number.isInteger(v) && v>=0 && v<=max;
 const utc = (v: unknown): v is string => typeof v==='string' && /(?:Z|\+00:00)$/.test(v) && Number.isFinite(Date.parse(v));
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.length<=10 && v.every(x=>str(x,512));
-const source = (v: unknown): v is string => typeof v==='string' && /^https:\/\/aster\.example\.test\/(?:home|services|contact|about)?$/.test(v);
+const source = (v: unknown): v is string => typeof v==='string' && /^https:\/\/(?:aster|lumen-tools|cedar-instruments|sable-components)\.example\.test\/(?:home|services|contact|about)?$/.test(v);
+const target = (v:unknown):v is string => source(v)&&/^https:\/\/[^/]+\/$/.test(v);
 function observation(v: unknown,company: string,audit: string): v is Observation {
   return record(v) && id(v.evidence_id) && v.company_id===company && v.audit_id===audit &&
     typeof v.check_id==='string' && /^A-(0[1-9]|1[0-4])$/.test(v.check_id) && v.check_version==='http-v1' &&
@@ -31,7 +32,7 @@ function observation(v: unknown,company: string,audit: string): v is Observation
     v.coverage===((v.status==='pass'||v.status==='finding')?'measured_fixture':'unmeasured');
 }
 function audit(v: unknown,company: string): v is Audit {
-  if (!record(v)||!id(v.id)||v.company_id!==company||v.website_target!=='https://aster.example.test/'||
+  if (!record(v)||!id(v.id)||v.company_id!==company||!target(v.website_target)||
       !fixtures.some(f=>f===v.fixture)||v.policy_version!=='synthetic-http-v1'||v.catalog_version!=='http-v1'||
       !utc(v.started_at)||!utc(v.completed_at)||Date.parse(v.completed_at)<Date.parse(v.started_at)||
       !['completed','partial','blocked','error'].some(s=>s===v.status)||
@@ -40,7 +41,7 @@ function audit(v: unknown,company: string): v is Audit {
       !Array.isArray(v.observations)||v.observations.length<14||v.observations.length>18) return false;
   const ids=new Set<string>(), measured=new Set<string>(), checkIds=new Set<string>();
   for(const o of v.observations){
-    if(!observation(o,company,v.id)||ids.has(o.evidence_id))return false;
+    if(!observation(o,company,v.id)||!o.source_url.startsWith(v.website_target)||ids.has(o.evidence_id))return false;
     ids.add(o.evidence_id);checkIds.add(o.check_id);
     if(o.coverage==='measured_fixture')measured.add(o.check_id);
   }
@@ -49,7 +50,7 @@ function audit(v: unknown,company: string): v is Audit {
 function eligibility(v: unknown): v is Eligibility {
   return record(v) && ['supported_fixture','candidate_unverified','conflicting_website','missing_website','ambiguous_identity','policy_denied'].some(s=>s===v.status) &&
     (v.target===null||str(v.target)) && str(v.reason,512) &&
-    (v.status!=='supported_fixture'||v.target==='https://aster.example.test/');
+    (v.status!=='supported_fixture'||target(v.target));
 }
 function page(v: unknown,company: string,offset: number): v is AuditPage {
   if(!record(v)||!eligibility(v.eligibility)||!num(v.total,Number.MAX_SAFE_INTEGER)||v.limit!==10||v.offset!==offset||
