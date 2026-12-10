@@ -2,7 +2,7 @@
 
 - Milestone: M5
 - Track: Core
-- Status: IN_REVIEW (implementation and automated verification complete; human acceptance and merge pending)
+- Status: DONE (on merge)
 - Owner: @ThunderKhan
 - Blocked by: [TCT-005](TCT-005-source-discovery.md), [TCT-008](TCT-008-skill-draft.md), [TCT-011](TCT-011-durable-run.md), [TCT-013](TCT-013-adaptive-research.md), [TCT-014](TCT-014-contact-research.md), [TCT-015](TCT-015-qualification.md)
 - Suggested parallel partner: [TCT-017](TCT-017-review-collections.md)
@@ -49,4 +49,10 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [02_MVP.md](../02_MVP
 
 ### Dependency closure reconciliation — 2026-12-10
 
-- Owner directed TCT-015 closure following disclosure of its outstanding acceptance record. Its already-integrated PR #27 and tested revision are documented in the [TCT-015 closure record](TCT-015-qualification.md). This documentation-only reconciliation is included in this otherwise-needed PR; the upstream ticket will reflect it on merge. TCT-018's own review and acceptance remain separate and pending.
+- Owner directed TCT-015 closure following disclosure of its outstanding acceptance record. Its already-integrated PR #27 and tested revision are documented in the [TCT-015 closure record](TCT-015-qualification.md). This documentation-only reconciliation is included in this otherwise-needed PR; the upstream ticket will reflect it on merge. TCT-018's separate owner-directed closure is recorded below.
+
+### Owner-directed closure — 2026-12-10
+
+- Following disclosure of the outstanding acceptance and review limitations, owner @ThunderKhan explicitly directed that TCT-018 also be marked done. Record this as owner-directed narrow risk acceptance for the verified synthetic campaign scope at exact application revision `daf8d29c98100765590d5af3352a3566899b4248`, including the shared migration/contracts, bounded offline browser and mock-model execution, durable ownership, cancellation and concurrency changes. The acceptance relies on the recorded consolidated verification (340 passed, zero failures, one Windows symlink skip) and applies to that code revision, not future application changes.
+- This is not independent human review. Manual management demonstration, manual visual/sample acceptance, full documentation review and separate human peer review were not performed or established by the supplied evidence. The original acceptance checkboxes remain unchanged rather than claiming unperformed checks. Cooperative cancellation, conservative ambiguous accounting, synthetic-only scope and the documented skip remain limitations. No production/live-source/paid-model/outreach authorization is inferred.
+- Only documentation has changed after the verified revision. Status is DONE (on merge), not already integrated; the human maintainer must open/review and merge the single implementation PR under the repository workflow. No automatic merge.
