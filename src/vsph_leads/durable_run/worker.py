@@ -12,6 +12,7 @@ from ..discovery.service import DiscoveryService
 from ..http_audit.service import AuditService
 from ..campaign_journey.coordinator import CampaignCoordinator
 from ..browser_audit.service import BrowserAuditService
+from ..browser_audit.durable import BrowserJobHandler
 from ..qualification.service import QualificationService
 from .service import DurableRunService
 from .contracts import BudgetUsage
@@ -26,16 +27,19 @@ MAPPING = {
 }
 
 
-def _handlers(discovery: DiscoveryService, audit: AuditService) -> dict[str, JobHandler | AdaptiveJobHandler]:
+def _handlers(discovery: DiscoveryService, audit: AuditService) -> dict[str, JobHandler | AdaptiveJobHandler | BrowserJobHandler]:
     contact = ContactService(discovery.engine, discovery)
     return {handler.name: handler for handler in (AuditJobHandler(audit), ContactJobHandler(contact), AdaptiveJobHandler(audit))}
 
 
-def _execute(store: RunStore, handlers: dict[str, JobHandler | AdaptiveJobHandler], leased: LeasedJob) -> None:
+def _execute(store: RunStore, handlers: dict[str, JobHandler | AdaptiveJobHandler | BrowserJobHandler], leased: LeasedJob) -> None:
     run = store.get_run(leased.run_id)
     if run is None:
         return
     adaptive = handlers.get(run.config.handler)
+    if isinstance(adaptive, BrowserJobHandler):
+        adaptive.execute(store, leased)
+        return
     if isinstance(adaptive, AdaptiveJobHandler):
         try:
             adaptive.execute(store, leased)
@@ -112,6 +116,7 @@ def run_worker(engine: Engine, discovery: DiscoveryService, audit: AuditService,
     owner = owner or 'worker-' + uuid4().hex[:12]
     durable = DurableRunService(engine, discovery, audit)
     browser = BrowserAuditService(engine, discovery, audit, Path(engine.url.database))
+    handlers[BrowserJobHandler.name] = BrowserJobHandler(browser)
     qualification = QualificationService(engine, discovery, audit, browser, durable, ContactService(engine, discovery))
     campaigns = CampaignCoordinator(engine, discovery, durable, qualification)
     processed = 0
