@@ -22,7 +22,7 @@ type Child = {id:string;company_id:string;config:{handler:string};status:Status;
 type Candidate = {company_id:string;position:number;status:string;reason:string|null;assessment_id:string|null};
 export type CandidateItem = {candidate:Candidate;business_name:string|null;children:Child[];assessment:Opportunity|null};
 type Reservation = {stage_id:string;candidate_id:string|null;allocation:Allowance;attempted:Allowance|null;confirmed:Allowance|null;ambiguous:Allowance|null};
-export type Detail = {run:Run;candidates:CandidateItem[];reservations:Reservation[];remaining:Allowance;last_sequence:number;terminal:boolean};
+export type Detail = {run:Run;candidates:CandidateItem[];ranked:Opportunity[];reservations:Reservation[];remaining:Allowance;last_sequence:number;terminal:boolean};
 export type CampaignEvent = {sequence:number;event_type:string;created_at:string;payload:Record<string,unknown>};
 type Page<T> = {items:T[];total:number;limit:number;offset:number};
 export type EventPage = {items:CampaignEvent[];terminal:boolean;last_sequence:number};
@@ -85,6 +85,8 @@ function reservation(v:unknown):v is Reservation {
 }
 function detail(v:unknown):v is Detail {
   return record(v)&&run(v.run)&&Array.isArray(v.candidates)&&v.candidates.length<=20&&v.candidates.every(candidateItem)&&
+    Array.isArray(v.ranked)&&v.ranked.every(opportunity)&&v.ranked.length<=v.candidates.length&&
+    v.ranked.every(a=>Array.isArray(v.candidates)&&v.candidates.some(c=>candidateItem(c)&&c.candidate.assessment_id===a.assessment_id&&c.candidate.company_id===a.company_id))&&
     Array.isArray(v.reservations)&&v.reservations.every(reservation)&&allowance(v.remaining)&&integer(v.last_sequence)&&
     v.terminal===terminal(v.run.status);
 }
