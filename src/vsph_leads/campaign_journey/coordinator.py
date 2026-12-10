@@ -202,12 +202,20 @@ class CampaignCoordinator:
             campaign_source_run_id=run.source_run_id, campaign_contact_run_id=contact_id,
             campaign_publish=publish)
 
-    def advance(self, run_id: str) -> bool:
+    def advance(self, run_id: str, *, isolate_errors: bool = False) -> bool:
         lease = claim(self.store, run_id)
         if lease is None:
             return False
         try:
-            return self._advance(run_id, lease)
+            try:
+                return self._advance(run_id, lease)
+            except CampaignConflict:
+                raise
+            except (LookupError, ValueError):
+                if not isolate_errors:
+                    raise
+                logging.getLogger(__name__).warning('Campaign step could not validate persisted scope: %s', run_id)
+                return self._record_step_failure(run_id, lease)
         finally:
             release(self.store, lease)
 
@@ -337,42 +345,31 @@ class CampaignCoordinator:
                        else 'contact_unavailable', lease, adaptive=adaptive, browser=browser)
         return True
 
-    def _record_step_failure(self, run_id: str) -> bool:
-        """Isolate candidate-level missing/invalid evidence without fabricating a result."""
-        lease = claim(self.store, run_id)
-        if lease is None:
+    def _record_step_failure(self, run_id: str, lease: ParentLease) -> bool:
+        """Isolate a scope failure while retaining the same fenced parent ownership."""
+        with self.store.engine.connect() as conn:
+            conn.exec_driver_sql('BEGIN')
+            check_lease(conn, run_id, lease)
+            run, candidate, linked, _ = self._state(conn, run_id)
+        if run.status in TERMINAL or linked is not None:
             return False
-        try:
-            with self.store.engine.connect() as conn:
-                conn.exec_driver_sql('BEGIN')
-                run, candidate, linked, _ = self._state(conn, run_id)
-            if run.status in TERMINAL or linked is not None:
-                return False
-            if run.status == 'cancelling':
-                self._finish(run_id, 'cancelled', 'cancelled_by_user', lease)
-            elif run.status == 'running' and candidate is not None:
-                self._record_candidate(run_id, candidate['company_id'], 'failed',
-                                       'candidate_evidence_unavailable', lease)
-            else:
-                self._finish(run_id, 'failed', 'campaign_step_unavailable', lease)
-            return True
-        finally:
-            release(self.store, lease)
+        if run.status == 'cancelling':
+            self._finish(run_id, 'cancelled', 'cancelled_by_user', lease)
+        elif run.status == 'running' and candidate is not None:
+            self._record_candidate(run_id, candidate['company_id'], 'failed',
+                                   'candidate_evidence_unavailable', lease)
+        else:
+            self._finish(run_id, 'failed', 'campaign_step_unavailable', lease)
+        return True
 
     def tick(self) -> bool:
         """Advance each activated campaign once; expected concurrent conflicts retry."""
         progressed = False
         for run_id in self.active_ids():
             try:
-                progressed = self.advance(run_id) or progressed
+                progressed = self.advance(run_id, isolate_errors=True) or progressed
             except CampaignConflict:
                 # A competing process may have advanced/cancelled the snapshot.
                 # Do not turn a conflict into a fabricated terminal assessment.
                 continue
-            except (LookupError, ValueError):
-                logging.getLogger(__name__).warning('Campaign step could not validate persisted scope: %s', run_id)
-                try:
-                    progressed = self._record_step_failure(run_id) or progressed
-                except CampaignConflict:
-                    continue
         return progressed
