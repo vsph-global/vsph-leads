@@ -51,7 +51,7 @@ function RunMonitor({runId,onCompany}:{runId:string;onCompany:(id:string)=>void}
         const result=await getDetail(runId,signal);
         if(closed)return;
         setDetail(result);setError('');
-        if(result.terminal){terminalSeen=true;setConnection('Terminal state persisted');}
+        if(result.terminal)setConnection('Terminal state persisted; reconciling events');
       }catch(e:unknown){if(!closed)setError(message(e));}
       finally{busy=false;if(dirty&&!closed){dirty=false;void refresh();}}
     }
@@ -120,12 +120,16 @@ function RunMonitor({runId,onCompany}:{runId:string;onCompany:(id:string)=>void}
             <td>{detail.reservations.reduce((n,r)=>n+(r.attempted===null?r.allocation[k]:0),0)}</td></tr>)}
         </tbody></table></div>
       </details>
+      <h3>Ranked campaign assessments</h3>
+      {detail.ranked.length===0?<p>No immutable assessments published yet.</p>:<ol className="cards">{detail.ranked.map(a=>
+        <li key={a.assessment_id} className="campaign-candidate"><div className="campaign-rank"><OpportunitySummary value={a}/></div>
+          <button className="secondary" onClick={()=>onCompany(a.company_id)}>Inspect ranked company</button></li>)}</ol>}
       <h3>Campaign candidates</h3>
       {detail.candidates.length===0?<p>No stored candidates yet. A local worker must run to advance queued research.</p>:
         <ul className="cards">{detail.candidates.map(({candidate:c,business_name:name,children,assessment:a})=>
           <li key={c.company_id} className="campaign-candidate"><div className="section-title"><strong>{name??c.company_id}</strong><span>{human(c.status)}</span></div>
             <p>{c.reason?human(c.reason):'Awaiting research'}</p>
-            {a&&<><OpportunitySummary value={a}/><p>{a.service_rationale} · {a.confidence_reason}</p>
+            {a&&<><div className="campaign-rank"><OpportunitySummary value={a}/></div><p>{a.service_rationale} · {a.confidence_reason}</p>
               <details><summary>Immutable assessment evidence ({a.evidence.length})</summary>
                 <p>Assessment {a.assessment_id} · Rubric {a.rubric_version} · {a.scope}</p>
                 {a.evidence.map(e=><div className="evidence" key={e.id}><strong>{e.kind} · {e.check_id??e.status}</strong>
