@@ -39,7 +39,7 @@ class DurableRunService:
         self.engine, self.discovery, self.audit = engine, discovery, audit
         self.store = RunStore(engine)
 
-    def save_draft(self, body: SaveDraftRequest) -> DraftRead:
+    def save_draft(self, body: SaveDraftRequest, *, campaign_owned_audit: bool = False) -> DraftRead:
         if (body.draft.skill_id not in ('website_audit', 'contact_research', 'deep_investigation')
                 or body.draft.skill_version != 1):
             raise DraftInvalid('Only supported synthetic research skills, version 1, may execute.')
@@ -78,7 +78,7 @@ class DurableRunService:
             provider = effective['provider']
             audit_id = effective['audit_id']
             try:
-                scope = scope_for_audit(self.audit, company.id, audit_id)
+                scope = scope_for_audit(self.audit, company.id, audit_id, exact=campaign_owned_audit)
                 preflight = mock_preflight(provider)
             except (LookupError, ValueError, ProviderFailure):
                 raise DraftInvalid('Select an eligible stored synthetic audit.') from None
