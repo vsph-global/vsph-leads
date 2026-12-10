@@ -9,7 +9,7 @@ export interface OverviewNavigation {
 }
 const companyName = (c: CompanySummary) => c.business_name ?? c.website_url ?? 'Unknown business';
 const human = (value: string) => value.replaceAll('_', ' ');
-const handlerLabels: Record<RunHandler,string> = {synthetic_http_audit_v1:'HTTP audit', synthetic_contact_research_v1:'Contact research', synthetic_adaptive_research_v1:'Adaptive investigation'};
+const handlerLabels: Record<RunHandler,string> = {synthetic_http_audit_v1:'HTTP audit', synthetic_contact_research_v1:'Contact research', synthetic_adaptive_research_v1:'Adaptive investigation', synthetic_browser_audit_v1:'Browser audit'};
 const labels: Record<Action, string> = {
   resolve_website: 'Inspect conflicting website hints',
   resolve_identity: 'Inspect ambiguous identity',
