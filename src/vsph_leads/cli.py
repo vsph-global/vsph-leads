@@ -27,6 +27,8 @@ from .qualification.contracts import EvaluateRequest
 from .qualification.service import QualificationService
 from .provider_settings.cli import register as register_providers, run as run_providers
 from .provider_settings.service import service_for as provider_service_for
+from .campaign_journey.cli import register as register_campaigns, run as run_campaigns
+from .campaign_journey.service import CampaignService
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -92,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     worker.add_argument('--lease-seconds', type=int, default=30)
     worker.add_argument('--max-jobs', type=int, default=0)
     register_providers(commands)
+    register_campaigns(commands)
     commands.add_parser('serve')
     args = parser.parse_args(argv)
     try:
@@ -107,6 +110,13 @@ def main(argv: list[str] | None = None) -> int:
                 if args.command == 'providers':
                     return run_providers(args, provider_service_for(args.db))
                 service = DiscoveryService(engine)
+                if args.command == 'campaign':
+                    http = AuditService(engine, service)
+                    durable = DurableRunService(engine, service, http)
+                    qualification = QualificationService(engine, service, http,
+                        BrowserAuditService(engine, service, http, args.db), durable,
+                        ContactService(engine, service))
+                    return run_campaigns(args, CampaignService(engine, service, durable, qualification))
                 if args.command == 'run-worker':
                     if (not 0.05 <= args.poll_seconds <= 5 or not 5 <= args.lease_seconds <= 300
                             or not 0 <= args.max_jobs <= 1000):
