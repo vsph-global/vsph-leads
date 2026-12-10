@@ -1,7 +1,6 @@
 """Side-effect-free opportunity campaign configuration and effective preview.
 
-Execution is intentionally unavailable until the durable campaign coordinator,
-multi-company fixtures and qualification evidence scoping are integrated.
+Preview remains non-executing; launch requires a separate explicit confirmation.
 """
 from typing import Annotated, Literal
 
@@ -149,10 +148,7 @@ def preview_campaign(body: CampaignDraftRequest) -> CampaignPreview:
         result.errors['http_requests'] = 'HTTP screening allocation exceeds candidate or campaign allowance.'
     if result.errors:
         return result
-    blockers = [
-        'Durable campaign orchestration and multi-company fixture eligibility are not integrated.',
-        'Campaign-scoped qualification contact evidence is not integrated.',
-    ]
+    blockers = ['Preview does not authorize execution; explicit launch confirmation is required.']
     if source_cap == 0:
         blockers.append('Recorded source request cap is zero.')
     ordered: list[Stage] = ['discovery', 'identity', 'http']
