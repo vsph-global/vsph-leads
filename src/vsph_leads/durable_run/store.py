@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
-from sqlalchemy import MetaData, Table, func, or_, select, update
+from sqlalchemy import MetaData, Table, func, or_, select, text, update
 from sqlalchemy.engine import Engine
 from pydantic import TypeAdapter
 
@@ -304,6 +304,34 @@ class RunStore:
         if fenced.rowcount != 1:
             raise StaleLease('Job lease is no longer held by this worker')
 
+    def _campaign_effect_permitted(self, connection, leased: LeasedJob, now: datetime) -> bool:
+        """Recheck owned parent status and deadline at the last pre-effect seam."""
+        row = connection.execute(text("""
+            SELECT r.status,r.deadline_at,r.snapshot_json,c.started_at,c.status AS candidate_status
+            FROM campaign_children l JOIN campaign_runs r ON r.id=l.campaign_run_id
+            JOIN campaign_candidates c ON c.campaign_run_id=l.campaign_run_id AND c.company_id=l.company_id
+            WHERE l.child_run_id=:id
+        """), {'id': leased.run_id}).mappings().one_or_none()
+        if row is None:
+            return True  # Existing independent durable runs are unchanged.
+        seconds = json.loads(row['snapshot_json'])['candidate_seconds']
+        expired = (datetime.fromisoformat(row['deadline_at']) <= now
+                   or row['started_at'] is None
+                   or datetime.fromisoformat(row['started_at']) + timedelta(seconds=seconds) <= now)
+        if expired or row['status'] != 'running' or row['candidate_status'] != 'running':
+            self.request_cancel_in_transaction(connection, leased.run_id, now)
+            return False
+        return True
+
+    def effect_guard(self, leased: LeasedJob) -> bool:
+        with self._begin(True) as connection:
+            now = _now()
+            self._fence(connection, leased, now)
+            if not self._campaign_effect_permitted(connection, leased, now):
+                return False
+            current = self._run(connection, leased.run_id)
+            return current is not None and current.status != 'cancelling'
+
     def browser_dispatch_guard(self, leased: LeasedJob, expected: CheckpointValue) -> bool:
         """Fence a bounded browser effect and extend only its own job lease."""
         with self._begin(True) as connection:
@@ -312,7 +340,7 @@ class RunStore:
             current = self._run(connection, leased.run_id)
             if current is None or current.job.checkpoint != expected:
                 raise StaleLease('Browser intent changed')
-            if current.status == 'cancelling':
+            if current.status == 'cancelling' or not self._campaign_effect_permitted(connection, leased, now):
                 return False
             if current.config.handler != 'synthetic_browser_audit_v1':
                 raise ValueError('Browser lease extension requires browser job')
@@ -323,13 +351,16 @@ class RunStore:
 
     def adaptive_dispatch_guard(self, leased: LeasedJob, expected: AdaptiveCheckpoint) -> None:
         """Fence and compare persisted intent immediately before a mock/read effect."""
+        # Commit any cancellation request before raising the adaptive cancellation signal.
         with self._begin(True) as connection:
-            self._fence(connection, leased, _now())
+            now = _now()
+            self._fence(connection, leased, now)
             current = self._run(connection, leased.run_id)
             if current is None or current.job.checkpoint != expected:
                 raise StaleLease('Adaptive intent changed')
-            if current.status == 'cancelling':
-                raise AdaptiveCancelled()
+            permitted = current.status != 'cancelling' and self._campaign_effect_permitted(connection, leased, now)
+        if not permitted:
+            raise AdaptiveCancelled()
 
     def advance_adaptive(self, leased: LeasedJob, expected: AdaptiveCheckpoint | None,
                          checkpoint: AdaptiveCheckpoint, budget: BudgetUsage,
