@@ -450,3 +450,62 @@ def test_browser_campaign_interrupted_intent_retains_ambiguous_budget(workspace,
     coordinator.advance(run.id)
     first = coordinator.source.candidates(run.id)[0]
     assert first.status == 'qualified' and first.reason == 'browser_unavailable'
+
+
+def test_upgrade_browser_ownership_preserves_existing_child_and_reservation(tmp_path):
+    import sqlite3
+    from contextlib import closing
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy.exc import IntegrityError
+    from vsph_leads.db import ROOT, require_initialized
+    db = tmp_path / 'before-browser.sqlite3'
+    backup = tmp_path / 'before-browser-backup.sqlite3'
+    engine = engine_for(db)
+    try:
+        with engine.connect() as conn:
+            conn.exec_driver_sql('BEGIN IMMEDIATE')
+            cfg = Config(str(ROOT / 'alembic.ini'))
+            cfg.set_main_option('script_location', str(ROOT / 'migrations').replace('%', '%%'))
+            cfg.attributes['connection'] = conn
+            command.upgrade(cfg, '0013_campaign_activation')
+            conn.commit()
+        discovery, audit, durable, qualification = services(engine)
+        coordinator = CampaignCoordinator(engine, discovery, durable, qualification)
+        run = queued(engine, stages=StageOptions(browser=True))
+        coordinator.activate(run.id, confirmed=True)
+        coordinator.advance(run.id)
+        coordinator.advance(run.id)
+        with engine.connect() as conn:
+            before = list(conn.execute(text('SELECT * FROM campaign_children')).mappings())
+        assert len(before) == 1 and before[0]['stage'] == 'http'
+        reservations = coordinator.source.reservations(run.id)
+    finally:
+        engine.dispose()
+    with closing(sqlite3.connect(db)) as src, closing(sqlite3.connect(backup)) as dst:
+        src.backup(dst)
+    initialize(db)
+    engine = engine_for(db)
+    try:
+        require_initialized(engine)
+        discovery, audit, durable, qualification = services(engine)
+        coordinator = CampaignCoordinator(engine, discovery, durable, qualification)
+        with engine.connect() as conn:
+            assert list(conn.execute(text('SELECT * FROM campaign_children')).mappings()) == before
+            assert conn.exec_driver_sql('PRAGMA foreign_key_check').all() == []
+            assert conn.exec_driver_sql('PRAGMA integrity_check').scalar_one() == 'ok'
+        assert coordinator.source.reservations(run.id) == reservations
+        with pytest.raises(IntegrityError, match='ownership is immutable'):
+            with engine.begin() as conn:
+                conn.execute(text("UPDATE campaign_children SET stage='browser'"))
+        assert run_worker(engine, discovery, audit, once=True) == 1
+        coordinator.advance(run.id)
+        coordinator.advance(run.id)
+        with engine.connect() as conn:
+            assert set(conn.execute(text('SELECT stage FROM campaign_children')).scalars()) == {'http','browser'}
+            assert conn.exec_driver_sql('PRAGMA foreign_key_check').all() == []
+    finally:
+        engine.dispose()
+    with closing(sqlite3.connect(backup)) as conn:
+        assert conn.execute('SELECT version_num FROM alembic_version').fetchone() == ('0013_campaign_activation',)
+        assert conn.execute('SELECT count(*) FROM campaign_children').fetchone() == (1,)
