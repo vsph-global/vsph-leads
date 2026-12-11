@@ -189,13 +189,9 @@ def operations_probe(client, db, root):
         # 09:00 IST is 03:30 UTC on this date.
         observed_due = datetime.fromisoformat(schedule['next_due'])
         expected_due = fixed.replace(hour=3, minute=30)
-        engine = engine_for(db)
-        try:
-            with engine.begin() as conn:
-                conn.execute(text('UPDATE campaign_schedules SET next_due=:due WHERE id=:id'),
-                             {'due': fixed.isoformat(), 'id': schedule['id']})
-        finally:
-            engine.dispose()
+        # Process the genuine stored occurrence rather than overwriting it
+        # with a timestamp inconsistent with its local recurrence.
+        ops_module._now = lambda: observed_due
         before = request(client, 'GET', '/api/campaigns/runs', 200)['total']
         processed = request(client, 'POST', '/api/operations/schedules/run-due', 200)
         after = request(client, 'GET', '/api/campaigns/runs', 200)['total']

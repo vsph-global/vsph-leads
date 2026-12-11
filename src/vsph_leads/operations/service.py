@@ -7,20 +7,25 @@ to the OS scheduler), consistent with the manual-execution default in
 13_OPERATIONS.md.
 """
 import hashlib
+import json
+import os
 import re
+import stat
 import shutil
 import sqlite3
 import tempfile
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
-from uuid import NAMESPACE_URL, uuid5
+from uuid import NAMESPACE_URL, uuid4, uuid5
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
+from ..browser_audit.artifacts import Artifacts, MAX_STORAGE, regular
+from ..browser_audit.contracts import CaptureRead
 from ..campaign_journey.service import CampaignService
 from ..discovery.service import DiscoveryService
 from ..provider_settings.service import SettingsService
@@ -82,62 +87,166 @@ class OperationsService:
 
     # -- backup / restore -------------------------------------------------
     def backup(self, backup_dir: str | Path) -> BackupResult:
-        backup_dir = Path(backup_dir)
+        active = Path(self.engine.url.database).resolve()
+        managed = Artifacts(active)
+        backup_dir = Path(backup_dir).resolve()
+        if backup_dir == managed.root or managed.root in backup_dir.parents:
+            raise ValueError('Backup destination cannot be inside managed artifact storage')
         backup_dir.mkdir(parents=True, exist_ok=True)
-        backup_id = str(uuid5(NAMESPACE_URL, f'vsph:backup:v1:{_iso(_now())}'))
-        dest = backup_dir / f'{backup_id}.sqlite3'
-        # Consistent snapshot: checkpoint WAL then file-copy the live DB.
-        with self.engine.connect() as conn:
-            conn.exec_driver_sql('PRAGMA wal_checkpoint(TRUNCATE)')
-            source = conn.connection
-            dest_conn = sqlite3.connect(str(dest))
-            try:
-                source.backup(dest_conn)
-            finally:
-                dest_conn.close()
-        size = dest.stat().st_size
-        digest = self._file_hash(dest)
-        schema_version = self._schema_version(dest)
-        manifest = self._artifact_manifest()
+        backup_id = str(uuid4())
+        captured_at = _now()
+        final = backup_dir / backup_id
+        stage = Path(tempfile.mkdtemp(prefix='.incomplete-', dir=backup_dir))
+        dest = stage / 'workspace.sqlite3'
+        try:
+            # Browser file creation/reconciliation uses this same SQLite writer
+            # lock. A separate read connection can snapshot committed WAL data.
+            with self.engine.connect() as lock:
+                lock.exec_driver_sql('BEGIN IMMEDIATE')
+                with closing(sqlite3.connect(active.as_uri() + '?mode=ro', uri=True)) as source, \
+                     closing(sqlite3.connect(dest)) as target:
+                    source.backup(target)
+                    target.execute('PRAGMA journal_mode=DELETE').fetchone()
+                schema, manifest = self._copy_snapshot_artifacts(dest, managed, Artifacts(dest))
+                lock.commit()
+            digest = self._file_hash(dest)
+            size = dest.stat().st_size
+            metadata = dict(format_version=1, backup_id=backup_id,
+                            captured_at=_iso(captured_at), schema_version=schema,
+                            database_hash=digest, size_bytes=size,
+                            database='workspace.sqlite3', artifact_manifest=manifest)
+            with (stage / 'manifest.json').open('x', encoding='utf-8') as f:
+                json.dump(metadata, f, sort_keys=True, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            self._validate_bundle(dest)
+            stage.rename(final)
+        except BaseException:
+            # Never publish an incomplete backup as a valid bundle.
+            shutil.rmtree(stage, ignore_errors=True)
+            raise
         return BackupResult(
-            backup_id=backup_id, database_path=str(dest),
-            database_hash=digest, artifact_manifest=manifest,
-            schema_version=schema_version, captured_at=_now(),
-            size_bytes=size,
-        )
+            backup_id=backup_id, database_path=str(final / dest.name),
+            database_hash=digest, artifact_manifest=manifest, schema_version=schema,
+            captured_at=captured_at, size_bytes=size)
+
+    def _copy_snapshot_artifacts(self, db: Path, source: Artifacts,
+                                 destination: Artifacts | None = None):
+        self._safe_file(db)
+        with closing(sqlite3.connect(db.as_uri() + '?mode=ro&immutable=1', uri=True)) as conn:
+            if conn.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
+                raise ValueError('Backup database integrity check failed')
+            if conn.execute('PRAGMA foreign_key_check').fetchone() is not None:
+                raise ValueError('Backup foreign-key check failed')
+            schema = conn.execute('SELECT version_num FROM alembic_version').fetchall()
+            if schema != [(REVISION,)]:
+                raise ValueError('Backup database schema incompatible')
+            rows = conn.execute("""
+                SELECT id,audit_id,company_id,capture_json FROM browser_artifacts ORDER BY id
+                LIMIT 10001
+            """).fetchall()
+        if len(rows) > 10000:
+            raise ValueError('Backup artifact count exceeds supported bound')
+        manifest = []
+        total = 0
+        if destination is not None and rows:
+            destination.directory(True)
+        for artifact_id, audit_id, company_id, raw in rows:
+            capture = CaptureRead.model_validate_json(raw)
+            meta = capture.artifact
+            if (meta.id, meta.audit_id, meta.company_id) != (artifact_id, audit_id, company_id):
+                raise ValueError('Backup artifact ownership mismatch')
+            if any((o.artifact_id, o.audit_id, o.company_id) !=
+                   (artifact_id, audit_id, company_id) for o in capture.observations):
+                raise ValueError('Backup evidence reference mismatch')
+            total += meta.byte_size
+            if total > MAX_STORAGE:
+                raise ValueError('Backup artifact quota exceeded')
+            data = source.read(meta)
+            if destination is not None:
+                destination.write(meta, data)
+            path = (destination or source).path(meta.id)
+            manifest.append(dict(path=path.relative_to(db.parent).as_posix(),
+                                 size=meta.byte_size, hash=meta.sha256))
+        return REVISION, manifest
+
+    @staticmethod
+    def _safe_file(path: Path) -> None:
+        info = path.lstat()
+        if not regular(info) or path.resolve() != path:
+            raise ValueError('Unsafe backup file')
+
+    def _validate_bundle(self, db: Path):
+        self._safe_file(db)
+        folder = db.parent
+        info = folder.lstat()
+        if not stat.S_ISDIR(info.st_mode) or folder.resolve() != folder or (
+            getattr(info, 'st_file_attributes', 0) &
+            getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400)
+        ):
+            raise ValueError('Unsafe backup directory')
+        sidecar = folder / 'manifest.json'
+        self._safe_file(sidecar)
+        if sidecar.stat().st_size > 4 * 1024 * 1024:
+            raise ValueError('Backup manifest too large')
+        try:
+            metadata = json.loads(sidecar.read_text(encoding='utf-8'))
+        except (UnicodeError, json.JSONDecodeError):
+            raise ValueError('Invalid backup manifest') from None
+        required = {'format_version', 'backup_id', 'captured_at', 'schema_version',
+                    'database_hash', 'size_bytes', 'database', 'artifact_manifest'}
+        if (not isinstance(metadata, dict) or set(metadata) != required
+                or type(metadata['format_version']) is not int or metadata['format_version'] != 1
+                or metadata['database'] != db.name or db.name != 'workspace.sqlite3'
+                or metadata['schema_version'] != REVISION):
+            raise ValueError('Unsupported backup format')
+        if metadata['size_bytes'] != db.stat().st_size or metadata['database_hash'] != self._file_hash(db):
+            raise ValueError('Backup database digest mismatch')
+        store = Artifacts(db)
+        schema, manifest = self._copy_snapshot_artifacts(db, store)
+        if manifest != metadata['artifact_manifest']:
+            raise ValueError('Backup artifact manifest mismatch')
+        expected = {db.name, sidecar.name}
+        if manifest:
+            expected.add(store.root.name)
+            store.directory()
+            if {p.name for p in store.root.iterdir()} != {Path(m['path']).name for m in manifest}:
+                raise ValueError('Unexpected or missing backup artifact')
+        if {p.name for p in folder.iterdir()} != expected:
+            raise ValueError('Unexpected backup contents')
+        return metadata
 
     def restore(self, path: str | Path, confirm: bool = False) -> RestoreResult:
-        backup_path = Path(path)
-        if not backup_path.exists():
-            raise FileNotFoundError(f'Backup not found: {path}')
-        # Validate the backup file is a consistent SQLite at the current revision.
-        with sqlite3.connect(str(backup_path)) as conn:
-            integrity = conn.execute('PRAGMA integrity_check').fetchone()[0]
-            if integrity != 'ok':
-                raise ValueError(f'Backup integrity check failed: {integrity}')
-            fk = conn.execute('PRAGMA foreign_key_check').fetchall()
-            if fk:
-                raise ValueError(f'Backup foreign-key check failed: {fk}')
-            schema_version = conn.execute('SELECT version_num FROM alembic_version').fetchone()[0]
-            if schema_version != REVISION:
-                raise ValueError(
-                    f'Backup schema {schema_version} does not match current {REVISION}')
-        # Copy to a temporary restore location and recover stale leases there.
-        restore_dir = Path(tempfile.mkdtemp(prefix='vsph-restore-'))
-        restored = restore_dir / backup_path.name
-        shutil.copy2(str(backup_path), str(restored))
-        recovered_jobs = self._recover_stale_leases(str(restored))
-        result = RestoreResult(
-            restored_from=str(backup_path), restored_to=str(restored),
-            database_hash=self._file_hash(restored), schema_version=schema_version,
-            validated=True, recovered_jobs=recovered_jobs, restored_at=_now(),
-        )
+        # No process-wide maintenance protocol exists yet. Do not replace
+        # the active database or artifacts from a running application.
         if confirm:
-            self._replace_active_db(restored)
-        return result
+            raise ValueError('Active restore unavailable pending workspace coordination; validate into an isolated workspace instead')
+        backup_path = Path(os.path.abspath(path))
+        if not backup_path.is_file():
+            raise FileNotFoundError('Backup database not found')
+        metadata = self._validate_bundle(backup_path)
+        restore_dir = Path(tempfile.mkdtemp(prefix='vsph-restore-')).resolve()
+        restored = restore_dir / backup_path.name
+        try:
+            shutil.copyfile(backup_path, restored)
+            if self._file_hash(restored) != metadata['database_hash']:
+                raise ValueError('Backup changed during staging')
+            _, manifest = self._copy_snapshot_artifacts(
+                restored, Artifacts(backup_path), Artifacts(restored))
+            if manifest != metadata['artifact_manifest']:
+                raise ValueError('Backup artifacts changed during staging')
+            recovered_jobs = self._recover_stale_leases(str(restored))
+            self._copy_snapshot_artifacts(restored, Artifacts(restored))
+        except BaseException:
+            shutil.rmtree(restore_dir, ignore_errors=True)
+            raise
+        return RestoreResult(
+            restored_from=str(backup_path), restored_to=str(restored),
+            database_hash=self._file_hash(restored), schema_version=REVISION,
+            validated=True, recovered_jobs=recovered_jobs, restored_at=_now())
 
     def _recover_stale_leases(self, db_path: str) -> int:
-        with sqlite3.connect(db_path) as conn:
+        with closing(sqlite3.connect(db_path)) as conn:
             conn.execute('BEGIN IMMEDIATE')
             now = _iso(_now())
             cur = conn.execute("""
@@ -148,35 +257,6 @@ class OperationsService:
             """, (now, now))
             conn.commit()
             return cur.rowcount
-
-    def _replace_active_db(self, restored: Path) -> None:
-        self.engine.dispose()
-        active = Path(self.engine.url.database)
-        shutil.copy2(str(restored), str(active))
-        self.engine = self._recreate_engine()
-        with self.engine.connect() as conn:
-            conn.exec_driver_sql('BEGIN IMMEDIATE')
-            now = _iso(_now())
-            conn.execute(text("""
-                UPDATE jobs SET state='recoverable', lease_owner=NULL,
-                    lease_expires_at=NULL, updated_at=:now
-                WHERE state='running' AND (
-                    lease_expires_at IS NULL OR lease_expires_at < :now)
-            """), {'now': now})
-            conn.commit()
-
-    def _recreate_engine(self) -> Engine:
-        from sqlalchemy import create_engine
-        from sqlalchemy import event
-        url = self.engine.url
-        engine = create_engine(url, connect_args={'timeout': 5})
-
-        @event.listens_for(engine, 'connect')
-        def configure(connection, _record):
-            connection.execute('PRAGMA foreign_keys=ON')
-            connection.execute('PRAGMA busy_timeout=5000')
-
-        return engine
 
     # -- schedules ----------------------------------------------------------
     def create_schedule(self, request: ScheduleCreate) -> Schedule:
@@ -429,20 +509,3 @@ class OperationsService:
             for chunk in iter(lambda: f.read(65536), b''):
                 h.update(chunk)
         return h.hexdigest()
-
-    def _schema_version(self, path: Path) -> str:
-        with sqlite3.connect(str(path)) as conn:
-            return conn.execute('SELECT version_num FROM alembic_version').fetchone()[0]
-
-    def _artifact_manifest(self) -> list[dict[str, Any]]:
-        manifest: list[dict[str, Any]] = []
-        artifacts_dir = self.data_dir / 'artifacts'
-        if artifacts_dir.is_dir():
-            for p in sorted(artifacts_dir.rglob('*')):
-                if p.is_file():
-                    manifest.append({
-                        'path': str(p.relative_to(self.data_dir)),
-                        'size': p.stat().st_size,
-                        'hash': self._file_hash(p),
-                    })
-        return manifest

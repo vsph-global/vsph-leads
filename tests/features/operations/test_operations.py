@@ -261,3 +261,56 @@ def test_due_schedule_real_launch_and_repeat(tmp_path, monkeypatch):
     with sqlite3.connect(db) as conn:
         assert conn.execute('SELECT COUNT(*) FROM campaign_runs').fetchone() == (1,)
         assert conn.execute('SELECT COUNT(*) FROM campaign_activations').fetchone() == (1,)
+
+def test_backup_preserves_real_browser_capture_and_validates_restore(tmp_path):
+    import hashlib
+    from vsph_leads.browser_audit.artifacts import Artifacts
+    db = seed_db(tmp_path)
+    http_path = '/api/companies/' + ASTER_ID + '/audits'
+    browser_path = '/api/companies/' + ASTER_ID + '/browser-audits'
+    with TestClient(create_app(db), base_url=BASE) as client:
+        r = client.post(http_path, headers=headers(client), json={
+            'confirmed': True, 'request_id': 'backup-http', 'fixture': 'healthy'})
+        assert r.status_code == 200, r.text
+        audit = r.json()
+        r = client.post(browser_path, headers=headers(client), json={
+            'confirmed': True, 'request_id': 'backup-browser', 'fixture': 'healthy',
+            'http_audit_id': audit['id'], 'http_evidence_id': next(
+                o['evidence_id'] for o in audit['observations'] if o['check_id'] == 'A-01')})
+        assert r.status_code == 200, r.text
+        browser = r.json()
+        artifacts = [c['artifact'] for c in browser['captures']]
+        assert artifacts
+        r = client.post('/api/operations/backup', headers=headers(client), json={},
+                        params={'backup_dir': str(tmp_path / 'backups')})
+        assert r.status_code == 200, r.text
+        backup = r.json()
+        assert len(backup['artifact_manifest']) == len(artifacts)
+        backup_db = Path(backup['database_path'])
+        manifest = json.loads((backup_db.parent / 'manifest.json').read_text())
+        assert manifest['artifact_manifest'] == backup['artifact_manifest']
+        r = client.post('/api/operations/restore', headers=headers(client), json={},
+                        params={'path': str(backup_db), 'confirm': False})
+        assert r.status_code == 200, r.text
+        staged = Path(r.json()['restored_to'])
+        try:
+            with TestClient(create_app(staged), base_url=BASE) as restored:
+                for item in artifacts:
+                    response = restored.get(browser_path + '/' + browser['id'] + '/artifacts/' + item['id'])
+                    assert response.status_code == 200
+                    assert hashlib.sha256(response.content).hexdigest() == item['sha256']
+        finally:
+            shutil.rmtree(staged.parent, ignore_errors=True)
+        r = client.post('/api/operations/restore', headers=headers(client), json={},
+                        params={'path': str(backup_db), 'confirm': True})
+        assert r.status_code == 409
+        path = Artifacts(backup_db).path(artifacts[0]['id'])
+        path.write_bytes(b'corrupt')
+        r = client.post('/api/operations/restore', headers=headers(client), json={},
+                        params={'path': str(backup_db), 'confirm': False})
+        assert r.status_code == 409
+        path.unlink()
+        r = client.post('/api/operations/restore', headers=headers(client), json={},
+                        params={'path': str(backup_db), 'confirm': False})
+        assert r.status_code == 404 or r.status_code == 409
+        assert Artifacts(db).path(artifacts[0]['id']).is_file()

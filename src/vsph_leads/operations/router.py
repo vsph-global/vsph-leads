@@ -14,7 +14,10 @@ def health(request: Request):
 
 @router.post('/backup', response_model=BackupResult)
 def backup(request: Request, backup_dir: str = Query(..., min_length=1)):
-    return request.app.state.operations.backup(backup_dir)
+    try:
+        return request.app.state.operations.backup(backup_dir)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(409, 'Backup could not be completed or validated') from exc
 
 
 @router.post('/restore', response_model=RestoreResult)
@@ -26,6 +29,8 @@ def restore(request: Request, path: str = Query(..., min_length=1),
         raise HTTPException(404, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(409, 'Backup files unavailable or unsafe') from exc
 
 
 @router.get('/schedules', response_model=list[Schedule])
