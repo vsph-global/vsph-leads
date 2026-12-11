@@ -182,6 +182,7 @@ def test_run_schedules_due(tmp_path):
     assert updated.last_due is not None
     assert updated.next_due is not None
     assert updated.next_due > updated.last_due
+    assert updated.last_outcome != 'launched'
 
 def test_health_cli_uses_real_dependencies(tmp_path, capsys):
     from vsph_leads.cli import main
@@ -217,3 +218,46 @@ def test_database_health_missing_does_not_create_database(tmp_path):
         assert not db.exists()
     finally:
         engine.dispose()
+
+@pytest.mark.parametrize(('zone', 'recurrence', 'after', 'expected'), [
+    ('Asia/Kolkata', 'daily 09:00', '2026-12-11T00:00:00+00:00', '2026-12-11T03:30:00+00:00'),
+    ('America/New_York', 'daily 09:00', '2026-12-11T00:00:00+00:00', '2026-12-11T14:00:00+00:00'),
+    ('Asia/Kathmandu', 'daily 09:00', '2026-12-11T00:00:00+00:00', '2026-12-11T03:15:00+00:00'),
+    ('America/New_York', 'daily 01:30', '2026-11-01T00:00:00+00:00', '2026-11-01T05:30:00+00:00'),
+    ('America/New_York', 'daily 01:30', '2026-11-01T05:30:00+00:00', '2026-11-02T06:30:00+00:00'),
+    ('America/New_York', 'daily 02:30', '2026-03-08T00:00:00+00:00', '2026-03-09T06:30:00+00:00'),
+])
+def test_local_recurrence(zone, recurrence, after, expected):
+    from vsph_leads.operations.service import _parse_next_due
+    assert _parse_next_due(recurrence, datetime.fromisoformat(after), zone) == datetime.fromisoformat(expected)
+
+
+def test_invalid_timezone_rejected():
+    from vsph_leads.operations.service import _parse_next_due
+    with pytest.raises(ValueError, match='IANA'):
+        _parse_next_due('daily 09:00', datetime.now(timezone.utc), 'Not/A_Zone')
+
+
+def test_due_schedule_real_launch_and_repeat(tmp_path, monkeypatch):
+    from vsph_leads.operations import service as operations
+    db = seed_db(tmp_path)
+    draft = make_draft(db)
+    fixed = datetime(2026, 12, 11, 0, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(operations, '_now', lambda: fixed)
+    with TestClient(create_app(db), base_url=BASE) as client:
+        response = client.post('/api/operations/schedules', headers=headers(client), json={
+            'campaign_id': draft.id, 'campaign_revision': draft.revision,
+            'timezone': 'Asia/Kolkata', 'recurrence': 'daily 09:00'})
+        assert response.status_code == 201, response.text
+        schedule = response.json()
+        assert datetime.fromisoformat(schedule['next_due']) == fixed.replace(hour=3, minute=30)
+        monkeypatch.setattr(operations, '_now', lambda: fixed.replace(hour=3, minute=30))
+        for count in (1, 0):
+            response = client.post('/api/operations/schedules/run-due', headers=headers(client), json={})
+            assert response.status_code == 200, response.text
+            assert response.json()['processed'] == count
+        response = client.get('/api/operations/schedules/' + schedule['id'], headers=headers(client))
+        assert response.json()['last_outcome'] == 'launched'
+    with sqlite3.connect(db) as conn:
+        assert conn.execute('SELECT COUNT(*) FROM campaign_runs').fetchone() == (1,)
+        assert conn.execute('SELECT COUNT(*) FROM campaign_activations').fetchone() == (1,)

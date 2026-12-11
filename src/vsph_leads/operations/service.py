@@ -7,6 +7,7 @@ to the OS scheduler), consistent with the manual-execution default in
 13_OPERATIONS.md.
 """
 import hashlib
+import re
 import shutil
 import sqlite3
 import tempfile
@@ -14,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
@@ -39,21 +41,31 @@ def _iso(value: datetime) -> str:
     return value.astimezone(timezone.utc).isoformat()
 
 
-def _parse_next_due(recurrence: str, after: datetime) -> datetime:
-    """Parse a simple 'daily HH:MM' recurrence into the next due time after `after`."""
-    parts = recurrence.strip().split()
-    if len(parts) != 2 or parts[0] != 'daily':
-        raise ValueError(f'Unsupported recurrence: {recurrence}')
-    hh_mm = parts[1].split(':')
-    if len(hh_mm) != 2:
-        raise ValueError(f'Unsupported recurrence time: {parts[1]}')
-    hour, minute = int(hh_mm[0]), int(hh_mm[1])
+def _parse_next_due(recurrence: str, after: datetime, timezone_name: str = 'UTC') -> datetime:
+    """Next daily local occurrence in UTC; skip nonexistent times, use first fold."""
+    match = re.fullmatch(r'daily ([0-9]{2}):([0-9]{2})', recurrence.strip())
+    if not match:
+        raise ValueError('Unsupported daily recurrence')
+    hour, minute = map(int, match.groups())
     if not (0 <= hour <= 23 and 0 <= minute <= 59):
-        raise ValueError(f'Unsupported recurrence time: {parts[1]}')
-    candidate = after.replace(hour=hour, minute=minute, second=0, microsecond=0)
-    if candidate <= after:
-        candidate += timedelta(days=1)
-    return candidate
+        raise ValueError('Unsupported recurrence time')
+    try:
+        zone = ZoneInfo(timezone_name)
+    except (ZoneInfoNotFoundError, ValueError, TypeError):
+        raise ValueError('Invalid or unavailable IANA timezone') from None
+    if after.tzinfo is None or after.utcoffset() is None:
+        raise ValueError('Recurrence requires a timezone-aware reference')
+    after = after.astimezone(timezone.utc)
+    day = after.astimezone(zone).date()
+    for offset in range(370):
+        local = datetime.combine(day + timedelta(days=offset), datetime.min.time()).replace(
+            hour=hour, minute=minute, tzinfo=zone, fold=0)
+        candidate = local.astimezone(timezone.utc)
+        if candidate.astimezone(zone).replace(tzinfo=None) != local.replace(tzinfo=None):
+            continue  # spring-forward gap, or a skipped local date
+        if candidate > after:
+            return candidate
+    raise ValueError('No supported occurrence in recurrence window')
 
 
 class OperationsService:
@@ -172,7 +184,7 @@ class OperationsService:
         schedule_id = str(uuid5(NAMESPACE_URL,
                                 f'vsph:schedule:v1:{request.campaign_id}:{_iso(_now())}'))
         now = _now()
-        next_due = _parse_next_due(request.recurrence, now)
+        next_due = _parse_next_due(request.recurrence, now, request.timezone)
         with self.engine.begin() as conn:
             conn.execute(text("""
                 INSERT INTO campaign_schedules
@@ -245,53 +257,70 @@ class OperationsService:
         return self._schedule_from_row(row)
 
     def run_due_schedules(self) -> int:
-        """Check due schedules and launch one campaign at a time.
+        """Atomically launch and advance each due occurrence in the workspace DB."""
+        from ..campaign_journey.store import QueueRequest
 
-        Returns the number of schedules processed. Does not create an automatic
-        recurring scheduler -- invoke via CLI or wire to the OS scheduler externally.
-        """
         now = _now()
         processed = 0
-        with self.engine.begin() as conn:
+        with self.engine.connect() as conn:
+            conn.exec_driver_sql('BEGIN IMMEDIATE')
             due = conn.execute(text("""
-                SELECT id, campaign_id, campaign_revision FROM campaign_schedules
-                WHERE status='enabled' AND next_due IS NOT NULL
-                  AND next_due <= :now
+                SELECT id, campaign_id, campaign_revision, next_due, recurrence,
+                       timezone, missed_policy
+                FROM campaign_schedules
+                WHERE status='enabled' AND next_due IS NOT NULL AND next_due <= :now
                 ORDER BY next_due ASC, id
             """), {'now': _iso(now)}).mappings().all()
             for row in due:
-                schedule_id = row['id']
-                campaign_id = row['campaign_id']
-                revision = row['campaign_revision']
-                outcome = 'skipped'
+                intended = datetime.fromisoformat(row['next_due'])
                 try:
-                    self._validate_campaign(campaign_id, revision)
-                    if self.campaign_service is not None:
-                        from ..campaign_journey.store import QueueRequest
-                        self.campaign_service.launch(campaign_id, QueueRequest(
-                            request_id=str(uuid4()),
-                            draft_revision=revision,
-                            confirmed=True,
-                        ))
-                    outcome = 'launched'
-                except Exception:
-                    outcome = 'failed'
-                next_due = _parse_next_due(self._get_recurrence(schedule_id, conn), now)
+                    next_due = _parse_next_due(row['recurrence'], now, row['timezone'])
+                    expected = _parse_next_due(row['recurrence'],
+                        intended - timedelta(microseconds=1), row['timezone'])
+                except ValueError:
+                    conn.execute(text("""
+                        UPDATE campaign_schedules SET status='disabled',
+                          last_outcome='failed_invalid_recurrence', updated_at=:now
+                        WHERE id=:id
+                    """), {'id': row['id'], 'now': _iso(now)})
+                    processed += 1
+                    continue
+                outcome = 'failed'
+                # Existing pre-fix non-UTC due times may be wrong. Never dispatch
+                # a stored occurrence that does not match its local recurrence.
+                if intended != expected:
+                    outcome = 'skipped_invalid_legacy_due'
+                elif (row['missed_policy'] == 'skip' and
+                      _parse_next_due(row['recurrence'], intended, row['timezone']) <= now):
+                    outcome = 'skipped_missed'
+                elif conn.execute(text("""
+                    SELECT 1 FROM campaign_runs r JOIN campaign_activations a
+                    ON a.campaign_run_id=r.id
+                    WHERE r.status IN ('queued','running','cancelling') LIMIT 1
+                """)).scalar_one_or_none():
+                    outcome = 'skipped_overlap'
+                elif self.campaign_service is not None:
+                    key = str(uuid5(NAMESPACE_URL,
+                        f"vsph:schedule-occurrence:v1:{row['id']}:{_iso(intended)}"))
+                    try:
+                        # Roll back both queue and activation on failure; the
+                        # outer commit records launch and occurrence together.
+                        with conn.begin_nested():
+                            self.campaign_service.launch_in_transaction(
+                                conn, row['campaign_id'], QueueRequest(
+                                    request_id=key, draft_revision=row['campaign_revision'],
+                                    confirmed=True))
+                        outcome = 'launched'
+                    except (ValueError, LookupError):
+                        outcome = 'failed'
                 conn.execute(text("""
-                    UPDATE campaign_schedules
-                    SET last_due=:now, next_due=:next_due, last_outcome=:outcome,
-                        updated_at=:now WHERE id=:id
-                """), dict(id=schedule_id, now=_iso(now),
+                    UPDATE campaign_schedules SET last_due=:due, next_due=:next_due,
+                        last_outcome=:outcome, updated_at=:now WHERE id=:id
+                """), dict(id=row['id'], due=_iso(intended), now=_iso(now),
                            next_due=_iso(next_due), outcome=outcome))
                 processed += 1
             conn.commit()
         return processed
-
-    def _get_recurrence(self, schedule_id: str, conn) -> str:
-        row = conn.execute(text("""
-            SELECT recurrence FROM campaign_schedules WHERE id=:id
-        """), {'id': schedule_id}).scalar_one()
-        return row
 
     # -- health -------------------------------------------------------------
     def health(self) -> HealthView:

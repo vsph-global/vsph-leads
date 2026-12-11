@@ -4,7 +4,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 
 from ..discovery.service import DiscoveryService
 from ..durable_run.contracts import RunRead
@@ -83,8 +83,13 @@ class CampaignService:
     def launch(self, draft_id: str, spec: QueueRequest) -> CampaignRunRead:
         # Both queue and activation commit together, including on idempotent replay.
         with self.store._write() as conn:
-            run = self.store._queue_in_transaction(conn, draft_id, spec)
-            return self.coordinator._activate_in_transaction(conn, run.id)
+            return self.launch_in_transaction(conn, draft_id, spec)
+
+    def launch_in_transaction(self, conn: Connection, draft_id: str,
+                              spec: QueueRequest) -> CampaignRunRead:
+        """Launch through the normal confirmation and activation path in a caller-owned transaction."""
+        run = self.store._queue_in_transaction(conn, draft_id, spec)
+        return self.coordinator._activate_in_transaction(conn, run.id)
 
     def launch_skill(self, spec: SkillLaunch) -> CampaignRunRead:
         if spec.confirmed is not True:
