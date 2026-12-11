@@ -18,6 +18,7 @@ function Details({value:v}: {value:Opportunity}) {
     <p className="notice">Synthetic only. Priority is an experimental score, not a sale probability. Real-world identity and commercial demand are not established.</p>
     <h4>Service rationale</h4><p>{v.service_rationale}</p><p>{v.confidence_reason}</p>
     <p>Rubric: {v.rubric_version} · Mapping: {v.mapping_version} · Policy: {v.policy_version}</p>
+    <p>{v.qualification_rules ? `Approved knowledge v${v.qualification_rules.version} · ${v.qualification_rules.digest}` : 'Built-in fixture / legacy qualification rules'}</p>
     <p>Assessment ID: {v.assessment_id}</p>
     <h4>Eligibility gates</h4><ul>{v.gates.map(g=><li key={g.gate}><strong>{human(g.gate)} — {g.status}</strong><p>{g.reason}</p><small>Evidence: {g.evidence_ids.join(', ') || 'None'}</small></li>)}</ul>
     <h4>Scoring factors</h4><ul>{v.factors.map(f=><li key={f.name}><strong>{human(f.name)} ({f.weight}%): {f.value === null ? 'Unknown (0–100)' : f.value}</strong><p>{f.rationale}</p><small>Evidence: {f.evidence_ids.join(', ') || 'None'}</small></li>)}</ul>

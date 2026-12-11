@@ -34,3 +34,7 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [11_EVALUATION.md](..
 ## Evidence and handoff
 
 Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
+
+## Consolidated remediation candidate
+
+See [remediation handoff](../../tests/features/evaluation/REMEDIATION.md). The original baseline findings remain unchanged. Candidate application changes are authorized for this dedicated branch only. Acceptance remains OPEN; EV-006 and EV-007 are unresolved and new runtime verification is NOT RUN.

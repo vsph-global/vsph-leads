@@ -38,3 +38,7 @@ Verify clean launch, missing prerequisites, occupied port, duplicate start, prov
 ## 7. Discovery workspace and optional UI generation
 
 Deterministic UI starts and browses stored records when provider, assistant or renderer unavailable. Feature-gate optional dependencies; pin compatible versions after feasibility and expose redacted diagnostics. Separate surface/session from worker lifecycle; reconnect durable events, discard stale surface, do not rerun research. Bound queries, paginate, lazy-load detail/artifacts and limit presentation calls on low-resource hosts. Measure bundle/runtime/RAM and latency before enabling by default. Include durable collections/preferences/chat in approved retention and backups only once implemented. No mandatory cloud or map service.
+
+## TCT-024 remediation candidate (pending verification)
+
+See [implementation and compatibility notes](../tests/features/evaluation/REMEDIATION.md) for the versioned evidence backup format, isolated restore, occurrence history, heartbeat, and scheduling rules. Confirmed active replacement is disabled until a verified coordination protocol exists. Do not treat a fresh heartbeat as a guarantee of future execution or a configured provider as reachable.

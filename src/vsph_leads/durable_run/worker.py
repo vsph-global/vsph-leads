@@ -137,8 +137,8 @@ def run_worker(engine: Engine, discovery: DiscoveryService, audit: AuditService,
         last_pulse, last_state = now, state
 
     try:
+        pulse('idle')
         while True:
-            pulse('working')
             store.reconcile()
             progressed = campaigns.tick()
             leased = store.lease(owner, lease_seconds)
@@ -149,6 +149,7 @@ def run_worker(engine: Engine, discovery: DiscoveryService, audit: AuditService,
                 if not progressed:
                     time.sleep(poll_seconds)
                 continue
+            pulse('working')
             try:
                 _execute(store, handlers, leased)
             except StaleLease:

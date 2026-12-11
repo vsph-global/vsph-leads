@@ -9,6 +9,16 @@ export interface RestoreResult {restored_from:string;restored_to:string;database
 export interface HealthComponent {name:string;status:'ok'|'warn'|'fail';detail:string;}
 export interface HealthView {status:'ok'|'warn'|'fail';checks:HealthComponent[];checked_at:string;}
 
+async function mutate(url:string,signal:AbortSignal,body:unknown={}):Promise<Response>{
+  const session=await fetch('/api/session',{signal,redirect:'error'});
+  if(!session.ok)throw new Error('Local session unavailable.');
+  const token:unknown=await session.json();
+  if(!record(token)||!str(token.csrf_token))throw new Error('Invalid local session.');
+  return fetch(url,{method:'POST',signal,redirect:'error',
+    headers:{'Content-Type':'application/json','X-CSRF-Token':token.csrf_token},
+    body:JSON.stringify(body)});
+}
+
 export async function operationsHealth(signal:AbortSignal):Promise<HealthView>{
   const r=await fetch('/api/operations/health',{signal,redirect:'error'});
   if(!r.ok)throw new Error('Operations health unavailable.');
@@ -19,7 +29,7 @@ export async function operationsHealth(signal:AbortSignal):Promise<HealthView>{
 }
 
 export async function operationsBackup(dir:string,signal:AbortSignal):Promise<BackupResult>{
-  const r=await fetch('/api/operations/backup?dir='+encodeURIComponent(dir),{method:'POST',signal,redirect:'error'});
+  const r=await mutate('/api/operations/backup?backup_dir='+encodeURIComponent(dir),signal);
   if(!r.ok)throw new Error('Backup unavailable.');
   const value:unknown=await r.json();
   if(!record(value)||!str(value.backup_id,80)||!str(value.database_path,512)
@@ -29,7 +39,7 @@ export async function operationsBackup(dir:string,signal:AbortSignal):Promise<Ba
 }
 
 export async function operationsRestore(path:string,confirm:boolean,signal:AbortSignal):Promise<RestoreResult>{
-  const r=await fetch('/api/operations/restore?path='+encodeURIComponent(path)+'&confirm='+confirm,{method:'POST',signal,redirect:'error'});
+  const r=await mutate('/api/operations/restore?path='+encodeURIComponent(path)+'&confirm='+confirm,signal);
   if(!r.ok)throw new Error('Restore unavailable.');
   const value:unknown=await r.json();
   if(!record(value)||!str(value.restored_from,512)||!str(value.restored_to,512)
@@ -53,9 +63,7 @@ export async function listSchedules(signal:AbortSignal):Promise<Schedule[]>{
 }
 
 export async function createSchedule(spec:ScheduleCreate,signal:AbortSignal):Promise<Schedule>{
-  const r=await fetch('/api/operations/schedules',{method:'POST',signal,redirect:'error',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(spec)});
+  const r=await mutate('/api/operations/schedules',signal,spec);
   if(!r.ok)throw new Error('Schedule could not be created.');
   const value:unknown=await r.json();
   if(!schedule(value))throw new Error('Invalid schedule response.');
@@ -79,7 +87,7 @@ export async function disableSchedule(id:string,signal:AbortSignal):Promise<Sche
 }
 
 async function scheduleMutation(url:string,signal:AbortSignal):Promise<Schedule>{
-  const r=await fetch(url,{method:'POST',signal,redirect:'error'});
+  const r=await mutate(url,signal);
   if(!r.ok)throw new Error('Schedule update unavailable.');
   const value:unknown=await r.json();
   if(!schedule(value))throw new Error('Invalid schedule response.');
@@ -87,7 +95,7 @@ async function scheduleMutation(url:string,signal:AbortSignal):Promise<Schedule>
 }
 
 export async function runDueSchedules(signal:AbortSignal):Promise<{processed:number}>{
-  const r=await fetch('/api/operations/schedules/run-due',{method:'POST',signal,redirect:'error'});
+  const r=await mutate('/api/operations/schedules/run-due',signal);
   if(!r.ok)throw new Error('Run schedules unavailable.');
   const value:unknown=await r.json();
   if(!record(value)||!num(value.processed,1000000))throw new Error('Invalid run schedules response.');

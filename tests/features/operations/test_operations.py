@@ -50,7 +50,7 @@ def campaign_service(db):
     audit = AuditService(engine, discovery)
     durable = DurableRunService(engine, discovery, audit)
     qualification = QualificationService(engine, discovery, audit,
-        BrowserAuditService(engine, audit, audit, db), durable,
+        BrowserAuditService(engine, discovery, audit, db), durable,
         ContactService(engine, discovery))
     return CampaignService(engine, discovery, durable, qualification)
 
@@ -61,7 +61,7 @@ def make_draft(db):
     audit = AuditService(engine, discovery)
     durable = DurableRunService(engine, discovery, audit)
     qualification = QualificationService(engine, discovery, audit,
-        BrowserAuditService(engine, audit, audit, db), durable,
+        BrowserAuditService(engine, discovery, audit, db), durable,
         ContactService(engine, discovery))
     svc = CampaignService(engine, discovery, durable, qualification)
     draft = svc.store.create_draft(CampaignDraftRequest(
@@ -336,3 +336,35 @@ def test_worker_heartbeat_reports_recent_stale_and_stopped(tmp_path):
         assert svc._check_worker().detail == 'workers stopped'
     finally:
         engine.dispose()
+
+
+def test_concurrent_scheduler_occurrence_has_single_run(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from vsph_leads.operations import service as operations
+    db = seed_db(tmp_path)
+    draft = make_draft(db)
+    fixed = datetime(2026, 12, 11, tzinfo=timezone.utc)
+    monkeypatch.setattr(operations, '_now', lambda: fixed)
+    engine = engine_for(db)
+    try:
+        svc = OperationsService(engine, DiscoveryService(engine))
+        schedule = svc.create_schedule(ScheduleCreate(campaign_id=draft.id,
+            campaign_revision=draft.revision, timezone='UTC', recurrence='daily 02:00'))
+    finally:
+        engine.dispose()
+    monkeypatch.setattr(operations, '_now', lambda: fixed.replace(hour=2))
+
+    def process():
+        campaigns = campaign_service(db)
+        engine = campaigns.store.engine
+        try:
+            return OperationsService(engine, DiscoveryService(engine), campaigns).run_due_schedules()
+        finally:
+            engine.dispose()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(lambda _: process(), range(2))) == [0, 1]
+    with sqlite3.connect(db) as conn:
+        assert conn.execute('SELECT COUNT(*) FROM campaign_runs').fetchone() == (1,)
+        assert conn.execute('SELECT COUNT(*) FROM schedule_occurrences WHERE schedule_id=?',
+                            (schedule.id,)).fetchone() == (1,)

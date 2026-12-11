@@ -48,7 +48,7 @@ export function OperationsSection() {
     try{
       const result=await operationsBackup(backupDir,controller.signal);
       if(controller.signal.aborted)return;
-      setNotice(`Backup created: ${result.backup_id} (${result.size_bytes} bytes).`);
+      setNotice(`Backup created: ${result.database_path} (${result.artifact_manifest.length} artifacts).`);
     }catch{
       if(!controller.signal.aborted)setError('Backup failed.');
     }finally{
@@ -61,9 +61,9 @@ export function OperationsSection() {
     const controller=new AbortController();
     mutation.current=controller;setBusy(true);setError('');setNotice('');
     try{
-      const result=await operationsRestore(restorePath,true,controller.signal);
+      const result=await operationsRestore(restorePath,false,controller.signal);
       if(controller.signal.aborted)return;
-      setNotice(`Restore complete: ${result.recovered_jobs} job(s) recovered.`);
+      setNotice(`Validated isolated workspace: ${result.restored_to}. Active workspace unchanged.`);
       setConfirmRestore(false);
     }catch{
       if(!controller.signal.aborted)setError('Restore failed.');
@@ -157,9 +157,9 @@ export function OperationsSection() {
               onChange={e=>setRestorePath(e.target.value)} placeholder="path/to/backup.sqlite3"/></label>
             <label><input type="checkbox" disabled={busy} checked={confirmRestore}
               onChange={e=>setConfirmRestore(e.target.checked)}/>
-              I confirm I want to replace the active database</label>
+              I confirm creation of an isolated validated restore copy. Active replacement is disabled.</label>
             <button disabled={busy||!restorePath||!confirmRestore} onClick={restore}>
-              {busy?'Restoring…':'Restore now'}
+              {busy?'Restoring…':'Validate and stage restore'}
             </button>
             {notice&&<p role="status">{notice}</p>}
           </div>

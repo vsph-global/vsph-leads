@@ -7,7 +7,7 @@ export interface Evidence {id: string; company_id: string; kind: 'identity' | 'h
 export interface Health {id: string; kind: 'http' | 'browser'; status: string; measured_checks: number; intended_checks: number; completed_at: string}
 export interface Opportunity {
   schema_version: 1; id: string; assessment_id: string; company_id: string; business_name: string | null;
-  scope: 'synthetic_only'; service_id: 'website-modernization'; service_label: string; rubric_version: string;
+  scope: 'synthetic_only'; service_id: 'website-modernization'; service_label: string; rubric_version: string; qualification_rules?: {id:string;version:number;digest:string}|null;
   policy_version: string; mapping_version: string; outcome: Outcome; priority: 'high' | 'review' | 'low' | 'rejected' | 'inconclusive';
   lower: number; upper: number; coverage: number; gates: Gate[]; factors: Factor[]; evidence: Evidence[];
   website_health: Health[]; service_rationale: string; confidence: 'high' | 'medium' | 'low' | 'unknown';
