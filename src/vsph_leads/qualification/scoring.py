@@ -9,6 +9,15 @@ from enum import StrEnum
 from typing import Mapping
 
 RUBRIC_VERSION = 'qualification-fixture-v1'
+DEFAULT_WEIGHTS = dict(improvement_need=30, service_fit=30, commercial_potential=20,
+                       contact_availability=10, evidence_quality=10)
+
+
+def validate_weights(weights: Mapping[str, int]) -> None:
+    if (set(weights) != set(DEFAULT_WEIGHTS)
+            or any(type(v) is not int or not 0 <= v <= 100 for v in weights.values())
+            or sum(weights.values()) != 100):
+        raise ValueError('Exactly five supported integer factor weights totaling 100 are required.')
 
 
 class Gate(StrEnum):
@@ -54,10 +63,10 @@ class ScoreFactors:
     contact_availability: int | None
     evidence_quality: int | None
 
-    def weighted(self) -> tuple[tuple[int | None, int], ...]:
-        return ((self.improvement_need, 30), (self.service_fit, 30),
-                (self.commercial_potential, 20), (self.contact_availability, 10),
-                (self.evidence_quality, 10))
+    def weighted(self, weights: Mapping[str, int] | None = None) -> tuple[tuple[int | None, int], ...]:
+        weights = DEFAULT_WEIGHTS if weights is None else weights
+        validate_weights(weights)
+        return tuple((getattr(self, name), weights[name]) for name in DEFAULT_WEIGHTS)
 
     def __post_init__(self) -> None:
         for value, _ in self.weighted():
@@ -75,7 +84,8 @@ class ScoreResult:
     rubric_version: str = RUBRIC_VERSION
 
 
-def calculate(factors: ScoreFactors, gates: Mapping[Gate, GateStatus]) -> ScoreResult:
+def calculate(factors: ScoreFactors, gates: Mapping[Gate, GateStatus], *,
+              weights: Mapping[str, int] | None = None, rubric_version: str = RUBRIC_VERSION) -> ScoreResult:
     """Fixed denominator; unknown (including unsupported applicability) spans 0–100.
 
     Integer arithmetic in hundredths precedes display conversion. No rounding
@@ -85,7 +95,7 @@ def calculate(factors: ScoreFactors, gates: Mapping[Gate, GateStatus]) -> ScoreR
     if (set(gates) != set(Gate) or any(not isinstance(key, Gate) for key in gates)
             or any(not isinstance(status, GateStatus) for status in gates.values())):
         raise ValueError('Exactly one typed result for every mandatory gate is required')
-    weighted = factors.weighted()
+    weighted = factors.weighted(weights)
     lower = sum(value * weight for value, weight in weighted if value is not None)
     coverage = sum(weight for value, weight in weighted if value is not None)
     upper = lower + (100 - coverage) * 100
@@ -96,7 +106,7 @@ def calculate(factors: ScoreFactors, gates: Mapping[Gate, GateStatus]) -> ScoreR
     else:
         outcome = Outcome.QUALIFIED
         priority = Priority.HIGH if lower >= 8000 else Priority.LOW if upper < 6000 else Priority.REVIEW
-    return ScoreResult(lower / 100, upper / 100, coverage, outcome, priority)
+    return ScoreResult(lower / 100, upper / 100, coverage, outcome, priority, rubric_version)
 
 
 def rank_key(result: ScoreResult, confidence: Confidence, evidence_recency: datetime | None,

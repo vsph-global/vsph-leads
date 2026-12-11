@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from ..discovery.source import POLICY_VERSION, SOURCE_ID
 from ..qualification.scoring import RUBRIC_VERSION
+from ..qualification.rules import QualificationRulesSnapshot
 from ..skill_draft.registry import DraftRequest, preview
 from .budget import Allowance
 
@@ -78,6 +79,7 @@ class EffectiveCampaign(Frozen):
     candidate_seconds: int
     concurrency: Literal[1] = 1
     rubric_version: str = RUBRIC_VERSION
+    qualification_rules: QualificationRulesSnapshot | None = None
     qualification_policy: Literal['synthetic-qualification-v1'] = 'synthetic-qualification-v1'
     mapping_version: Literal['fixture-service-map-v1'] = 'fixture-service-map-v1'
     evidence_requirements: tuple[str, ...]

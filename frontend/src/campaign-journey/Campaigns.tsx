@@ -189,7 +189,7 @@ export function Campaigns({initialSkill,onCompany,initialRunId}:{initialSkill?:D
         setSaved(result);setBody(result.request);setPlan(null);setConfirmed(false);setKey(requestKey());setRefresh(n=>n+1);
       }else{
         if(!plan?.valid||!plan.effective||!confirmed||dirty||plan.effective.source_requests!==1)throw new Error('Review and confirm the effective plan first.');
-        const result=await launch(body,key,controller.signal,saved);
+        const result=await launch(body,key,controller.signal,saved,plan.effective.qualification_rules?.id);
         setRunId(result.id);setConfirmed(false);setKey(requestKey());setRefresh(n=>n+1);
       }
     }catch(e:unknown){if(!controller.signal.aborted)setError(message(e));}
@@ -244,7 +244,8 @@ export function Campaigns({initialSkill,onCompany,initialRunId}:{initialSkill?:D
                 <dt>Provider / model</dt><dd>{plan.effective.provider} · {plan.effective.model_id??'None'}</dd>
                 <dt>Stage order</dt><dd>{plan.effective.stages.join(' → ')}</dd>
                 <dt>Candidate / opportunity target</dt><dd>{plan.effective.discovered_candidate_limit} / {plan.effective.opportunity_target}</dd>
-                <dt>Deadlines / rubric</dt><dd>{plan.effective.campaign_seconds}s / {plan.effective.candidate_seconds}s · {plan.effective.rubric_version}</dd></dl>
+                <dt>Deadlines / rubric</dt><dd>{plan.effective.campaign_seconds}s / {plan.effective.candidate_seconds}s · {plan.effective.rubric_version}</dd>
+                <dt>Qualification knowledge</dt><dd>{plan.effective.qualification_rules ? `Approved v${plan.effective.qualification_rules.version} · ${plan.effective.qualification_rules.digest}` : 'Built-in fixture rules'}</dd></dl>
               <div className="campaign-table"><table><thead><tr><th>Resource</th><th>Campaign cap</th><th>Candidate cap</th></tr></thead><tbody>
                 {resources.map(k=><tr key={k}><th>{labels[k]}</th><td>{plan.effective?.campaign_limit[k]}</td><td>{plan.effective?.candidate_limit[k]}</td></tr>)}
               </tbody></table></div>

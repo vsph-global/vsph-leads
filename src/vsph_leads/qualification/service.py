@@ -13,7 +13,8 @@ from .contracts import (
     AuditScopeRead, EvaluateRequest, EvidenceRef, FactorRead, GateRead,
     OpportunityPage, OpportunityRead,
 )
-from .scoring import Confidence, Gate, GateStatus, Outcome, ScoreFactors, calculate
+from .rules import QualificationRulesSnapshot, approved_rules
+from .scoring import DEFAULT_WEIGHTS, RUBRIC_VERSION, Confidence, Gate, GateStatus, Outcome, ScoreFactors, calculate
 
 if TYPE_CHECKING:
     from ..browser_audit.service import BrowserAuditService
@@ -58,12 +59,21 @@ class QualificationService:
     def evaluate(self, company_id: str, spec: EvaluateRequest, *,
                  campaign_source_run_id: str | None = None,
                  campaign_contact_run_id: str | None = None,
+                 campaign_rules: QualificationRulesSnapshot | None = None,
                  campaign_publish: Callable[[Connection, OpportunityRead], None] | None = None) -> OpportunityRead:
         scoped = campaign_source_run_id is not None
         if not scoped and (campaign_contact_run_id is not None or campaign_publish is not None):
             raise ValueError('Campaign contact selection requires a source run scope.')
         if not spec.confirmed:
             raise ValueError('Explicit synthetic evaluation confirmation required')
+        if not scoped and campaign_rules is not None:
+            raise ValueError('Campaign rules require a campaign source scope.')
+        if scoped:
+            rules = campaign_rules
+        else:
+            with self.engine.connect() as conn:
+                rules = approved_rules(conn)
+        weights = DEFAULT_WEIGHTS if rules is None else rules.weights.model_dump()
         company = self.discovery.get(company_id)
         if company is None or company.id != company_id:
             raise LookupError('Company not found')
@@ -299,24 +309,25 @@ class QualificationService:
         supported = bool(findings) and not evidence_problem and fixture
         multiple = len(categories) > 1
         factors = [
-            FactorRead(name='improvement_need', weight=30, value=(90 if multiple else 70) if supported else None,
+            FactorRead(name='improvement_need', weight=weights['improvement_need'], value=(90 if multiple else 70) if supported else None,
                        rationale='Two distinct mapped issue categories' if supported and multiple else
                        'One material measured issue category' if supported else 'Insufficient supported issue evidence',
                        evidence_ids=findings_ids if supported else []),
-            FactorRead(name='service_fit', weight=30, value=(90 if multiple else 80) if supported else None,
+            FactorRead(name='service_fit', weight=weights['service_fit'], value=(90 if multiple else 80) if supported else None,
                        rationale='Direct provisional modernization mapping' if supported else 'Mapping not established',
                        evidence_ids=findings_ids if supported else []),
-            FactorRead(name='commercial_potential', weight=20, value=None,
+            FactorRead(name='commercial_potential', weight=weights['commercial_potential'], value=None,
                        rationale='No evidence of purchasing budget or commercial demand', evidence_ids=[]),
-            FactorRead(name='contact_availability', weight=10, value=(80 if roles else 60) if contact_ids else None,
+            FactorRead(name='contact_availability', weight=weights['contact_availability'], value=(80 if roles else 60) if contact_ids else None,
                        rationale='Supported public channel; not deliverability or intent' if contact_ids else
                        'No supported channel; unknown rather than zero', evidence_ids=sorted(contact_ids + roles) if contact_ids else []),
-            FactorRead(name='evidence_quality', weight=10, value=(80 if multiple else 60) if supported else None,
+            FactorRead(name='evidence_quality', weight=weights['evidence_quality'], value=(80 if multiple else 60) if supported else None,
                        rationale='Measured controlled fixture, not independent real-world corroboration' if supported else
                        'Insufficient valid issue evidence', evidence_ids=findings_ids if supported else []),
         ]
         score = calculate(ScoreFactors(*(f.value for f in factors)),
-                          {g.gate: g.status for g in gate_rows})
+                          {g.gate: g.status for g in gate_rows}, weights=weights,
+                          rubric_version=rules.rubric_version if rules else RUBRIC_VERSION)
         confidence = Confidence.MEDIUM if supported else Confidence.LOW if evidence_problem else Confidence.UNKNOWN
         confidence_reason = ('Direct controlled measurements; independent evidence and real-world freshness unavailable.'
                              if supported else 'Contradictory or missing evidence.' if evidence_problem
@@ -325,7 +336,7 @@ class QualificationService:
         opportunity_id = _uid(company_id + ':website-modernization')
         result = OpportunityRead(
             id=opportunity_id, assessment_id='pending', company_id=company_id, business_name=company.business_name,
-            rubric_version=score.rubric_version, outcome=score.outcome, priority=score.priority,
+            rubric_version=score.rubric_version, qualification_rules=rules, outcome=score.outcome, priority=score.priority,
             lower=score.lower, upper=score.upper, coverage=score.coverage, gates=gate_rows, factors=factors,
             evidence=refs, website_health=health, service_rationale='; '.join(categories) if findings else
             'No material mapped observation established.', confidence=confidence, confidence_reason=confidence_reason,
@@ -337,7 +348,10 @@ class QualificationService:
             limitations=sorted(set(limitations)))
         # Hash only immutable assessment content; repeated identical evaluation retains
         # its original snapshot and timestamp. Changed evidence/version appends history.
-        canonical = json.dumps(result.model_dump(mode='json', exclude={'assessment_id', 'evaluated_at'}),
+        excluded = {'assessment_id', 'evaluated_at'}
+        if rules is None:
+            excluded.add('qualification_rules')  # preserve historical fixture assessment identity
+        canonical = json.dumps(result.model_dump(mode='json', exclude=excluded),
                                sort_keys=True, separators=(',', ':'))
         assessment_id = _uid(hashlib.sha256(canonical.encode()).hexdigest())
         result = result.model_copy(update={'assessment_id': assessment_id})

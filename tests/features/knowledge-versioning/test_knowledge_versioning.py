@@ -80,7 +80,7 @@ def test_approve_supersedes_previous(tmp_path):
     with TestClient(create_app(db), base_url=BASE) as client:
         v1 = client.post(f'/api/knowledge/{KIND_QUALIFICATION}', json={
             'kind': KIND_QUALIFICATION,
-            'content': {'rubric_version': 'qualification-fixture-v1', 'weights': {'improvement_need': 30}},
+            'content': {'rubric_version': 'qualification-fixture-v1', 'weights': {'improvement_need': 30, 'service_fit': 30, 'commercial_potential': 20, 'contact_availability': 10, 'evidence_quality': 10}},
             'content_schema': 'qualification-rules-v1',
             'operator': OPERATOR,
         }, headers=headers(client)).json()
@@ -93,7 +93,7 @@ def test_approve_supersedes_previous(tmp_path):
 
         v2 = client.post(f'/api/knowledge/{KIND_QUALIFICATION}', json={
             'kind': KIND_QUALIFICATION,
-            'content': {'rubric_version': 'qualification-fixture-v2', 'weights': {'improvement_need': 40}},
+            'content': {'rubric_version': 'qualification-fixture-v2', 'weights': {'improvement_need': 40, 'service_fit': 20, 'commercial_potential': 20, 'contact_availability': 10, 'evidence_quality': 10}},
             'content_schema': 'qualification-rules-v1',
             'operator': OPERATOR,
         }, headers=headers(client)).json()

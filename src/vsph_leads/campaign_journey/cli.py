@@ -16,6 +16,7 @@ def register(commands):
         if name == 'launch-skill':
             command.add_argument('--request-id', required=True)
             command.add_argument('--confirm', action='store_true')
+            command.add_argument('--expected-knowledge-id')
     edit = sub.add_parser('edit')
     edit.add_argument('draft_id')
     edit.add_argument('config', type=Path)
@@ -25,6 +26,7 @@ def register(commands):
     launch.add_argument('--revision', type=int, required=True)
     launch.add_argument('--request-id', required=True)
     launch.add_argument('--confirm', action='store_true')
+    launch.add_argument('--expected-knowledge-id')
     for name in ('drafts', 'runs'):
         command = sub.add_parser(name)
         command.add_argument('--limit', type=int, default=20)
@@ -60,10 +62,12 @@ def run(args: argparse.Namespace, service: CampaignService) -> int:
             result = service.store.edit_draft(args.draft_id, args.revision, body)
         else:
             result = service.launch_skill(SkillLaunch(
-                request=body, request_id=args.request_id, confirmed=args.confirm))
+                request=body, request_id=args.request_id, confirmed=args.confirm,
+                expected_knowledge_id=args.expected_knowledge_id))
     elif command == 'launch':
         result = service.launch(args.draft_id, QueueRequest(
-            request_id=args.request_id, draft_revision=args.revision, confirmed=args.confirm))
+            request_id=args.request_id, draft_revision=args.revision, confirmed=args.confirm,
+            expected_knowledge_id=args.expected_knowledge_id))
     elif command == 'drafts':
         result = service.list_drafts(args.limit, args.offset)
     elif command == 'draft':

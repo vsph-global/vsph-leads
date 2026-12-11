@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 
+from ..qualification.rules import approved_rules
 from .configuration import CampaignDraftRequest, EffectiveCampaign, preview_campaign
 
 
@@ -39,6 +40,7 @@ class QueueRequest(BaseModel):
     request_id: Id
     draft_revision: int = Field(ge=1)
     confirmed: bool = False
+    expected_knowledge_id: Id | None = None
 
 
 class CampaignRunRead(BaseModel):
@@ -159,7 +161,7 @@ class CampaignStore:
         with self._write() as conn:
             return self._queue_in_transaction(conn, draft_id, spec)
 
-    def _queue_in_transaction(self, conn: Connection, draft_id: str, spec: QueueRequest) -> CampaignRunRead:
+    def _queue_in_transaction(self, conn: Connection, draft_id: str, spec: QueueRequest, *, scheduled: bool = False) -> CampaignRunRead:
         """Freeze a confirmed snapshot inside the caller's serialized transaction."""
         if conn.engine is not self.engine or not conn.in_transaction():
             raise ValueError('Active campaign transaction required.')
@@ -171,13 +173,23 @@ class CampaignStore:
         if old is not None:
             if old['draft_revision'] != spec.draft_revision:
                 raise CampaignConflict('Launch key already belongs to a different draft revision.')
-            return _run(old)
+            existing = _run(old)
+            rules = existing.config.qualification_rules
+            if not scheduled and spec.expected_knowledge_id != (rules.id if rules else None):
+                raise CampaignConflict('Launch key belongs to a different qualification version.')
+            return existing
         draft = _read_draft(conn, draft_id)
         if draft.revision != spec.draft_revision:
             raise CampaignConflict('Campaign draft changed since confirmation.')
         plan = preview_campaign(draft.request)
         if not plan.valid or plan.effective is None or plan.effective.source_requests == 0:
             raise CampaignInvalid('Campaign configuration cannot be frozen for execution.')
+        rules = approved_rules(conn)
+        if not scheduled and spec.expected_knowledge_id != (rules.id if rules else None):
+            raise CampaignConflict('Approved qualification rules changed; preview and confirm again.')
+        if rules is not None:
+            plan.effective = plan.effective.model_copy(update={'qualification_rules': rules,
+                                                               'rubric_version': rules.rubric_version})
         now = _now()
         run_id = str(uuid5(NAMESPACE_URL, f'vsph:campaign-run:v1:{draft_id}:{spec.request_id}'))
         conn.execute(text("""

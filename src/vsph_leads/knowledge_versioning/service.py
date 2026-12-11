@@ -11,6 +11,8 @@ from sqlalchemy.engine import Engine
 from .contracts import (ApproveKnowledgeRequest, EffectPreview, KnowledgePage,
                         KnowledgeVersionRead, ProposeKnowledgeRequest)
 
+from ..qualification.rules import validate_rule_content
+
 LIMIT_MAX = 100
 OFFSET_MAX = 10000
 
@@ -30,7 +32,7 @@ def _iso(value: datetime) -> str:
 
 def _digest(content: dict) -> str:
     return hashlib.sha256(
-        json.dumps(content, sort_keys=True, separators=(',', ':')).encode('utf-8')
+        json.dumps(content, sort_keys=True, separators=(',', ':'), allow_nan=False).encode('utf-8')
     ).hexdigest()
 
 
@@ -59,14 +61,7 @@ def _validate_content(kind: str, content: dict, content_schema: str) -> None:
                 isinstance(s, str) and s for s in sectors):
             raise ValueError('targeting_rules requires a non-empty sectors list of strings.')
     elif kind == 'qualification_rules':
-        if not isinstance(content.get('rubric_version'), str) or not content['rubric_version']:
-            raise ValueError('qualification_rules requires a rubric_version string.')
-        weights = content.get('weights')
-        if not isinstance(weights, dict) or not weights:
-            raise ValueError('qualification_rules requires a weights dict.')
-        for key, value in weights.items():
-            if type(value) is not int or not 0 <= value <= 100:
-                raise ValueError(f'Weight {key} must be an integer from 0 to 100.')
+        validate_rule_content(content, content_schema)
     else:
         raise ValueError(f'Unknown knowledge kind: {kind}')
 
@@ -158,11 +153,15 @@ class KnowledgeService:
             raise ValueError('A valid version number is required.')
         with self.engine.begin() as connection:
             row = connection.execute(text(
-                'SELECT id, approval_status FROM knowledge_versions'
+                'SELECT id, approval_status, content_json, content_schema, digest FROM knowledge_versions'
                 ' WHERE kind = :k AND version = :v'),
                 {'k': kind, 'v': version}).mappings().one_or_none()
             if row is None:
                 raise LookupError('Knowledge version not found.')
+            content = json.loads(row.content_json)
+            _validate_content(kind, content, row.content_schema)
+            if _digest(content) != row.digest:
+                raise ValueError('Stored knowledge digest mismatch.')
             if row.approval_status == 'approved':
                 raise ValueError('Knowledge version is already approved.')
             connection.execute(text("""

@@ -389,7 +389,7 @@ class OperationsService:
                             self.campaign_service.launch_in_transaction(
                                 conn, row['campaign_id'], QueueRequest(
                                     request_id=key, draft_revision=row['campaign_revision'],
-                                    confirmed=True))
+                                    confirmed=True), scheduled=True)
                         outcome = 'launched'
                     except (ValueError, LookupError):
                         outcome = 'failed'

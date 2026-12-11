@@ -10,7 +10,7 @@ export type CampaignRequest = {schema_version:1;name:string;skill:DraftRequest;o
 type Effective = {name:string;query:string;city:string|null;industry:string|null;source_id:string;source_policy:string;
   provider:'none'|'openai'|'ollama';model_id:string|null;stages:string[];opportunity_target:number;discovered_candidate_limit:number;
   source_requests:number;http_requests:number;browser:boolean;model_decisions:number;evidence_lookups:number;contact_pages:number;
-  campaign_limit:Allowance;candidate_limit:Allowance;campaign_seconds:number;candidate_seconds:number;concurrency:1;rubric_version:string};
+  campaign_limit:Allowance;candidate_limit:Allowance;campaign_seconds:number;candidate_seconds:number;concurrency:1;rubric_version:string;qualification_rules?:{id:string;version:number;digest:string}|null};
 export type Preview = {valid:boolean;effective:Effective|null;errors:Record<string,string>;blockers:string[];restrictions:string[];
   execution_eligible:false;authorized_external_requests:0;authorized_model_calls:0};
 export type Draft = {id:string;revision:number;request:CampaignRequest;created_at:string;updated_at:string};
@@ -118,14 +118,14 @@ async function send<T>(url:string,check:(v:unknown)=>v is T,signal:AbortSignal,b
   return value;
 }
 export const previewCampaign=(body:CampaignRequest,s:AbortSignal)=>send(base+'/preview',preview,s,body);
-export const saveDraft=(body:CampaignRequest,s:AbortSignal,existing?:Draft)=>existing?
+export const saveDraft=(body:CampaignRequest,s:AbortSignal,existing?:Draft,knowledgeId?:string)=>existing?
   send(base+'/drafts/'+encodeURIComponent(existing.id),draft,s,{expected_revision:existing.revision,request:body},'PUT'):
   send(base+'/drafts',draft,s,body);
 export const listDrafts=(s:AbortSignal,offset=0)=>send(base+'/drafts?offset='+offset,(v):v is Page<Draft>=>page(v,draft),s);
 export const listRuns=(s:AbortSignal,offset=0)=>send(base+'/runs?offset='+offset,(v):v is Page<Run>=>page(v,run),s);
 export const launch=(body:CampaignRequest,requestId:string,s:AbortSignal,existing?:Draft)=>existing?
-  send(base+'/drafts/'+encodeURIComponent(existing.id)+'/launch',run,s,{request_id:requestId,draft_revision:existing.revision,confirmed:true}):
-  send(base+'/launch',run,s,{request:body,request_id:requestId,confirmed:true});
+  send(base+'/drafts/'+encodeURIComponent(existing.id)+'/launch',run,s,{request_id:requestId,draft_revision:existing.revision,confirmed:true,expected_knowledge_id:knowledgeId??null}):
+  send(base+'/launch',run,s,{request:body,request_id:requestId,confirmed:true,expected_knowledge_id:knowledgeId??null});
 export async function getDetail(runId:string,s:AbortSignal):Promise<Detail>{
   const v=await send(path(runId),detail,s);
   if(v.run.id!==runId)throw new Error('Foreign campaign response.');

@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from .rules import QualificationRulesSnapshot
 from .scoring import Confidence, Gate, GateStatus, Outcome, Priority
 
 Id = Annotated[str, StringConstraints(min_length=1, max_length=80, pattern=r'^[A-Za-z0-9_-]+$')]
@@ -68,6 +69,7 @@ class OpportunityRead(BaseModel):
     service_id: Literal['website-modernization'] = 'website-modernization'
     service_label: str = 'Website modernization (provisional)'
     rubric_version: str
+    qualification_rules: QualificationRulesSnapshot | None = None
     policy_version: Literal['synthetic-qualification-v1'] = 'synthetic-qualification-v1'
     mapping_version: Literal['fixture-service-map-v1'] = 'fixture-service-map-v1'
     outcome: Outcome

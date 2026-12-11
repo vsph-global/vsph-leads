@@ -14,7 +14,7 @@ CSV_COLUMNS = (
     'priority', 'score_lower', 'score_upper', 'factor_coverage', 'confidence', 'sales_intent',
     'human_review', 'saved', 'evidence_json', 'evaluated_at', 'rubric_version',
     'mapping_version', 'policy_version', 'contact_availability', 'contacts_included',
-    'contacts_json', 'scope', 'limitations_json',
+    'contacts_json', 'scope', 'limitations_json', 'qualification_rules_json',
 )
 
 
@@ -58,7 +58,7 @@ def csv_row(record: dict[str, Any], include_contacts: bool) -> list[Any]:
             record['confidence'], record['sales_intent'], review['disposition'], review['saved'],
             record['evidence'], record['evaluated_at'], record['rubric_version'], record['mapping_version'],
             record['policy_version'], record['contact_availability'], include_contacts, record['contacts'],
-            record['scope'], record['limitations']]
+            record['scope'], record['limitations'], record.get('qualification_rules')]
 
 
 def serialize(document: dict[str, Any], format: str) -> bytes:

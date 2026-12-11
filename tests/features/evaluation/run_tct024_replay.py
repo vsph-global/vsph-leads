@@ -68,7 +68,7 @@ def launch_and_finish(client, db, adaptive, key):
     assert preview['authorized_model_calls'] == 0
     draft = request(client, 'POST', '/api/campaigns/drafts', 201, json=body)
     path = f"/api/campaigns/drafts/{draft['id']}/launch"
-    spec = {'draft_revision': draft['revision'], 'request_id': key, 'confirmed': True}
+    spec = {'draft_revision': draft['revision'], 'request_id': key, 'confirmed': True, 'expected_knowledge_id': (preview['effective'].get('qualification_rules') or {}).get('id')}
     request(client, 'POST', path, 409, json={**spec, 'confirmed': False})
     run = request(client, 'POST', path, 202, json=spec)
     run_id = run['id']

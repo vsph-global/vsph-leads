@@ -460,13 +460,16 @@ class ExportService:
         website, redacted = _url(row['website_url'])
         if redacted:
             limitations.append('Current profile website URL or query/fragment portions withheld.')
-        if op.rubric_version != 'qualification-fixture-v1' or op.service_label != 'Website modernization (provisional)':
+        expected_rubric = op.qualification_rules.rubric_version if op.qualification_rules else 'qualification-fixture-v1'
+        if op.rubric_version != expected_rubric or op.service_label != 'Website modernization (provisional)':
             raise ValueError('Unsupported stored qualification version')
         for factor in op.factors:
             if factor.name not in ('improvement_need','service_fit','commercial_potential','contact_availability','evidence_quality'):
                 raise ValueError('Unsupported score factor')
             if not 0 <= factor.weight <= 100 or (factor.value is not None and not 0 <= factor.value <= 100):
                 raise ValueError('Invalid stored score factor')
+        if op.qualification_rules and {f.name: f.weight for f in op.factors} != op.qualification_rules.weights.model_dump():
+            raise ValueError('Stored factor weights do not match qualification provenance')
         review = {'disposition': row['decision'] or 'pending', 'decision_id': _id(row['decision_id']),
                   'decision_at': _time(row['decision_at']), 'saved': row['membership'] == 'saved',
                   'membership_id': _id(row['membership_id']), 'membership_at': _time(row['membership_at'])}
@@ -491,7 +494,9 @@ class ExportService:
             'adaptive_run_id': op.adaptive_run_id, 'adaptive_findings': op.adaptive_findings,
             'contact_run_id': op.contact_run_id, 'contact_run_status': op.contact_run_status,
             'evidence_recency': _time(op.evidence_recency), 'evaluated_at': _time(op.evaluated_at),
-            'rubric_version': op.rubric_version, 'mapping_version': op.mapping_version, 'policy_version': op.policy_version,
+            'rubric_version': op.rubric_version,
+            'qualification_rules': op.qualification_rules.model_dump(mode='json') if op.qualification_rules else None,
+            'mapping_version': op.mapping_version, 'policy_version': op.policy_version,
             'contacts': contacts if include_contacts else None, 'limitations': sorted(set(limitations)),
         }
 

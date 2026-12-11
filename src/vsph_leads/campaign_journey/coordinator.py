@@ -200,7 +200,7 @@ class CampaignCoordinator:
             EvaluateRequest(confirmed=True, http_audit_id=audit_id, adaptive_run_id=adaptive_id,
                             browser_audit_id=browser_id),
             campaign_source_run_id=run.source_run_id, campaign_contact_run_id=contact_id,
-            campaign_publish=publish)
+            campaign_rules=run.config.qualification_rules, campaign_publish=publish)
 
     def advance(self, run_id: str, *, isolate_errors: bool = False) -> bool:
         lease = claim(self.store, run_id)
