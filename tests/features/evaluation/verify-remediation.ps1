@@ -14,7 +14,7 @@ foreach ($Name in @('HOME','USERPROFILE','VSPH_LEADS_DB','VSPH_PROVIDER_METADATA
     $Saved[$Name] = [Environment]::GetEnvironmentVariable($Name, 'Process')
 }
 function Check {
-    param([string]$Name, [string]$Program, [string[]]$Arguments, [switch]$Required)
+    param([string]$Name, [string]$Program, [string[]]$Arguments, [switch]$Required, [string]$JUnitPath)
     Write-Host ""
     Write-Host "=== $Name ===" -ForegroundColor Cyan
     Write-Host "$Program $($Arguments -join ' ')"
@@ -29,8 +29,22 @@ function Check {
         $Timer.Stop()
     }
     $Status = if ($Code -eq 0) { 'PASS' } else { 'FAIL' }
+    if ($Code -eq 0 -and $JUnitPath) {
+        if (-not (Test-Path -LiteralPath $JUnitPath)) {
+            $Status = 'BLOCKED'
+        } else {
+            [xml]$JUnit = Get-Content -LiteralPath $JUnitPath -Raw
+            $Cases = @($JUnit.SelectNodes('//testcase'))
+            $Passed = @($Cases | Where-Object { -not $_.SelectSingleNode('skipped|failure|error') })
+            if ($Cases.Count -eq 0 -or $Passed.Count -eq 0) {
+                $Status = 'SKIPPED'
+            } elseif (@($Cases | Where-Object { $_.SelectSingleNode('skipped') }).Count -gt 0) {
+                $Status = 'PARTIAL'
+            }
+        }
+    }
     [void]$Results.Add([pscustomobject]@{Check=$Name; Status=$Status; ExitCode=$Code; Seconds=[math]::Round($Timer.Elapsed.TotalSeconds,2)})
-    if ($Required -and $Code -ne 0) { throw "Required prerequisite failed: $Name" }
+    if ($Required -and $Status -ne 'PASS') { throw "Required prerequisite failed: $Name" }
 }
 $Transcript = Join-Path $Evidence 'verification.log'
 Start-Transcript -Path $Transcript
@@ -71,15 +85,16 @@ try {
     $env:VSPH_PROVIDER_METADATA_AUTHORIZED = '0'
     Remove-Item Env:OPENAI_API_KEY -ErrorAction SilentlyContinue
     Remove-Item Env:VSPH_OPENAI_API_KEY -ErrorAction SilentlyContinue
-    Check 'TypeScript typecheck' npm.cmd @('--prefix','frontend','run','typecheck')
-    Check 'Frontend build' npm.cmd @('--prefix','frontend','run','build')
+    Check 'TypeScript typecheck' npm.cmd @('--prefix','frontend','run','typecheck') -Required
+    Check 'Frontend build' npm.cmd @('--prefix','frontend','run','build') -Required
+    if (-not (Test-Path (Join-Path $Root 'frontend/dist/index.html') -PathType Leaf)) { throw 'Frontend build did not produce index.html' }
     Check 'Application and evaluation syntax' uv @('run','--locked','--extra','test','python','-m','compileall','-q','src','migrations','tests/features/evaluation')
     Check 'Evaluation arithmetic tests' uv @('run','--locked','--extra','test','pytest','-v','-rs','tests/features/evaluation/test_tct024_metrics.py')
-    Check 'Focused remediation regression' uv @('run','--locked','--extra','test','pytest','-q','-rs','tests/features/qualification','tests/features/knowledge-versioning','tests/features/operations','tests/features/campaign-journey','tests/features/review-export',"--junitxml=$Evidence\focused.xml")
+    Check 'Focused remediation regression' uv @('run','--locked','--extra','test','pytest','-q','-rs','tests/features/qualification','tests/features/knowledge-versioning','tests/features/operations','tests/features/campaign-journey','tests/features/review-export',"--junitxml=$Evidence\focused.xml") -JUnitPath "$Evidence\focused.xml"
     # Focused and full suite overlap; do not add the test counts.
-    Check 'Complete regression' uv @('run','--locked','--extra','test','pytest','-q','-rs','--durations=20',"--junitxml=$Evidence\full-regression.xml")
+    Check 'Complete regression' uv @('run','--locked','--extra','test','pytest','-q','-rs','--durations=20',"--junitxml=$Evidence\full-regression.xml") -JUnitPath "$Evidence\full-regression.xml"
     Check 'B0/A1 replay and defect probes' uv @('run','--locked','--extra','test','python','tests/features/evaluation/run_tct024_replay.py','--output',"$Evidence\evaluation.json")
-    Check 'Chromium operator workflow' uv @('run','--locked','--extra','test','pytest','-v','-rs','-s','tests/features/campaign-journey/test_campaign_ui.py')
+    Check 'Chromium operator workflow' uv @('run','--locked','--extra','test','pytest','-v','-rs','-s','tests/features/campaign-journey/test_campaign_ui.py',"--junitxml=$Evidence\campaign-ui.xml") -JUnitPath "$Evidence\campaign-ui.xml"
     Check 'M0 discovery' uv @('run','--locked','--extra','test','pytest','-v','-rs','spikes/m0/discovery/tests')
     foreach ($Probe in @('runtime','website','contacts')) {
         $Path = Join-Path $Root "spikes/m0/$Probe"
@@ -94,7 +109,18 @@ try {
     Check 'Committed diff check' git @('diff','--check',"$Baseline...HEAD")
     Check 'Working-tree diff check' git @('diff','--check')
     Check 'Staged diff check' git @('diff','--cached','--check')
+    # Editable Python install generates this directory in the source tree.
+    # The initial clean-worktree check guarantees it did not exist as an
+    # untracked directory before verification. Do not remove other files.
+    $Egg = Join-Path $Root 'src/vsph_leads.egg-info'
+    $Generated = @(git status --porcelain -- 'src/vsph_leads.egg-info/')
+    if ($Generated.Count -eq 1 -and $Generated[0] -eq '?? src/vsph_leads.egg-info/') {
+        Move-Item -LiteralPath $Egg -Destination (Join-Path $Evidence 'generated-egg-info')
+    }
     git status --short
+    if (@(git status --porcelain).Count -gt 0) {
+        throw 'Worktree changed during verification; inspect generated or modified files'
+    }
     git rev-parse HEAD
 } catch {
     Write-Host "VERIFICATION BLOCKED: $_" -ForegroundColor Red
@@ -107,7 +133,7 @@ try {
     $Results | Export-Csv (Join-Path $Evidence 'verification-summary.csv') -NoTypeInformation
     ConvertTo-Json -InputObject @($Results.ToArray()) -Depth 10 | Set-Content (Join-Path $Evidence 'verification-summary.json') -Encoding UTF8
     Stop-Transcript
-    $Files = @(Get-ChildItem $Evidence -File | Where-Object { $_.Name -in @('verification.log','verification-summary.csv','verification-summary.json','evaluation.json','full-regression.xml','focused.xml') } | Select-Object -ExpandProperty FullName)
+    $Files = @(Get-ChildItem $Evidence -File | Where-Object { $_.Name -in @('verification.log','verification-summary.csv','verification-summary.json','evaluation.json','full-regression.xml','focused.xml','campaign-ui.xml') } | Select-Object -ExpandProperty FullName)
     $Zip = "$Evidence.zip"
     Compress-Archive -Path $Files -DestinationPath $Zip
     Write-Host "Evidence ZIP (upload for review): $Zip" -ForegroundColor Cyan

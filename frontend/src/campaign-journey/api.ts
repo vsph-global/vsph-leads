@@ -118,12 +118,12 @@ async function send<T>(url:string,check:(v:unknown)=>v is T,signal:AbortSignal,b
   return value;
 }
 export const previewCampaign=(body:CampaignRequest,s:AbortSignal)=>send(base+'/preview',preview,s,body);
-export const saveDraft=(body:CampaignRequest,s:AbortSignal,existing?:Draft,knowledgeId?:string)=>existing?
+export const saveDraft=(body:CampaignRequest,s:AbortSignal,existing?:Draft)=>existing?
   send(base+'/drafts/'+encodeURIComponent(existing.id),draft,s,{expected_revision:existing.revision,request:body},'PUT'):
   send(base+'/drafts',draft,s,body);
 export const listDrafts=(s:AbortSignal,offset=0)=>send(base+'/drafts?offset='+offset,(v):v is Page<Draft>=>page(v,draft),s);
 export const listRuns=(s:AbortSignal,offset=0)=>send(base+'/runs?offset='+offset,(v):v is Page<Run>=>page(v,run),s);
-export const launch=(body:CampaignRequest,requestId:string,s:AbortSignal,existing?:Draft)=>existing?
+export const launch=(body:CampaignRequest,requestId:string,s:AbortSignal,existing?:Draft,knowledgeId?:string)=>existing?
   send(base+'/drafts/'+encodeURIComponent(existing.id)+'/launch',run,s,{request_id:requestId,draft_revision:existing.revision,confirmed:true,expected_knowledge_id:knowledgeId??null}):
   send(base+'/launch',run,s,{request:body,request_id:requestId,confirmed:true,expected_knowledge_id:knowledgeId??null});
 export async function getDetail(runId:string,s:AbortSignal):Promise<Detail>{

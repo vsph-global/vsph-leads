@@ -61,6 +61,14 @@ class QualificationRulesSnapshot(BaseModel):
 
 
 def approved_rules(conn: Connection) -> QualificationRulesSnapshot | None:
+    # Migration tests reconstruct historical campaigns before knowledge existed.
+    # Only explicitly known historical revisions can use that legacy behavior;
+    # a missing table on a current/unknown revision must still fail closed.
+    revision = conn.execute(text('SELECT version_num FROM alembic_version')).scalars().all()
+    if revision in (['0009_campaign_journey'], ['0010_campaign_discovery'],
+                    ['0011_campaign_children'], ['0012_contact_snapshots'],
+                    ['0013_campaign_activation'], ['0014_campaign_browser']):
+        return None
     rows = conn.execute(text("""
         SELECT id,version,content_schema,digest,content_json FROM knowledge_versions
         WHERE kind='qualification_rules' AND approval_status='approved'

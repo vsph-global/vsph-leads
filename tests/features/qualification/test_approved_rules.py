@@ -37,3 +37,34 @@ def test_schema_and_digest():
     changed = deepcopy(content)
     changed['weights'].update(improvement_need=20, service_fit=40)
     assert digest_content(content) != digest_content(changed)
+
+
+def test_pre_knowledge_migration_can_freeze_legacy_rules():
+    from sqlalchemy import create_engine, text
+    from vsph_leads.qualification.rules import approved_rules
+
+    engine = create_engine('sqlite://')
+    try:
+        with engine.begin() as conn:
+            conn.execute(text('CREATE TABLE alembic_version(version_num TEXT)'))
+            conn.execute(text("INSERT INTO alembic_version VALUES ('0013_campaign_activation')"))
+            assert approved_rules(conn) is None
+    finally:
+        engine.dispose()
+
+
+def test_missing_knowledge_table_on_current_revision_fails_closed():
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.exc import OperationalError
+    from vsph_leads.db import REVISION
+    from vsph_leads.qualification.rules import approved_rules
+
+    engine = create_engine('sqlite://')
+    try:
+        with engine.begin() as conn:
+            conn.execute(text('CREATE TABLE alembic_version(version_num TEXT)'))
+            conn.execute(text('INSERT INTO alembic_version VALUES (:revision)'), {'revision': REVISION})
+            with pytest.raises(OperationalError, match='knowledge_versions'):
+                approved_rules(conn)
+    finally:
+        engine.dispose()
