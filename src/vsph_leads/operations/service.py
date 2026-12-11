@@ -17,9 +17,11 @@ from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from ..campaign_journey.service import CampaignService
 from ..discovery.service import DiscoveryService
+from ..provider_settings.service import SettingsService
 from .contracts import (BackupResult, HealthComponent, HealthView, RestoreResult,
                         Schedule, ScheduleCreate)
 
@@ -57,10 +59,12 @@ def _parse_next_due(recurrence: str, after: datetime) -> datetime:
 class OperationsService:
     def __init__(self, engine: Engine, discovery: DiscoveryService,
                  campaign_service: CampaignService | None = None,
-                 data_dir: str | Path = None):
+                 data_dir: str | Path | None = None,
+                 *, settings: SettingsService | None = None):
         self.engine = engine
         self.discovery = discovery
         self.campaign_service = campaign_service
+        self.settings = settings
         self.data_dir = Path(data_dir) if data_dir else Path.home() / '.vsph-leads'
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
@@ -300,58 +304,84 @@ class OperationsService:
         return HealthView(status=overall, checks=checks, checked_at=_now())
 
     def _check_database(self) -> HealthComponent:
+        def report(status, detail):
+            return HealthComponent(name='database', status=status, detail=detail)
+
+        database = self.engine.url.database
+        if database and database != ':memory:' and not Path(database).is_file():
+            return report('fail', 'workspace database missing or inaccessible')
         try:
             with self.engine.connect() as conn:
                 conn.exec_driver_sql('BEGIN')
                 conn.execute(text('SELECT 1')).scalar_one()
-                rev = conn.execute('SELECT version_num FROM alembic_version').scalar_one()
-                fk = conn.execute('PRAGMA foreign_key_check').fetchall()
+                tables = set(conn.execute(text(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )).scalars())
+                if 'alembic_version' not in tables:
+                    return report('fail', 'database schema uninitialized')
+                revisions = conn.execute(text('SELECT version_num FROM alembic_version')).scalars().all()
+                if not revisions:
+                    return report('fail', 'database schema uninitialized')
+                if revisions != [REVISION]:
+                    return report('fail', 'unsupported database schema revision')
+                if not {'jobs', 'campaign_schedules', 'companies'} <= tables:
+                    return report('fail', 'required database tables missing')
+                fk = conn.exec_driver_sql('PRAGMA foreign_key_check').fetchmany(1)
+                if fk:
+                    return report('fail', 'database foreign-key integrity violation')
                 conn.commit()
-            ok = rev == REVISION and not fk
-            detail = f'schema={rev}, foreign_keys={("clean" if not fk else f"{len(fk)} violation(s)")}'
-            return HealthComponent(name='database', status='ok' if ok else 'fail',
-                                   detail=detail)
-        except Exception as exc:  # noqa: BLE001
-            return HealthComponent(name='database', status='fail', detail=str(exc))
+            return report('ok', f'schema={REVISION}, foreign_keys=clean')
+        except OperationalError as exc:
+            code = getattr(exc.orig, 'sqlite_errorcode', None)
+            if isinstance(code, int) and (code & 255) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                return report('fail', 'database temporarily unavailable (locked)')
+            return report('fail', 'database operation failed or database inaccessible')
+        except SQLAlchemyError:
+            return report('fail', 'database health-check execution failed')
+        except Exception:
+            return report('fail', 'internal database health-check failure')
 
     def _check_worker(self) -> HealthComponent:
+        # Lease state is not a process heartbeat. Until a durable worker
+        # lifecycle contract exists, readiness must remain unverified.
         try:
             with self.engine.connect() as conn:
-                conn.exec_driver_sql('BEGIN')
-                now = _iso(_now())
                 stale = conn.execute(text("""
                     SELECT COUNT(*) FROM jobs
                     WHERE state='running' AND (
                         lease_expires_at IS NULL OR lease_expires_at < :now)
-                """), {'now': now}).scalar_one()
-                conn.commit()
-            if stale == 0:
-                return HealthComponent(name='worker', status='ok',
-                                       detail='no active leases')
-            return HealthComponent(name='worker', status='warn',
-                                   detail=f'{stale} stale lease(s)')
-        except Exception as exc:  # noqa: BLE001
-            return HealthComponent(name='worker', status='fail', detail=str(exc))
+                """), {'now': _iso(_now())}).scalar_one()
+            detail = ('worker readiness unverified; '
+                      + (f'{stale} stale lease(s)' if stale else 'no stale leases'))
+            return HealthComponent(name='worker', status='warn', detail=detail)
+        except Exception:
+            return HealthComponent(name='worker', status='fail',
+                                   detail='worker lease check failed')
 
     def _check_provider(self) -> HealthComponent:
+        if self.settings is None:
+            return HealthComponent(name='provider', status='warn',
+                                   detail='provider settings dependency unavailable')
         try:
             settings = self.settings.status()
         except Exception:
             return HealthComponent(name='provider', status='warn',
-                                   detail='provider settings unavailable')
+                                   detail='provider settings unreadable or invalid')
         state = settings.configuration_state
-        if state == 'configured' and settings.model_available:
-            return HealthComponent(
-                name='provider', status='ok',
-                detail=f'{settings.provider}/{settings.selected_model}')
         if state == 'unconfigured':
-            return HealthComponent(name='provider', status='warn',
-                                   detail='no provider configured')
-        if state == 'credential_unavailable':
-            return HealthComponent(name='provider', status='warn',
-                                   detail='provider credential unavailable')
-        return HealthComponent(name='provider', status='warn',
-                               detail=f'provider state: {state}')
+            detail = 'no provider configured'
+        elif state == 'credential_unavailable':
+            detail = 'provider credential missing or unavailable'
+        elif state == 'configured':
+            if settings.model_available is True:
+                detail = 'provider configured; model previously listed; live connectivity unverified'
+            elif settings.model_available is False:
+                detail = 'provider configured; selected model absent from last discovery'
+            else:
+                detail = 'provider configured; model availability unverified'
+        else:
+            detail = 'provider configuration state unknown'
+        return HealthComponent(name='provider', status='warn', detail=detail)
 
     # -- helpers ------------------------------------------------------------
     def _validate_campaign(self, campaign_id: str, revision: int) -> None:

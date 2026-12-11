@@ -82,6 +82,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
             app.state.operations = OperationsService(
                 engine, app.state.discovery, app.state.campaigns,
                 data_dir=str(Path.home() / '.vsph-leads'),
+                settings=app.state.provider_settings,
             )
             yield
         finally:

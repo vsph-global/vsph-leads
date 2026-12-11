@@ -147,7 +147,12 @@ def test_health_endpoint(tmp_path):
         body = r.json()
         assert body['status'] in ('ok', 'warn', 'fail')
         assert len(body['checks']) > 0
-        assert any(c['name'] == 'database' for c in body['checks'])
+        checks = {c['name']: c for c in body['checks']}
+        assert checks['database']['status'] == 'ok'
+        assert checks['worker']['status'] == 'warn'
+        assert 'unverified' in checks['worker']['detail']
+        assert checks['provider']['status'] == 'warn'
+        assert checks['provider']['detail'] == 'no provider configured'
 
 
 def test_run_schedules_due(tmp_path):
@@ -177,3 +182,38 @@ def test_run_schedules_due(tmp_path):
     assert updated.last_due is not None
     assert updated.next_due is not None
     assert updated.next_due > updated.last_due
+
+def test_health_cli_uses_real_dependencies(tmp_path, capsys):
+    from vsph_leads.cli import main
+    db = seed_db(tmp_path)
+    assert main(['--db', str(db), 'operations', 'health']) == 0
+    checks = {c['name']: c for c in json.loads(capsys.readouterr().out)['checks']}
+    assert checks['database']['status'] == 'ok'
+    assert checks['worker']['status'] == 'warn'
+    assert checks['provider']['detail'] == 'no provider configured'
+
+
+def test_database_health_schema_mismatch(tmp_path):
+    db = seed_db(tmp_path)
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE alembic_version SET version_num='unexpected'")
+    engine = engine_for(db)
+    try:
+        svc = OperationsService(engine, DiscoveryService(engine))
+        check = svc._check_database()
+        assert check.status == 'fail'
+        assert check.detail == 'unsupported database schema revision'
+    finally:
+        engine.dispose()
+
+
+def test_database_health_missing_does_not_create_database(tmp_path):
+    db = tmp_path / 'absent.sqlite3'
+    engine = engine_for(db)
+    try:
+        svc = OperationsService(engine, DiscoveryService(engine), data_dir=tmp_path)
+        check = svc._check_database()
+        assert check.status == 'fail'
+        assert not db.exists()
+    finally:
+        engine.dispose()

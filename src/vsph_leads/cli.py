@@ -118,6 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     operations_schedule_disable = operations_sub.add_parser('schedule-disable')
     operations_schedule_disable.add_argument('schedule-id')
     operations_run_schedules = operations_sub.add_parser('run-schedules')
+    operations_sub.add_parser('health')
     register_providers(commands)
     register_campaigns(commands)
     register_export(commands)
@@ -156,13 +157,19 @@ def main(argv: list[str] | None = None) -> int:
                     print(json.dumps({'processed': processed}))
                     return 0
                 if args.command == 'operations':
-                    discovery = DiscoveryService(engine)
-                    campaigns = CampaignService(engine, discovery, DurableRunService(engine, service),
-                        QualificationService(engine, service, http,
-                            BrowserAuditService(engine, service, http, args.db), DurableRunService(engine, service),
-                            ContactService(engine, service)))
+                    discovery = service
+                    http = AuditService(engine, discovery)
+                    durable = DurableRunService(engine, discovery, http)
+                    campaigns = CampaignService(engine, discovery, durable,
+                        QualificationService(engine, discovery, http,
+                            BrowserAuditService(engine, discovery, http, args.db), durable,
+                            ContactService(engine, discovery)))
                     ops = OperationsService(engine, discovery, campaigns,
-                                            data_dir=str(Path.home() / '.vsph-leads'))
+                                            data_dir=str(Path.home() / '.vsph-leads'),
+                                            settings=provider_service_for(args.db))
+                    if args.operations_command == 'health':
+                        print(ops.health().model_dump_json())
+                        return 0
                     if args.operations_command == 'backup':
                         result = ops.backup(args.dir)
                         print(result.model_dump_json())
