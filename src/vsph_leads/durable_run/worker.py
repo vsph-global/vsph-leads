@@ -15,6 +15,7 @@ from ..browser_audit.service import BrowserAuditService
 from ..browser_audit.durable import BrowserJobHandler
 from ..qualification.service import QualificationService
 from .service import DurableRunService
+from .heartbeat import publish
 from .contracts import BudgetUsage
 from .jobs import AuditJobHandler, JobContext, JobHandler
 from .store import LeasedJob, RunStore, StaleLease
@@ -123,22 +124,39 @@ def run_worker(engine: Engine, discovery: DiscoveryService, audit: AuditService,
     qualification = QualificationService(engine, discovery, audit, browser, durable, ContactService(engine, discovery))
     campaigns = CampaignCoordinator(engine, discovery, durable, qualification)
     processed = 0
-    while True:
-        store.reconcile()
-        progressed = campaigns.tick()
-        leased = store.lease(owner, lease_seconds)
-        if leased is None:
-            if once:
+    instance_id = str(uuid4())
+    last_pulse = -10.0
+    last_state = None
+
+    def pulse(state):
+        nonlocal last_pulse, last_state
+        now = time.monotonic()
+        if state == last_state and now - last_pulse < 5:
+            return
+        publish(engine, instance_id, state)
+        last_pulse, last_state = now, state
+
+    try:
+        while True:
+            pulse('working')
+            store.reconcile()
+            progressed = campaigns.tick()
+            leased = store.lease(owner, lease_seconds)
+            if leased is None:
+                pulse('idle')
+                if once:
+                    break
+                if not progressed:
+                    time.sleep(poll_seconds)
+                continue
+            try:
+                _execute(store, handlers, leased)
+            except StaleLease:
+                # Another worker owns the job now; it will finish or recover it.
+                pass
+            processed += 1
+            if once or (max_jobs and processed >= max_jobs):
                 break
-            if not progressed:
-                time.sleep(poll_seconds)
-            continue
-        try:
-            _execute(store, handlers, leased)
-        except StaleLease:
-            # Another worker owns the job now; it will finish or recover it.
-            pass
-        processed += 1
-        if once or (max_jobs and processed >= max_jobs):
-            break
+    finally:
+        publish(engine, instance_id, 'stopped')
     return processed

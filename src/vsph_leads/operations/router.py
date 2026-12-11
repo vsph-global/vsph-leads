@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from .contracts import (BackupResult, HealthView, RestoreResult, Schedule,
-                        ScheduleCreate)
+                        ScheduleCreate, ScheduleOccurrence)
 from .service import OperationsService
 router = APIRouter(prefix='/api/operations', tags=['operations'])
 
@@ -74,3 +74,10 @@ def disable_schedule(request: Request, schedule_id: str):
 def run_due_schedules(request: Request):
     processed = request.app.state.operations.run_due_schedules()
     return {'processed': processed}
+
+
+@router.get('/schedules/{schedule_id}/history', response_model=list[ScheduleOccurrence])
+def schedule_history(request: Request, schedule_id: str, limit: int = Query(50, ge=1, le=100)):
+    if request.app.state.operations.get_schedule(schedule_id) is None:
+        raise HTTPException(404, 'Schedule not found')
+    return request.app.state.operations.schedule_history(schedule_id, limit)

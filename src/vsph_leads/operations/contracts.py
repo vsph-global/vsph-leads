@@ -68,3 +68,14 @@ class HealthView(BaseModel):
     status: Literal['ok', 'warn', 'fail']
     checks: list[HealthComponent]
     checked_at: datetime
+
+
+class ScheduleOccurrence(BaseModel):
+    id: Id
+    schedule_id: Id
+    intended_at: datetime
+    processed_at: datetime
+    outcome: str
+    reason: str
+    campaign_run_id: Id | None = None
+    next_due: datetime | None = None

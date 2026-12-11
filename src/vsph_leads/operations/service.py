@@ -28,14 +28,15 @@ from ..browser_audit.artifacts import Artifacts, MAX_STORAGE, regular
 from ..browser_audit.contracts import CaptureRead
 from ..campaign_journey.service import CampaignService
 from ..discovery.service import DiscoveryService
+from ..durable_run.heartbeat import STALE_SECONDS
 from ..provider_settings.service import SettingsService
 from .contracts import (BackupResult, HealthComponent, HealthView, RestoreResult,
-                        Schedule, ScheduleCreate)
+                        Schedule, ScheduleCreate, ScheduleOccurrence)
 
 try:  # current revision lives in db.py
     from ..db import REVISION
 except Exception:  # pragma: no cover - fallback for standalone tests
-    REVISION = '0016_operations'  # type: ignore[assignment]
+    REVISION = '0017_operations_tracking'  # type: ignore[assignment]
 
 
 def _now() -> datetime:
@@ -249,6 +250,7 @@ class OperationsService:
         with closing(sqlite3.connect(db_path)) as conn:
             conn.execute('BEGIN IMMEDIATE')
             now = _iso(_now())
+            conn.execute('DELETE FROM worker_heartbeats')  # restored workers do not exist here
             cur = conn.execute("""
                 UPDATE jobs SET state='recoverable', lease_owner=NULL,
                     lease_expires_at=NULL, updated_at=?
@@ -262,7 +264,7 @@ class OperationsService:
     def create_schedule(self, request: ScheduleCreate) -> Schedule:
         self._validate_campaign(request.campaign_id, request.campaign_revision)
         schedule_id = str(uuid5(NAMESPACE_URL,
-                                f'vsph:schedule:v1:{request.campaign_id}:{_iso(_now())}'))
+                                f'vsph:schedule:v1:{request.campaign_id}:{uuid4()}'))
         now = _now()
         next_due = _parse_next_due(request.recurrence, now, request.timezone)
         with self.engine.begin() as conn:
@@ -353,6 +355,9 @@ class OperationsService:
             """), {'now': _iso(now)}).mappings().all()
             for row in due:
                 intended = datetime.fromisoformat(row['next_due'])
+                key = str(uuid5(NAMESPACE_URL, f"vsph:schedule-occurrence:v1:{row['id']}:{_iso(intended)}"))
+                run_id = None
+                reason = 'campaign_service_unavailable'
                 try:
                     next_due = _parse_next_due(row['recurrence'], now, row['timezone'])
                     expected = _parse_next_due(row['recurrence'],
@@ -363,44 +368,62 @@ class OperationsService:
                           last_outcome='failed_invalid_recurrence', updated_at=:now
                         WHERE id=:id
                     """), {'id': row['id'], 'now': _iso(now)})
+                    self._record_occurrence(conn, key, row['id'], intended, now,
+                                            'failed', 'invalid_recurrence', None, None)
                     processed += 1
                     continue
                 outcome = 'failed'
                 # Existing pre-fix non-UTC due times may be wrong. Never dispatch
                 # a stored occurrence that does not match its local recurrence.
                 if intended != expected:
-                    outcome = 'skipped_invalid_legacy_due'
+                    outcome, reason = 'skipped_invalid_legacy_due', 'invalid_legacy_due'
                 elif (row['missed_policy'] == 'skip' and
                       _parse_next_due(row['recurrence'], intended, row['timezone']) <= now):
-                    outcome = 'skipped_missed'
+                    outcome, reason = 'skipped_missed', 'missed_policy_skip'
                 elif conn.execute(text("""
                     SELECT 1 FROM campaign_runs r JOIN campaign_activations a
                     ON a.campaign_run_id=r.id
-                    WHERE r.status IN ('queued','running','cancelling') LIMIT 1
+                    WHERE r.status IN ('queued','running','cancelling','recoverable') LIMIT 1
                 """)).scalar_one_or_none():
-                    outcome = 'skipped_overlap'
+                    outcome, reason = 'skipped_overlap', 'active_campaign'
                 elif self.campaign_service is not None:
-                    key = str(uuid5(NAMESPACE_URL,
-                        f"vsph:schedule-occurrence:v1:{row['id']}:{_iso(intended)}"))
                     try:
                         # Roll back both queue and activation on failure; the
                         # outer commit records launch and occurrence together.
                         with conn.begin_nested():
-                            self.campaign_service.launch_in_transaction(
+                            run = self.campaign_service.launch_in_transaction(
                                 conn, row['campaign_id'], QueueRequest(
                                     request_id=key, draft_revision=row['campaign_revision'],
                                     confirmed=True), scheduled=True)
-                        outcome = 'launched'
+                        run_id = run.id
+                        outcome, reason = 'launched', 'campaign_activated'
                     except (ValueError, LookupError):
-                        outcome = 'failed'
+                        outcome, reason = 'failed', 'campaign_configuration_rejected'
                 conn.execute(text("""
                     UPDATE campaign_schedules SET last_due=:due, next_due=:next_due,
                         last_outcome=:outcome, updated_at=:now WHERE id=:id
                 """), dict(id=row['id'], due=_iso(intended), now=_iso(now),
                            next_due=_iso(next_due), outcome=outcome))
+                self._record_occurrence(conn, key, row['id'], intended, now, outcome, reason,
+                                        run_id, next_due)
                 processed += 1
             conn.commit()
         return processed
+
+    def _record_occurrence(self, conn, key, schedule_id, intended, now, outcome, reason, run_id, next_due):
+        conn.execute(text('''INSERT INTO schedule_occurrences
+            (id,schedule_id,intended_at,processed_at,outcome,reason,campaign_run_id,next_due)
+            VALUES (:id,:schedule,:intended,:now,:outcome,:reason,:run,:next_due)'''),
+            dict(id=key, schedule=schedule_id, intended=_iso(intended), now=_iso(now),
+                 outcome=outcome, reason=reason, run=run_id, next_due=_iso(next_due) if next_due else None))
+
+    def schedule_history(self, schedule_id: str, limit: int = 50) -> list[ScheduleOccurrence]:
+        if not 1 <= limit <= 100:
+            raise ValueError('Invalid history limit')
+        with self.engine.connect() as conn:
+            rows = conn.execute(text('''SELECT * FROM schedule_occurrences WHERE schedule_id=:id
+                ORDER BY intended_at DESC LIMIT :limit'''), dict(id=schedule_id, limit=limit)).mappings().all()
+        return [ScheduleOccurrence.model_validate(dict(row)) for row in rows]
 
     # -- health -------------------------------------------------------------
     def health(self) -> HealthView:
@@ -433,7 +456,7 @@ class OperationsService:
                     return report('fail', 'database schema uninitialized')
                 if revisions != [REVISION]:
                     return report('fail', 'unsupported database schema revision')
-                if not {'jobs', 'campaign_schedules', 'companies'} <= tables:
+                if not {'jobs', 'campaign_schedules', 'companies', 'worker_heartbeats', 'schedule_occurrences'} <= tables:
                     return report('fail', 'required database tables missing')
                 fk = conn.exec_driver_sql('PRAGMA foreign_key_check').fetchmany(1)
                 if fk:
@@ -451,21 +474,30 @@ class OperationsService:
             return report('fail', 'internal database health-check failure')
 
     def _check_worker(self) -> HealthComponent:
-        # Lease state is not a process heartbeat. Until a durable worker
-        # lifecycle contract exists, readiness must remain unverified.
         try:
+            now = _now()
             with self.engine.connect() as conn:
                 stale = conn.execute(text("""
-                    SELECT COUNT(*) FROM jobs
-                    WHERE state='running' AND (
-                        lease_expires_at IS NULL OR lease_expires_at < :now)
-                """), {'now': _iso(_now())}).scalar_one()
-            detail = ('worker readiness unverified; '
-                      + (f'{stale} stale lease(s)' if stale else 'no stale leases'))
+                    SELECT COUNT(*) FROM jobs WHERE state='running' AND
+                    (lease_expires_at IS NULL OR lease_expires_at < :now)
+                """), {'now': _iso(now)}).scalar_one()
+                rows = conn.execute(text("SELECT state,heartbeat_at FROM worker_heartbeats")).all()
+            fresh = [r for r in rows if r.state != 'stopped' and
+                     0 <= (now - datetime.fromisoformat(r.heartbeat_at)).total_seconds() <= STALE_SECONDS]
+            if stale:
+                return HealthComponent(name='worker', status='warn', detail=f'{stale} stale lease(s)')
+            if fresh:
+                state = 'working' if any(r.state == 'working' for r in fresh) else 'idle'
+                return HealthComponent(name='worker', status='ok', detail=f'recent worker-loop heartbeat; {state}')
+            if rows and all(r.state == 'stopped' for r in rows):
+                detail = 'workers stopped'
+            elif rows:
+                detail = 'worker heartbeat stale; readiness unverified'
+            else:
+                detail = 'no worker heartbeat; readiness unverified'
             return HealthComponent(name='worker', status='warn', detail=detail)
         except Exception:
-            return HealthComponent(name='worker', status='fail',
-                                   detail='worker lease check failed')
+            return HealthComponent(name='worker', status='fail', detail='worker heartbeat check failed')
 
     def _check_provider(self) -> HealthComponent:
         if self.settings is None:

@@ -212,7 +212,7 @@ def test_database_health_missing_does_not_create_database(tmp_path):
     db = tmp_path / 'absent.sqlite3'
     engine = engine_for(db)
     try:
-        svc = OperationsService(engine, DiscoveryService(engine), data_dir=tmp_path)
+        svc = OperationsService(engine, None, data_dir=tmp_path)  # no discovery initialization on absent DB
         check = svc._check_database()
         assert check.status == 'fail'
         assert not db.exists()
@@ -258,6 +258,9 @@ def test_due_schedule_real_launch_and_repeat(tmp_path, monkeypatch):
             assert response.json()['processed'] == count
         response = client.get('/api/operations/schedules/' + schedule['id'], headers=headers(client))
         assert response.json()['last_outcome'] == 'launched'
+        history = client.get('/api/operations/schedules/' + schedule['id'] + '/history', headers=headers(client)).json()
+        assert len(history) == 1 and history[0]['campaign_run_id']
+        assert history[0]['outcome'] == 'launched'
     with sqlite3.connect(db) as conn:
         assert conn.execute('SELECT COUNT(*) FROM campaign_runs').fetchone() == (1,)
         assert conn.execute('SELECT COUNT(*) FROM campaign_activations').fetchone() == (1,)
@@ -314,3 +317,22 @@ def test_backup_preserves_real_browser_capture_and_validates_restore(tmp_path):
                         params={'path': str(backup_db), 'confirm': False})
         assert r.status_code == 404 or r.status_code == 409
         assert Artifacts(db).path(artifacts[0]['id']).is_file()
+
+
+def test_worker_heartbeat_reports_recent_stale_and_stopped(tmp_path):
+    from vsph_leads.durable_run.heartbeat import publish
+    db = seed_db(tmp_path)
+    engine = engine_for(db)
+    try:
+        svc = OperationsService(engine, DiscoveryService(engine))
+        assert svc._check_worker().status == 'warn'
+        publish(engine, 'test-worker', 'idle')
+        assert svc._check_worker().status == 'ok'
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE worker_heartbeats SET heartbeat_at=:old"),
+                         {'old': (datetime.now(timezone.utc)-timedelta(minutes=10)).isoformat()})
+        assert 'stale' in svc._check_worker().detail
+        publish(engine, 'test-worker', 'stopped')
+        assert svc._check_worker().detail == 'workers stopped'
+    finally:
+        engine.dispose()
