@@ -2,7 +2,7 @@
 
 - Milestone: M6
 - Track: Core
-- Status: IN_REVIEW (remediation submitted; evaluation acceptance pending)
+- Status: DONE (on merge; owner-directed administrative closure)
 - Owner: @ThunderKhan
 - Blocked by: [TCT-018](TCT-018-campaign-journey.md), [TCT-019](TCT-019-review-export.md), [TCT-020](TCT-020-knowledge-versioning.md)
 - Suggested parallel partner: [TCT-023](TCT-023-a2ui-surface.md)
@@ -37,10 +37,10 @@ Owner: @ThunderKhan. Branch: `tct/TCT-024-remediation`. Base: `82e3914b25cfe9ba5
 
 ## Consolidated remediation candidate
 
-See [remediation handoff](../../tests/features/evaluation/REMEDIATION.md). The original baseline findings remain unchanged. Candidate application changes are authorized for this dedicated branch only. Acceptance is IN_REVIEW. Owner requested PR publication and closure on 2026-12-12; full acceptance is not established. EV-006 and EV-007 remain outstanding.
+See [remediation handoff](../../tests/features/evaluation/REMEDIATION.md). The original baseline findings remain unchanged. Candidate application changes are authorized for this dedicated branch only. The owner explicitly directed administrative closure on 2026-12-12 after review submission. DONE (on merge) records that decision, not full technical acceptance. EV-006 and EV-007 remain outstanding.
 
 ## Windows remediation verification (2026-12-11)
 
 Owner-executed `verify-remediation.ps1` at `5006ef8f54b96503dfe533959b3d43c41a2ff146`: 170 focused tests passed; full regression 408 passed, 1 skipped (Windows symlink unavailable), 0 failures; 1 Chromium operator test passed; evaluation arithmetic 4 passed; B0/A1 replay and defect probes exited 0; M0 discovery/runtime/website/contacts 20/15/20/25 passed. Locked dependencies, TypeScript, build, syntax and diff checks passed. Counts overlap; full regression was classified PARTIAL due to the skip. The prior unverified-candidate handoff is historical, not the latest command status. This status-only update does not change executable source. The original report is preserved.
 
-Core remediation is ready for review; independent held-out corpus (EV-006), coordinated active restore (EV-007; unsafe in-place restore disabled), and remaining manual acceptance remain open. No independent review or production approval asserted. TCT-025 remains gated. Do not mark DONE until remaining required evidence is recorded and human acceptance/integration occurs.
+Core remediation is submitted for review; independent held-out corpus (EV-006), coordinated active restore (EV-007; unsafe in-place restore disabled), and remaining manual acceptance remain open. These technical gates are not waived by administrative closure. Original acceptance checkboxes and measured evidence remain unchanged. No independent review, merge or production approval asserted. TCT-025 remains gated pending required evidence and applicable acceptance.
