@@ -338,3 +338,10 @@
 .discover-v5 .discover-identity-note{font-size:11px;color:var(--ov-muted)}
 .discover-v5 .discover-research:has(.skill-panel) .discover-composer-heading h2{font-size:13px;color:var(--ov-muted);font-weight:500}
 .discover-v5 .discover-research-scope{margin:0}
+
+/* Model-family brand marks: fixed dimensions, no remote assets or layout shift. */
+.discover-v5 .model-brand-logo{display:block;width:18px;height:18px;object-fit:contain;flex:0 0 18px}
+.discover-v5 .model-choice-label{display:flex;align-items:center;gap:10px;min-width:0}
+.discover-v5 .model-choice-label>span{overflow-wrap:anywhere}
+.discover-v5 .model-choice>svg{flex:none;width:16px;height:16px}
+.discover-v5 .discover-model-control .toolbar-popover-trigger{gap:8px}

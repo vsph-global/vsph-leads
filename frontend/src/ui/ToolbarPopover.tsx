@@ -1,7 +1,7 @@
 import {useEffect,useLayoutEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Icon,type IconName} from './Icon';
 
-export function ToolbarPopover({label,icon,title,className='',onOpen,iconOnly=false,badge,children}:{label:string;icon?:IconName;title?:string;className?:string;onOpen?:()=>void;iconOnly?:boolean;badge?:number;children:(close:(restoreFocus?:boolean)=>void)=>ReactNode}){
+export function ToolbarPopover({label,icon,title,className='',onOpen,iconOnly=false,badge,leading,children}:{label:string;icon?:IconName;title?:string;className?:string;onOpen?:()=>void;iconOnly?:boolean;badge?:number;leading?:ReactNode;children:(close:(restoreFocus?:boolean)=>void)=>ReactNode}){
   const [open,setOpen]=useState(false);
   const root=useRef<HTMLDivElement>(null);
   const trigger=useRef<HTMLButtonElement>(null);
@@ -38,7 +38,7 @@ export function ToolbarPopover({label,icon,title,className='',onOpen,iconOnly=fa
     return ()=>document.removeEventListener('pointerdown',outside);
   },[open]);
   return <div ref={root} className={'toolbar-popover '+className} onKeyDown={e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();close();}}} onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setOpen(false);}}>
-    <button ref={trigger} type="button" className="secondary toolbar-popover-trigger" aria-expanded={open} aria-controls={open?id:undefined} aria-label={label} title={title??label} onClick={()=>{if(open)close();else{onOpen?.();setOpen(true);}}}>{icon&&<Icon name={icon}/>}<span className={iconOnly?'discover-sr-only':undefined}>{label}</span>{badge!==undefined&&badge>0&&<span className="toolbar-count" aria-hidden="true">{badge}</span>}</button>
+    <button ref={trigger} type="button" className="secondary toolbar-popover-trigger" aria-expanded={open} aria-controls={open?id:undefined} aria-label={label} title={title??label} onClick={()=>{if(open)close();else{onOpen?.();setOpen(true);}}}>{leading??(icon&&<Icon name={icon}/>)}<span className={iconOnly?'discover-sr-only':undefined}>{label}</span>{badge!==undefined&&badge>0&&<span className="toolbar-count" aria-hidden="true">{badge}</span>}</button>
     {open&&<div id={id} ref={panel} tabIndex={-1} className="toolbar-popover-panel" role="group" aria-label={label}>{children(close)}</div>}
   </div>;
 }
