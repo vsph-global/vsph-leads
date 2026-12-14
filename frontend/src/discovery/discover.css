@@ -175,7 +175,7 @@
 .discover-skeleton span{height:10px;border-radius:3px;width:85%;background:var(--ov-line)}
 .discover-skeleton span:nth-child(2){width:60%}.discover-skeleton span:nth-child(3){width:45%}
 .discover-v3 button,.discover-v3 summary,.discover-v3 input,.discover-v3 select{transition:background-color var(--discover-feedback) ease,border-color var(--discover-feedback) ease,color var(--discover-feedback) ease,box-shadow var(--discover-feedback) ease;touch-action:manipulation}
-.discover-v3 button:active:not(:disabled,.company-card){box-shadow:inset 0 0 0 2px rgba(0,37,90,.18)}
+.discover-v3 button:active:not(:disabled,.company-card,.discover-sort-options button){box-shadow:inset 0 0 0 2px rgba(0,37,90,.18)}
 .discover-v3 button:disabled{cursor:not-allowed;opacity:.65}
 .discover-v3 button:disabled:hover{background:revert-layer}
 .discover-v3 :is(input,select):focus-visible{outline:2px solid var(--ov-blue-500);outline-offset:2px}
@@ -237,8 +237,19 @@
 .discover-v3 .filter-footer button:disabled{background:var(--ov-line);border-color:var(--ov-line);color:var(--ov-muted);opacity:1}
 @media(max-width:500px),(pointer:coarse){.discover-v3 .discover-filter-form :is(select,button){min-height:44px}}
 @media(max-width:320px){.discover-filter-form .facet{grid-template-columns:minmax(0,1fr);gap:4px}}
-.discover-v3 .discover-sort-options button,.discover-v3 .discover-idea-list button{text-align:start;border-color:transparent;background:var(--ov-surface)}
-.discover-v3 .discover-sort-options button[aria-pressed=true]{background:var(--ov-blue-100);color:var(--ov-blue-900)}
+.discover-v3 .discover-idea-list button{text-align:start;border-color:transparent;background:var(--ov-surface)}
+.discover-sort-popover .toolbar-popover-panel{padding:5px;border-radius:8px}
+.discover-sort-options{gap:2px}
+.discover-sort-options .sort-heading{font-size:12px;color:var(--ov-muted);padding:6px 9px}
+.discover-v3 .discover-sort-options button{display:grid;grid-template-columns:18px minmax(0,1fr) 16px;align-items:center;gap:10px;min-width:0;min-height:38px;padding:6px 9px;border:1px solid transparent;border-radius:5px;background:transparent;text-align:start;color:var(--ov-ink);font-size:13px;font-weight:400;box-shadow:none}
+.discover-v3 .discover-sort-options button svg{width:18px;height:18px;color:var(--ov-muted)}
+.discover-v3 .discover-sort-options button:hover{background:var(--ov-blue-50)}
+.discover-v3 .discover-sort-options button[aria-pressed=true]{background:var(--ov-blue-100);color:var(--ov-blue-900);font-weight:500}
+.discover-v3 .discover-sort-options button[aria-pressed=true] svg{color:var(--ov-blue-700)}
+.discover-v3 .discover-sort-options button [data-icon=check]{width:16px;height:16px}
+.discover-v3 .discover-sort-options button:focus-visible{outline-offset:-2px}
+.discover-v3 .discover-sort-popover .toolbar-popover-trigger[aria-expanded=true]{background:var(--ov-blue-100)}
+@media(max-width:500px),(pointer:coarse){.discover-v3 .discover-sort-options button{min-height:44px}}
 .discover-v3 .discover-active-filters{margin-top:8px}
 .discover-v3 .discover-active-filters button{display:flex;align-items:center;gap:6px}
 .discover-v3 .discover-active-filters svg{width:14px;height:14px}

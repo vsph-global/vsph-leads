@@ -1,8 +1,9 @@
 import {useState} from 'react';
 import {ToolbarPopover} from '../ui/ToolbarPopover';
-import {defaultFilters, filterKeys, websiteStatuses, type Facets, type FacetValue, type Filters, type Sort, type WebsiteStatus} from './api';
+import {Icon,type IconName} from '../ui/Icon';
+import {defaultFilters, filterKeys, sorts, websiteStatuses, type Facets, type FacetValue, type Filters, type Sort, type WebsiteStatus} from './api';
 
-const sortLabels: Record<Sort, string> = {name: 'Business name', city: 'City', industry: 'Industry', country: 'Country'};
+const sortOptions={name:['Business name','building'],city:['City','map-pin'],industry:['Industry','layers'],country:['Country','globe']} as const satisfies Record<Sort,readonly [string,IconName]>;
 const websiteLabels: Record<WebsiteStatus,string>={candidate_unverified:'Unverified website',not_discovered:'Website not discovered'};
 const websiteOptions=websiteStatuses.map(value=>({value,label:websiteLabels[value]}));
 const facetFields={industry:['Industry','industries'],country:['Country','countries'],region:['Region','regions'],city:['City','cities']} as const;
@@ -45,7 +46,7 @@ export function SearchControls({filters, facets, onChange, onClear, compact=fals
       <label htmlFor="facet-sort">Sort by</label>
       <select id="facet-sort" value={filters.sort}
               onChange={event => onChange({...filters, sort: event.target.value as Sort})}>
-        {(Object.keys(sortLabels) as Sort[]).map(sort => <option key={sort} value={sort}>{sortLabels[sort]}</option>)}
+        {sorts.map(sort => <option key={sort} value={sort}>{sortOptions[sort][0]}</option>)}
       </select>
     </div>
     {compact?<details className="discover-filter-menu"><summary>More filters{active.filter(k=>k!=='industry'&&k!=='city').length>0?' · '+active.filter(k=>k!=='industry'&&k!=='city').length:''}</summary><div className="discover-extra-filters">{advanced}</div></details>:advanced}
@@ -72,8 +73,18 @@ export function CompactSearchControls({filters,facets,onChange}:{filters:Filters
         <div className="filter-footer"><span role="status">{dirty?'Unapplied changes':''}</span><button type="submit" disabled={!dirty}>Apply filters</button></div>
       </form>}
     </ToolbarPopover>
-    <ToolbarPopover iconOnly label="Sort" icon="sort" title={'Sort by '+sortLabels[filters.sort]}>
-      {close=><div className="discover-sort-options" role="group" aria-label="Sort by">{(Object.keys(sortLabels) as Sort[]).map(sort=><button key={sort} type="button" className="secondary" aria-pressed={filters.sort===sort} onClick={()=>{if(sort!==filters.sort)onChange({...filters,sort});close();}}>{sortLabels[sort]}</button>)}</div>}
+    <ToolbarPopover className="discover-sort-popover" panelWidth={228} initialFocus='button[aria-pressed="true"]' iconOnly label="Sort" icon="sort" title={'Sort by '+sortOptions[filters.sort][0]}>
+      {close=><div className="discover-sort-options" role="group" aria-label="Sort by" onKeyDown={e=>{
+        if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+        e.preventDefault();
+        const buttons=Array.from(e.currentTarget.querySelectorAll('button'));
+        const i=buttons.findIndex(button=>button===document.activeElement);
+        const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;
+        buttons[next]?.focus();
+      }}>
+        <span className="sort-heading">Sort by</span>
+        {sorts.map(sort=><button key={sort} type="button" className="secondary" aria-pressed={filters.sort===sort} onClick={()=>{if(sort!==filters.sort)onChange({...filters,sort});close();}}><Icon name={sortOptions[sort][1]}/><span>{sortOptions[sort][0]}</span>{filters.sort===sort&&<Icon name="check"/>}</button>)}
+      </div>}
     </ToolbarPopover>
   </div>;
 }

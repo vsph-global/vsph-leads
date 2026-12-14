@@ -52,3 +52,6 @@ Removed generic fixed search suggestions; suggestions now derive from positive-c
 
 ### Precision filtering
 Compact aligned native selects generated from facet field configuration, grouped independent geography, quiet Reset all, disabled unchanged Apply, staged changes, shared filter keys and website status catalog. Missing selected facets are retained without inventing a zero count. Existing popover placement, request lifecycle, active filter chips and sort remain intact. Added browser coverage for reset, Escape, combined filters, history and bounds. No new dependencies or endpoints. Full build/browser execution is pending local checkout.
+
+### Precision sort menu
+Replaced filled sort buttons with one compact 228px command surface, local SVG icons, fixed checkmark column and selected-state tint. One typed sort metadata table serves both native and compact controls. Reuses the viewport-aware popover with optional initial focus, existing filter state and backend sort semantics. Arrow keys, Home/End, native Enter/Space, Escape and focus restoration are supported; reselecting the current sort does not invoke search. Added browser regressions for icon semantics, keyboard behavior, preserved filters, null-last ordering and menu width. No new files, state variables, dependencies or endpoints. Full application verification remains pending.

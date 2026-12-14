@@ -87,6 +87,10 @@ const paths = {
   "wellness": ["M4 20c0-12 8-16 16-16 0 10-5 16-13 13","M4 20l10-10"],
   "retail": ["M5 10h14l1 11H4z","M9 10V6a3 3 0 0 1 6 0v4"],
   "manufacturing": ["M3 21V10l6 4v-4l6 4V4h4l2 17z","M7 18h2m3 0h2m3 0h2"],
+  // Original outline glyphs for sorting, using the shared 24px grid.
+  "building": ["M3 21h18M5 21V3h14v18M9 7h1m4 0h1M9 11h1m4 0h1M10 21v-6h4v6"],
+  "layers": ["M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"],
+  "globe": ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0","M3 12h18M12 3a4 9 0 1 0 0 18a4 9 0 1 0 0-18"],
   "check": [
     "M5 12l5 5l10 -10"
   ]
