@@ -1,6 +1,6 @@
 import {Icon} from './Icon';
 import {initials} from '../company-profile/intelligence';
-import {avatarAppearance} from './businessAvatar';
+import {avatarAppearance} from './avatarAppearance';
 import './businessAvatar.css';
 
 export function BusinessAvatar({id,name,industry,large=false}:{id:string;name:string;industry:string|null;large?:boolean}){

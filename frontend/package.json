@@ -8,6 +8,7 @@
     "dev:frontend": "vite",
     "test:dev": "node --test dev-proxy.test.mjs",
     "test:search": "node --experimental-strip-types --test search-history.test.mjs",
+    "test:modules": "node --test module-resolution.test.mjs",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build"
   },
