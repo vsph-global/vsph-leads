@@ -56,20 +56,20 @@ function AssessmentBrief({value}:{value:Opportunity}){
 export function PreviewOpportunity({value}:{value:Opportunity}){return <section aria-label="Opportunity assessment"><AssessmentBrief value={value}/></section>;}
 
 const RANKED_PAGE_SIZE=10;
-export function RankedOpportunities({refresh,onOpen,register,compact=false,onBrowse,previewItems,previewIndustries,query='',filters=defaultFilters,outcome,selectedId,active=true}: {previewItems?:readonly Opportunity[];previewIndustries?:Record<string,string|null>;refresh:number;onOpen:(id:string)=>void;register:(id:string,button:HTMLButtonElement|null)=>void;compact?:boolean;onBrowse?:()=>void;query?:string;filters?:Filters;outcome?:Outcome|'';selectedId?:string|null;active?:boolean}) {
+export function RankedOpportunities({refresh,onOpen,register,compact=false,onBrowse,previewItems,previewIndustries,query='',filters=defaultFilters,outcome,selectedId}: {previewItems?:readonly Opportunity[];previewIndustries?:Record<string,string|null>;refresh:number;onOpen:(id:string)=>void;register:(id:string,button:HTMLButtonElement|null)=>void;compact?:boolean;onBrowse?:()=>void;query?:string;filters?:Filters;outcome?:Outcome|'';selectedId?:string|null}) {
   const [result,setResult]=useState<{scope:string;page:Page}|null>(null);
   const [localOutcome,setLocalOutcome]=useState<Outcome|''>('');
   const filter=outcome??localOutcome;
   const scope=JSON.stringify([query,filterKeys.map(key=>filters[key]),filter]);
   const [pagination,setPagination]=useState({scope,offset:0});
   const offset=pagination.scope===scope?pagination.offset:0;
+  useEffect(()=>{setPagination({scope,offset:0});},[scope]);
   const requestKey=JSON.stringify([scope,offset,refresh]);
   const current=result?.scope===requestKey?result.page:null;
   const [error,setError]=useState('');
   const [retry,setRetry]=useState(0);
   const id=useId();
   useEffect(()=>{
-    if(!active)return;
     const controller=new AbortController();
     setResult(null);setError('');
     const selected=previewItems?.filter(v=>!filter||v.outcome===filter);
@@ -77,7 +77,7 @@ export function RankedOpportunities({refresh,onOpen,register,compact=false,onBro
     request.then(p=>{if(!controller.signal.aborted)setResult({scope:requestKey,page:p});})
       .catch(()=>{if(!controller.signal.aborted)setError('Stored opportunities could not be loaded.');});
     return ()=>controller.abort();
-  },[requestKey,retry,previewItems,previewIndustries,active]);
+  },[requestKey,retry,previewItems,previewIndustries]);
   return <section className={'qualification-ranked'+(compact?' qualification-compact':'')} aria-label="Ranked opportunities" aria-busy={!current&&!error}>
     {!compact&&<><h3>Ranked synthetic opportunities</h3><p>Qualified opportunities are ranked by conservative lower bound.</p>
       <div className="ranked-toolbar"><label htmlFor={id}>Qualification outcome</label><select id={id} value={filter} onChange={e=>setLocalOutcome(outcomes.find(o=>o===e.target.value)??'')}><option value="">All outcomes</option>{outcomes.map(o=><option key={o} value={o}>{outcomeLabel(o)}</option>)}</select></div></>}

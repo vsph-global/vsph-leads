@@ -418,6 +418,7 @@
 .discover-omega .ranked-row .rank-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .discover-omega .ranked-row .rank-coverage{display:block;height:4px;border-radius:4px;background:var(--ov-line);overflow:hidden}
 .discover-omega .ranked-row .rank-coverage>span{display:block;height:100%;background:var(--ov-blue-500)}
+@media(forced-colors:active){.discover-omega .ranked-row .rank-coverage{border:1px solid CanvasText}.discover-omega .ranked-row .rank-coverage>span{background:Highlight;forced-color-adjust:none}}
 .discover-omega .ranked-row .rank-outcome[data-outcome=inconclusive]{color:var(--ov-amber)}
 .discover-omega .ranked-row .rank-outcome[data-outcome=qualified]{color:var(--ov-green)}
 .discover-omega .ranked-row .rank-outcome[data-outcome=rejected]{color:#a34545}

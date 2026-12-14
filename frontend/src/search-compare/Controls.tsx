@@ -57,7 +57,7 @@ export function SearchControls({filters, facets, onChange, onClear, compact=fals
 }
 
 export function CompactSearchControls({filters,facets,onChange,ranked}:{filters:Filters;facets:Facets|null;onChange:(filters:Filters)=>void;ranked?:{outcome:Outcome|'';onOutcome:(value:Outcome|'')=>void}}){
-  const [draft,setDraft]=useState({...filters,outcome:ranked?.outcome??''});
+  const [draft,setDraft]=useState<Filters&{outcome:Outcome|''}>({...filters,outcome:ranked?.outcome??''});
   const active=filterKeys.filter(key=>filters[key]!==null).length+Number(Boolean(ranked?.outcome));
   const dirty=filterKeys.some(key=>draft[key]!==filters[key])||Boolean(ranked&&draft.outcome!==ranked.outcome);
   const field=(key:keyof typeof facetFields)=>{
