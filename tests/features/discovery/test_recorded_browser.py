@@ -221,6 +221,23 @@ def test_recorded_discovery_browser(tmp_path):
                 check = rows.first.get_by_role('checkbox')
                 shape = rows.first.locator('.discover-check-shape')
                 card = rows.first.locator('.company-card')
+                # Pointer press belongs to the row, not an inset rectangle on its button.
+                page.emulate_media(reduced_motion='reduce')
+                card.hover()
+                idle = rows.first.evaluate("el => getComputedStyle(el).backgroundColor")
+                page.mouse.down()
+                try:
+                    expect(card).to_have_css('box-shadow', 'none')
+                    expect(rows.first).not_to_have_css('background-color', idle)
+                    expect(card).to_have_attribute('aria-pressed', 'false')
+                finally:
+                    page.get_by_role('button', name='Businesses', exact=True).hover()
+                    page.mouse.up()
+                check.focus()
+                page.keyboard.press('Tab')
+                expect(card).to_be_focused()
+                expect(card).to_have_css('outline-style', 'solid')
+                page.emulate_media(reduced_motion='no-preference')
                 expect(shape).to_have_css('border-radius', '4px')
                 expect(shape.locator('path')).to_have_css('stroke-dashoffset', '1px')
                 check.focus()
@@ -242,6 +259,14 @@ def test_recorded_discovery_browser(tmp_path):
                     page.set_viewport_size(previous_viewport)
                 page.get_by_role('button', name='Cedar & Vale Dental and Community', exact=False).click()
                 expect(page.get_by_role('region', name='Intelligence snapshot')).to_be_visible()
+                selected_card = rows.locator('.company-card[aria-pressed=true]')
+                selected_card.hover()
+                page.mouse.down()
+                try:
+                    expect(selected_card).to_have_css('box-shadow', 'none')
+                    expect(selected_card).to_have_attribute('aria-pressed', 'true')
+                finally:
+                    page.mouse.up()
                 expect(page.get_by_role('heading', name='Resolve website identity')).to_be_visible()
                 page.get_by_role('region', name='Recommended next action').get_by_role('button', name='Inspect evidence').click()
                 expect(page.get_by_text('Directory record', exact=True).first).to_be_visible()
