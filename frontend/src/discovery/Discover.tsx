@@ -246,8 +246,8 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
           {compareOpen?<CompareTable preview={preview} ids={selectedIds} onClose={closeCompare} onOpen={id=>openCompany(id)} onRemove={toggle}/>:
            companyId!==null?<CompanyProfile previewAssessment={rankedPreview?.find(v=>v.company_id===companyId)} summary={preview?preview.records.find(c=>c.id===companyId):!error?items.find(c=>c.id===companyId):undefined} assessmentRevision={qualificationRefresh} onResearch={(target,skill)=>openResearch('skills',target,skill)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
            <div className="discover-summary">
-             {resultView==='ranked'?<h2>Select an assessment</h2>:items.length>0?<><Icon name="evidence"/><h2>Select a business</h2>
-              <dl className="discover-page-facts"><div><dt>With recorded evidence on this page</dt><dd>{items.filter(c=>c.evidence_count+c.source_observation_count>0).length}</dd></div><div><dt>Missing website on this page</dt><dd>{items.filter(c=>c.website_resolution==='not_discovered').length}</dd></div></dl></>:<h2>{error?'Results unavailable':loading?'Loading businesses…':'Select a business'}</h2>}
+             {(resultView==='ranked'||items.length>0||(!error&&!loading))&&<Icon name="evidence"/>}
+             <h2>{resultView==='ranked'?'Select an assessment':items.length===0&&error?'Results unavailable':items.length===0&&loading?'Loading businesses…':'Select a business'}</h2>
            </div>}
         </div>
         {researchOpened&&<div className="discover-research" hidden={mode!=='research'} onKeyDown={event=>{if(event.key==='Escape'&&!event.defaultPrevented){event.stopPropagation();changeMode('stored');}}}>

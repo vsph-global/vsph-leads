@@ -29,3 +29,6 @@ Replaced middle-dot separators between industry and location in the business rai
 
 ### Fixed metadata columns and selection micro-interaction
 Business rows use a two-column metadata grid: industry and website status on the left, location and observation count on the right. Removed the two decorative inline icons in the rail (profile location icon retained). Container-based single-column fallback below 240px of content space. Native checkbox input remains keyboard/assistive-technology operable, with a square-to-circle SVG checkmark transition, focus-visible indicator, press feedback, reduced-motion and forced-colors support. Touch targets are 44px on narrow/coarse-pointer devices. Added alignment and selection-state browser assertions; tests have not been executed.
+
+### Empty detail canvas
+Removed the two page-level metrics from the unselected detail pane. Centered the existing evidence SVG above the selection heading, with no additional content. Preserved existing result loading/error wording, ranked selection, first-use and narrow-screen visibility behavior. Added a browser assertion for centering and the absence of metrics; execution remains pending.

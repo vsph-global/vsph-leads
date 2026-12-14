@@ -57,13 +57,6 @@
 .discover-empty{padding:24px 16px;overflow-wrap:anywhere}
 .discover-results .pagination{padding:12px;border-top:1px solid var(--ov-line);font-variant-numeric:tabular-nums;flex-wrap:wrap}
 .discover-page .discover-detail{padding:24px;overflow:auto;max-height:calc(clamp(300px,55vh,680px) + 230px);scrollbar-gutter:stable}
-.discover-summary-header{padding-bottom:16px;border-bottom:1px solid var(--ov-line)}
-.discover-summary-total{display:flex;flex-direction:column;gap:4px;margin:24px 0;color:var(--ov-muted)}
-.discover-summary-total strong{font-size:36px;line-height:1.1;color:var(--ov-blue-900);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
-.discover-page-facts{margin:0 0 24px}
-.discover-page-facts>div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--ov-line)}
-.discover-page-facts dt{font-weight:400;color:var(--ov-muted)}
-.discover-page-facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 .discover-next{display:flex;align-items:flex-start;gap:12px;background:var(--ov-surface);padding:16px;border-radius:6px}
 .discover-next svg{width:24px;height:24px;color:var(--ov-blue-700);flex:none}
 .discover-next p{margin:0;max-width:65ch}
@@ -136,10 +129,10 @@
 .discover-v3 .discover-rail .company-card[aria-pressed=true]{border-color:transparent}
 .discover-v3 .discover-rail .company-card:hover{border-color:transparent;background:var(--ov-blue-50)}
 .discover-v3 .discover-detail{padding:20px;max-height:calc(clamp(280px,calc(100dvh - 315px),720px) + 140px);overflow:auto;overscroll-behavior:contain}
-.discover-v3 .discover-summary{display:grid;justify-items:start;align-content:start;gap:8px}
+.discover-v3 .discover-summary{display:grid;place-content:center;justify-items:center;gap:12px;height:100%;text-align:center;padding:16px}
+.discover-v3 .discover-summary h2{margin:0;font-size:18px;font-weight:600;color:var(--ov-ink)}
 .discover-v3 .discover-summary>svg{color:var(--ov-blue-700);width:24px;height:24px}
 .discover-v3 .discover-summary p{margin:0}
-.discover-v3 .discover-page-facts{width:100%;margin:8px 0 0}
 .discover-v3 .is-first-use{grid-template-columns:minmax(0,1fr)}
 .discover-v3 .is-first-use .discover-results{border-inline-end:0}
 .discover-v3 .is-first-use .discover-detail{display:none}

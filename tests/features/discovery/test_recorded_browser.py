@@ -82,6 +82,17 @@ def test_recorded_discovery_browser(tmp_path):
                 page.goto(base+'/preview?view=discover&scenario=long-names')
                 expect(page.get_by_label('Preview environment')).to_be_visible()
                 expect(page.get_by_text('6 stored businesses', exact=True)).to_be_visible()
+                empty_detail = page.locator('.discover-summary')
+                expect(empty_detail.get_by_role('heading', name='Select a business', exact=True)).to_be_visible()
+                expect(empty_detail.locator('svg')).to_have_count(1)
+                expect(empty_detail.locator('dl')).to_have_count(0)
+                assert empty_detail.evaluate("""el => {
+                    const pane = el.closest('.discover-detail').getBoundingClientRect();
+                    const icon = el.querySelector('svg').getBoundingClientRect();
+                    const title = el.querySelector('h2').getBoundingClientRect();
+                    return Math.abs((title.left+title.right)/2-(icon.left+icon.right)/2)<1.5
+                        && Math.abs((icon.top+title.bottom)/2-(pane.top+pane.bottom)/2)<2;
+                }""")
                 # Long labels must not vertically shift the selection and identity columns.
                 rows = page.locator('.discover-rail .result-row')
                 expect(rows).to_have_count(6)
