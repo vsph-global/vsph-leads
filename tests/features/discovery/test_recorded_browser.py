@@ -82,6 +82,21 @@ def test_recorded_discovery_browser(tmp_path):
                 page.goto(base+'/preview?view=discover&scenario=long-names')
                 expect(page.get_by_label('Preview environment')).to_be_visible()
                 expect(page.get_by_text('6 stored businesses', exact=True)).to_be_visible()
+                # Long labels must not vertically shift the selection and identity columns.
+                rows = page.locator('.discover-rail .result-row')
+                expect(rows).to_have_count(6)
+                for row in rows.all():
+                    assert row.evaluate("""el => {
+                        const check = el.querySelector('.compare-select').getBoundingClientRect();
+                        const avatar = el.querySelector('.discover-initials').getBoundingClientRect();
+                        const name = el.querySelector('.discover-row-content strong').getBoundingClientRect();
+                        return Math.abs(check.top + check.height/2 - avatar.top - avatar.height/2) < 1.5
+                            && Math.abs(name.top - avatar.top) < 1.5;
+                    }""")
+                assert rows.evaluate_all("""els => {
+                    const xs = els.map(el => el.querySelector('.discover-row-content').getBoundingClientRect().left);
+                    return Math.max(...xs) - Math.min(...xs) < 1.5;
+                }""")
                 page.get_by_role('button', name='Cedar & Vale Dental and Community', exact=False).click()
                 expect(page.get_by_role('region', name='Intelligence snapshot')).to_be_visible()
                 expect(page.get_by_role('heading', name='Resolve website identity')).to_be_visible()

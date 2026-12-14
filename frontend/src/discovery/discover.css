@@ -124,9 +124,9 @@
 .discover-v3 :is(.discover-result-switch,.profile-sections) button{position:relative;z-index:1;min-height:36px;background:transparent;border-color:transparent;color:var(--ov-muted);font-weight:500}
 .discover-v3 :is(.discover-result-switch,.profile-sections) button[aria-pressed=true]{color:var(--ov-blue-900);background:var(--ov-blue-100);border-color:transparent}
 .discover-v3 :is(.discover-result-switch,.profile-sections)[data-indicator-ready=true] button[aria-pressed=true]{background:transparent;border-color:transparent}
-.discover-v3 .discover-result-meta{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.discover-v3 .discover-result-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:4px}
 .discover-v3 .discover-result-meta .scope-note{font-size:11px;margin:0;color:var(--ov-muted)}
-.discover-v3 .discover-count{font-size:13px;margin:8px 0 0}
+.discover-v3 .discover-count{font-size:13px;margin:0}
 .discover-selection{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px}
 .discover-selection span{font-size:12px;color:var(--ov-muted);margin-right:auto}
 .discover-selection button{min-height:32px;padding:5px 10px}
@@ -349,8 +349,19 @@
 
 /* OMEGA rail: compact scan hierarchy with independent selection. */
 .discover-omega .discover-rail .result-row[data-selected=true]{box-shadow:inset 3px 0 var(--ov-blue-500)}
-.discover-omega .discover-rail .compare-select{margin:0;flex:none}
-.discover-omega .discover-rail .result-row .company-card{align-items:center;min-height:64px}
+/* The row is one alignment grid. Checkbox and avatar share the top identity cluster;
+   extra metadata or wrapped names may extend the row without shifting either control. */
+.discover-omega .discover-rail .result-row{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:start;column-gap:12px;padding:10px 12px;min-height:72px}
+.discover-omega .discover-rail .compare-select{margin:8px 0 0;width:16px;height:16px;flex:none}
+.discover-omega .discover-rail .result-row .company-card{align-items:start;grid-template-columns:32px minmax(0,1fr);column-gap:10px;padding:0;border:0;min-height:0;min-width:0;width:100%;border-radius:0}
+.discover-omega .discover-rail .result-row .discover-row-content{gap:2px}
+.discover-omega .discover-rail .result-row .company-card:hover{background:transparent}
+.discover-omega .discover-rail .result-row:not([data-selected=true]):has(.company-card:hover){background:var(--ov-blue-50)}
+.discover-omega .discover-rail .result-row .company-card strong{line-height:1.4}
+.discover-omega .discover-results-head .discover-refresh{width:40px;height:40px;padding:0;flex:none}
+.discover-omega .discover-results-head .discover-freshness .toolbar-popover-trigger{width:40px;justify-content:center}
+@media(max-width:500px){.discover-omega .discover-rail .result-row .company-card{min-height:44px}.discover-omega .discover-results-head .discover-refresh{width:44px;height:44px}.discover-omega .discover-results-head .discover-freshness .toolbar-popover-trigger{width:44px;min-height:44px}}
+
 .discover-omega .discover-rail .result-row .company-card strong{font-weight:600;color:var(--ov-ink)}
 .discover-omega .discover-rail .result-row[data-selected=true] .discover-initials{background:#c6dff4}
 .discover-omega .discover-observation-count{display:inline-flex;align-items:center;gap:4px}

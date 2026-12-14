@@ -20,3 +20,6 @@ Run the existing project build/test commands before accepting the ticket. No mer
 - Preview shows representative presentation states, not every execution outcome; qualified and reviewed production behavior must be verified against real supported stored fixtures. API-dependent review, export and knowledge execution remain unavailable in preview.
 - Cross-target draft persistence, resize rail, automatic routing, real Groq/Gemini integration and quota, natural-language planning, live acquisition, value-of-information optimization, commercial feedback and broader redesign remain outside this completed frontend slice.
 - Commercial success requires operator validation. No commercial outcome improvement has been measured.
+
+### Rail alignment follow-up
+Replaced nested centered row geometry with explicit top-aligned checkbox/avatar/text columns, shared checkbox/avatar centerline, consistent spacing and row-wide hover. Header count and freshness control now center-align, with freshness and refresh sharing the right-side control width. Added geometry assertions for long-name rows; browser execution remains pending.
