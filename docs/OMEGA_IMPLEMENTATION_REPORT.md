@@ -35,3 +35,6 @@ Removed the two page-level metrics from the unselected detail pane. Centered the
 
 ### Empty canvas centering correction
 The first implementation centered within an auto-height stored-content wrapper. The unselected detail pane now establishes the positioning context and its summary fills the entire pane via absolute inset, without relying on percentage heights. The empty state no longer reserves a scrollbar gutter. Strengthened the regression check to measure both axes against the full pane. Existing selected, comparison and research layout paths are unchanged.
+
+### Simplified business rail header
+Removed visible stored-business count, last-updated popover, and manual refresh action. Search/filter submissions, recorded persistence reload, retry after failure, selection actions, and accessible loading announcements remain. Ranked assessment-specific controls remain unchanged. Updated browser assertions to inspect actual result rows and exercise search failure by submitting the search again. Browser verification pending.

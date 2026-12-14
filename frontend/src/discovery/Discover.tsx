@@ -22,7 +22,6 @@ const name = (c: CompanySummary) => c.business_name ?? c.website_url ?? 'Unknown
 const website = (c: CompanySummary) => c.website_resolution === 'ambiguous' ? 'Conflicting website hints · ambiguous' : c.website_resolution === 'candidate_unverified' ? 'Candidate website · unverified' : 'Website not discovered';
 const identity = (c: CompanySummary) => c.identity_resolution === 'ambiguous' ? 'Identity ambiguous' : c.identity_resolution === 'source_linked' ? 'Source-linked aliases · identity unverified' : 'Identity unresolved';
 const location = (c: CompanySummary) => [c.city, c.region, c.country].filter(Boolean).join(', ') || 'Location unknown';
-const asOf = (value: string) => new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
 
 type SearchMode = 'stored' | 'research';
 const templates = ['Startup', 'Software', 'Dental', 'Small business'] as const;
@@ -32,7 +31,7 @@ const resultViews = [['businesses','Businesses'],['ranked','Ranked']] as const;
 // Templates fill the existing stored-search text field, not unsupported source or stage filters.
 export type DiscoverContext = {query: string; filters: Filters; offset: number; companyId: string | null; mode: SearchMode};
 
-type LoadedPage = {key: string; items: CompanySummary[]; total: number; asOf: string; facets: Facets};
+type LoadedPage = {key: string; items: CompanySummary[]; total: number; facets: Facets};
 
 export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { compareOpen: boolean; setCompareOpen: (open: boolean) => void; onCampaign?: (skill:DraftRequest)=>void; preview?: DiscoverPreview}) {
   const rankedPreview=useMemo(()=>preview?previewRanked(preview):undefined,[preview]);
@@ -82,10 +81,8 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   const matches = page?.key === key;
   const items = matches ? page.items : [];
   const total = matches ? page.total : 0;
-  const shownAsOf = matches ? page.asOf : '';
   const facets = matches ? page.facets : null;
   const scope = [query && 'Query: '+query, filters.industry, filters.city, filters.region, filters.country, filters.website && filters.website.replaceAll('_',' ')].filter(Boolean).join(' · ') || 'All stored businesses';
-  const refreshing = loading && matches;
   useEffect(() => { if (!preview) saveView(view); }, [view, preview]);
   useEffect(() => {
     if (!readHistoryFilters()) saveHistoryFilters(filters);
@@ -108,7 +105,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
     const request = preview ? preview.scenario === 'error' ? Promise.reject(new Error('Preview error')) : Promise.resolve(previewSearch(preview,query,filters,offset)) : searchStored(query, filters, offset, controller.signal);
     request.then(result => {
       if (controller.signal.aborted) return;
-      setPage({key, items: result.items, total: result.total, asOf: result.as_of, facets: result.facets});
+      setPage({key, items: result.items, total: result.total, facets: result.facets});
       if (preview?.scenario === 'stale') setError('Example refresh failed. The previous fictional snapshot is retained.');
     }).catch(() => { if (!controller.signal.aborted) setError('Unable to load stored records. Check the local service and retry.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -211,11 +208,9 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
         <div className="discover-results-head">
           <div className="section-title">
             <GlidingControl<ResultView> value={resultView} options={resultViews} onChange={changeResultView} label="Result view" className="discover-result-switch"/>{resultView==='ranked'&&<ToolbarPopover label="Ranking method" icon="info" iconOnly className="discover-rank-info">{()=><p className="ranking-copy">Qualified synthetic assessments are ranked by conservative lower bound. Scores are not conversion probabilities.</p>}</ToolbarPopover>}
-            {resultView==='businesses'&&<button type="button" className="secondary discover-refresh" aria-busy={refreshing} disabled={loading} onClick={()=>setReload(n=>n+1)} aria-label="Refresh" title="Refresh"><Icon name="refresh"/></button>}
           </div>
           {resultView==='businesses'?<>
-            <div className="discover-result-meta"><p role="status" className="discover-count">{matches?<>{total} stored {total===1?'business':'businesses'}{refreshing?' · Refreshing…':error?' · Stale':''}</>:error?'Results unavailable':'Loading businesses…'}</p>
-            {matches&&<ToolbarPopover label="Last updated" icon="info" iconOnly className="discover-freshness">{()=><time dateTime={shownAsOf}>{asOf(shownAsOf)}</time>}</ToolbarPopover>}</div>
+            <span className="discover-sr-only" role="status">{loading?'Loading businesses':error?'Results unavailable':matches?`${total} matching businesses`:''}</span>
             {companyId&&matches&&!items.some(c=>c.id===companyId)&&<p className="discover-scope">Selected business is outside this result page.</p>}
             {query&&<p className="discover-scope">Results for “{query}”</p>}{draft.trim()!==query&&<p className="discover-scope">Search not submitted</p>}
           </>:null}
