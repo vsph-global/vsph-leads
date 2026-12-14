@@ -17,7 +17,7 @@ function BusinessPicker({id,value,companyId,companyName,onChange,error,required}
   const [chosen,setChosen]=useState<{id:string;name:string}|null>(null);
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>()=>pending.current?.abort(),[]);
-  const selectedName=chosen?.id===value?chosen.name:value===companyId?companyName:undefined;
+  const selectedName=chosen&&chosen.id===value?chosen.name:value===companyId?companyName:undefined;
   async function find(){
     pending.current?.abort();
     const controller=new AbortController();pending.current=controller;setBusy(true);setStatus('');
@@ -67,7 +67,7 @@ function Preview({plan, skill}: {plan: PlanPreview; skill: Skill}) {
     <h3>{plan.valid ? skill.fields.length ? 'Valid configuration · execution unavailable' : 'Capability preview · configuration unavailable' : 'Configuration needs revision'}</h3>
     {!plan.valid && <ul className="skill-error">{Object.entries(plan.errors).map(([k,v]) => <li key={k}>{skill.fields.find(f => f.key === k)?.label ?? k}: {v}</li>)}</ul>}
     {plan.effective !== null && <div className="skill-effective"><dl>{skill.fields.map(f => <div key={f.key}><dt>{f.label}</dt>
-      <dd>{f.kind === 'choice' && typeof plan.effective?.[f.key] === 'string' ? choiceLabel(String(plan.effective[f.key])) : display(plan.effective?.[f.key])}
+      <dd>{f.kind==='company'&&plan.stored_target?plan.stored_target.business_name??plan.stored_target.company_id:f.kind === 'choice' && typeof plan.effective?.[f.key] === 'string' ? choiceLabel(String(plan.effective[f.key])) : display(plan.effective?.[f.key])}
       {plan.applied_defaults.includes(f.key) && <small> · default applied</small>}</dd></div>)}</dl></div>}
     {plan.stored_target && <div className="notice"><strong>{plan.stored_target.business_name ?? plan.stored_target.company_id}</strong>
       <p>Stored website: {plan.stored_target.website_url ?? 'Not discovered'}</p><p>Identity: {plan.stored_target.identity_status} · Website: {plan.stored_target.website_status}</p></div>}
@@ -108,7 +108,7 @@ export function SkillLauncher({companyId,companyName,onCampaign}: {companyId: st
     return () => controller.abort();
   }, [retry]);
   useEffect(() => () => {request.current?.abort();}, []);
-  useEffect(() => {if (activeId) heading.current?.focus();}, [activeId]);
+  useEffect(() => {if (activeId) heading.current?.focus({preventScroll:true});}, [activeId]);
   useEffect(() => {if (plan) {if(active?.fields.some(f=>f.kind==='integer'&&plan.errors[f.key]))setAdvanced(true);previewHeading.current?.focus();}}, [plan]);
   function invalidate() {
     request.current?.abort(); request.current = null;
@@ -171,7 +171,7 @@ export function SkillLauncher({companyId,companyName,onCampaign}: {companyId: st
         </form>
         {(pending||plan||error)&&<section className="skill-preview" aria-label="Effective research plan" aria-busy={pending}>
           <h2 ref={previewHeading} tabIndex={-1}>Effective plan</h2>
-          {pending&&<p role="status">Validating locally…</p>}
+          {pending&&<p role="status">Validating plan…</p>}
           {error && <p role="alert" className="skill-error">{error}</p>}
           {plan && <Preview plan={plan} skill={active}/>}
           {plan&&<p>{active.reason}</p>}{active.skill_id==='opportunity_finder'&&plan?.valid&&onCampaign&&<button type="button" onClick={()=>onCampaign({...plan.requested,inputs:plan.effective??plan.requested.inputs})}>Configure campaign</button>}

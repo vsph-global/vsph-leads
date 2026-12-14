@@ -4,6 +4,8 @@ import {getCompany, ProfileError} from './profile';
 import './profile.css';
 import {GlidingControl} from '../ui/GlidingControl';
 import type {CompanySummary} from '../search-compare/api';
+import {page as loadOpportunities,type Opportunity} from '../qualification/api';
+import {getReview,type ReviewRead} from '../review-collections/api';
 import {AuditSection} from '../http-audit/AuditSection';
 import {DurableRunSection} from '../durable-run/DurableRunSection';
 import {ContactSection} from '../contact-research/ContactSection';
@@ -76,7 +78,46 @@ function Source({evidence}: {evidence: Evidence}) {
   </article>;
 }
 
-function Overview({company,summary,onSection}: {company:Company;summary?:CompanySummary;onSection:(section:Section)=>void}) {
+type AssessmentState={kind:'loading'}|{kind:'error'}|{kind:'empty'}|{kind:'ready';opportunity:Opportunity;review:ReviewRead|null|undefined};
+function AssessmentSnapshot({companyId,summary,onSection}:{companyId:string;summary?:CompanySummary;onSection:(section:Section)=>void}){
+  const [state,setState]=useState<AssessmentState>({kind:'loading'});
+  const [retry,setRetry]=useState(0);
+  useEffect(()=>{
+    const controller=new AbortController();
+    setState({kind:'loading'});
+    async function load(){
+      try{
+        const page=await loadOpportunities({company_id:companyId,limit:1},controller.signal);
+        if(controller.signal.aborted)return;
+        const opportunity=page.items[0];
+        if(!opportunity){setState({kind:'empty'});return;}
+        if(opportunity.company_id!==companyId)throw new Error('Foreign assessment');
+        let review:ReviewRead|null|undefined;
+        try{
+          const result=await getReview(companyId,opportunity.id,controller.signal);
+          if(result&&result.opportunity_id!==opportunity.id)throw new Error('Foreign review');
+          review=result;
+        }catch{review=undefined;}
+        if(!controller.signal.aborted)setState({kind:'ready',opportunity,review});
+      }catch{if(!controller.signal.aborted)setState({kind:'error'});}
+    }
+    void load();
+    return ()=>controller.abort();
+  },[companyId,retry]);
+  return <section className="profile-decision" aria-label="Opportunity snapshot">
+    <h3>Opportunity</h3>
+    {state.kind==='loading'?<p role="status">Loading assessment…</p>:state.kind==='error'?<><p role="status">Assessment unavailable</p><button className="secondary" onClick={()=>setRetry(n=>n+1)}>Retry assessment</button></>:state.kind==='empty'?<>
+      <p>No stored assessment</p>
+      {summary?.latest_audit?<button className="secondary" onClick={()=>onSection('Opportunity')}>Evaluate stored evidence</button>:summary?.eligibility.status==='supported_fixture'?<button className="secondary" onClick={()=>onSection('Audit')}>Inspect audit options</button>:<button className="secondary" onClick={()=>onSection('Evidence')}>Review source evidence</button>}
+    </>:<>
+      <p className="profile-outcome" data-outcome={state.opportunity.outcome}>{state.opportunity.outcome} · {state.opportunity.service_label}</p>
+      <dl className="profile-facts"><dt>Score interval</dt><dd>{state.opportunity.lower}–{state.opportunity.upper}/100</dd><dt>Factor coverage</dt><dd>{state.opportunity.coverage}%</dd><dt>Human review</dt><dd>{state.review===undefined?'Unavailable':state.review===null?'Not recorded':state.review.disposition}</dd></dl>
+      <p>{state.opportunity.service_rationale}</p><p>Synthetic assessment · not a conversion probability.</p>
+      <div className="profile-decision-actions"><button className="secondary" onClick={()=>onSection('Opportunity')}>View assessment</button><button className="secondary" onClick={()=>onSection('Review')}>Review opportunity</button></div>
+    </>}
+  </section>;
+}
+function Overview({company,summary,onSection,readOnly}: {company:Company;summary?:CompanySummary;onSection:(section:Section)=>void;readOnly:boolean}) {
   const entries=observations(company);
   const location=[company.city,company.region,company.country].filter(Boolean).join(', ')||'Unknown';
   return <>
@@ -88,6 +129,7 @@ function Overview({company,summary,onSection}: {company:Company;summary?:Company
     {summary&&<div className="profile-decision"><h3>Website audit</h3><p>{summary.latest_audit?`${summary.latest_audit.status} · ${summary.latest_audit.measured_checks}/${summary.latest_audit.intended_checks} checks measured`:'No audit in this search snapshot'}</p>
       {summary.eligibility.status!=='supported_fixture'&&<p className="profile-uncertainty">{summary.eligibility.reason}</p>}</div>}
     {company.source_details?.website_resolution==='ambiguous'&&<p className="notice">Stored website hints conflict. Inspect Evidence before relying on a website.</p>}
+    {!readOnly&&<AssessmentSnapshot key={company.id} companyId={company.id} summary={summary} onSection={onSection}/>}
     <details className="profile-technical"><summary>Record details</summary><dl className="profile-facts"><dt>Business name</dt><dd>{known(company.business_name)}</dd><dt>Business ID</dt><dd>{company.id}</dd><dt>Website status</dt><dd>{siteStatus(company)}</dd></dl><p>Identity and website are unverified. Synthetic observations do not establish service fit or purchase intent.</p></details>
   </>;
 }
@@ -148,7 +190,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
     {company && <><p className="profile-status">{identityStatus(company)} · {siteStatus(company)}</p>
       <nav aria-label="Company detail sections"><GlidingControl<Section> className="profile-sections" options={sectionOptions} value={section} onChange={chooseSection} label="Dossier section" disabledOptions={sections.filter(item=>!available(item))}/></nav>
       <div className="profile-body">
-        {section === 'Overview' && <Overview company={company} summary={summary?.id===company.id?summary:undefined} onSection={chooseSection}/>}
+        {section === 'Overview' && <Overview company={company} summary={summary?.id===company.id?summary:undefined} onSection={chooseSection} readOnly={readOnly}/>}
         {section === 'Audit' && <><AuditSection companyId={company.id}/><DurableRunSection companyId={company.id} initialRunId={initialSection === 'Audit' ? initialRunId : undefined}/></>}
         {section === 'Evidence' && <><h3>Source evidence</h3><p>Source references are displayed as text. Synthetic .test URLs are not fetched.</p>
           {company.evidence.map(e => <Source key={e.id} evidence={e}/>)}

@@ -59,6 +59,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
   const modeArea = useRef<HTMLDivElement>(null);
   const composerHeading = useRef<HTMLHeadingElement>(null);
   const compareTrigger = useRef<HTMLButtonElement>(null);
+  const researchReturn = useRef<HTMLElement|null>(null);
   const rail = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLElement>(null);
   const railScroll = useRef(0);
@@ -138,6 +139,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
     return ()=>cancelAnimationFrame(frame);
   }, [companyId, compareOpen, mode,settingsOpen]);
   function openResearch(view:ResearchView='skills', target?:{id:string;name:string}) {
+    researchReturn.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     setSettingsOpen(false);setCompareOpen(false);setResearchOpened(true);setResearchView(view);
     if(view==='skills')setSkillsOpened(true);else setRecordingOpened(true);
     const record=items.find(c=>c.id===context.companyId);
@@ -148,10 +150,10 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
   function changeMode(next: SearchMode) {
     if(next==='research'){openResearch();return;}
     setMode('stored');setSettingsOpen(false);
-    requestAnimationFrame(()=>modeArea.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus({preventScroll:true}));
+    requestAnimationFrame(()=>{const previous=researchReturn.current;researchReturn.current=null;if(previous?.isConnected&&previous.getClientRects().length)previous.focus({preventScroll:true});else modeArea.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus({preventScroll:true});});
   }
   function changeResearchView(next:ResearchView){setResearchView(next);if(next==='skills')setSkillsOpened(true);else setRecordingOpened(true);}
-  function changeResultView(next:ResultView){setResultView(next);if(next==='ranked')setRankedOpened(true);}
+  function changeResultView(next:ResultView){setResultView(next);if(next==='ranked')setRankedOpened(true);if(rail.current)rail.current.scrollTop=0;}
   function closeCompare(){setCompareOpen(false);requestAnimationFrame(()=>compareTrigger.current?.focus({preventScroll:true}));}
   function openCompany(id: string, ranked = false) {
     if (rail.current) railScroll.current = rail.current.scrollTop;
@@ -211,7 +213,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
         <div className="discover-results-head">
           <div className="section-title">
             {preview?<h2>Businesses</h2>:<GlidingControl<ResultView> value={resultView} options={resultViews} onChange={changeResultView} label="Result view" className="discover-result-switch"/>}
-            {resultView==='businesses'&&<button type="button" className="secondary discover-refresh" disabled={loading} onClick={()=>setReload(n=>n+1)} aria-label="Refresh" title="Refresh"><Icon name="refresh"/></button>}
+            {resultView==='businesses'&&<button type="button" className="secondary discover-refresh" aria-busy={refreshing} disabled={loading} onClick={()=>setReload(n=>n+1)} aria-label="Refresh" title="Refresh"><Icon name="refresh"/></button>}
           </div>
           {resultView==='businesses'?<>
             <div className="discover-result-meta"><p role="status" className="discover-count">{matches?<>{total} stored {total===1?'business':'businesses'}{refreshing?' · Refreshing…':error?' · Stale':''}</>:error?'Results unavailable':'Loading businesses…'}</p>
@@ -247,13 +249,13 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
       <section className="detail discover-detail" aria-label="Business detail" ref={detail}>
         <div hidden={mode==='research'||settingsOpen}>
           {compareOpen?<CompareTable preview={preview} ids={selectedIds} onClose={closeCompare} onOpen={id=>openCompany(id)} onRemove={toggle}/>:
-           companyId!==null?<CompanyProfile summary={items.find(c=>c.id===companyId)} onResearch={preview?undefined:target=>openResearch('skills',target)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
+           companyId!==null?<CompanyProfile summary={!error?items.find(c=>c.id===companyId):undefined} onResearch={preview?undefined:target=>openResearch('skills',target)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
            <div className="discover-summary">
-             {items.length>0?<><Icon name="evidence"/><h2>Select a business</h2><p>Inspect identity, evidence and opportunity.</p>
-              <dl className="discover-page-facts"><div><dt>With recorded evidence on this page</dt><dd>{items.filter(c=>c.evidence_count+c.source_observation_count>0).length}</dd></div><div><dt>Missing website on this page</dt><dd>{items.filter(c=>c.website_resolution==='not_discovered').length}</dd></div></dl></>:<h2>{error?'Results unavailable':loading?'Loading businesses…':'No business selected'}</h2>}
+             {items.length>0?<><Icon name="evidence"/><h2>Select a business</h2>
+              <dl className="discover-page-facts"><div><dt>With recorded evidence on this page</dt><dd>{items.filter(c=>c.evidence_count+c.source_observation_count>0).length}</dd></div><div><dt>Missing website on this page</dt><dd>{items.filter(c=>c.website_resolution==='not_discovered').length}</dd></div></dl></>:<h2>{error?'Results unavailable':loading?'Loading businesses…':'Select a business'}</h2>}
            </div>}
         </div>
-        {researchOpened&&<div className="discover-research" hidden={mode!=='research'||settingsOpen}>
+        {researchOpened&&<div className="discover-research" hidden={mode!=='research'||settingsOpen} onKeyDown={event=>{if(event.key==='Escape'&&!event.defaultPrevented){event.stopPropagation();changeMode('stored');}}}>
           <div className="section-title discover-composer-heading"><h2 tabIndex={-1} ref={composerHeading}>Research</h2><button type="button" className="secondary" onClick={()=>changeMode('stored')}>Back to results</button></div>
           {preview?<p className="notice">Research actions are disabled in this isolated fictional preview.</p>:<>
             <p className="discover-research-scope">Recorded sources only · live discovery unavailable</p>

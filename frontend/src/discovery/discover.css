@@ -204,3 +204,15 @@
 @media(max-width:850px){.discover-v3{padding:12px 16px}.discover-v3 .discover-search-area{position:static}.discover-v3 .discover-detail{padding:16px}}
 @media(max-width:500px){.discover-v3{padding:12px}.discover-v3 .discover-mode-row{align-items:stretch}.discover-v3 .discover-modes{width:100%}.discover-v3 .discover-toolbar-actions{width:100%;justify-content:flex-end}.discover-v3 .discover-search{padding:10px}.discover-v3 .discover-detail{padding:12px}.discover-v3 button,.discover-v3 summary{min-height:44px}.discover-v3 .search-row input,.discover-v3 select{font-size:16px}.discover-v3 .profile-sections button{flex:0 1 auto}.discover-v3 .discover-replay-plan dl{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.discover-v3 :is(button,summary,input,select,.result-row,.ov-filter-indicator){transition:none!important}}
+
+.discover-v3 .profile-outcome{font-weight:600;text-transform:capitalize;color:var(--ov-amber)}
+.discover-v3 .profile-outcome[data-outcome=qualified]{color:var(--ov-green)}
+.discover-v3 .profile-outcome[data-outcome=rejected]{color:var(--ov-rose)}
+.profile-decision-actions{display:flex;gap:8px;flex-wrap:wrap}
+.discover-v3 .discover-refresh[aria-busy=true] svg{animation:discover-spin 800ms linear infinite;opacity:1}
+@keyframes discover-spin{to{transform:rotate(360deg)}}
+@keyframes discover-reveal{from{opacity:.86}to{opacity:1}}
+.discover-v3 .company-profile,.discover-v3 .discover-research:not([hidden]),.discover-v3 .skill-preview{animation:discover-reveal var(--discover-reveal) ease-out}
+.discover-v3 input[type=checkbox]{accent-color:var(--ov-blue-500)}
+.discover-v3 button:disabled:hover{border-color:var(--border)}
+@media(prefers-reduced-motion:reduce){.discover-v3 .discover-refresh[aria-busy=true] svg,.discover-v3 .company-profile,.discover-v3 .discover-research,.discover-v3 .skill-preview{animation:none}}

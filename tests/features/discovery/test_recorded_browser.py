@@ -41,7 +41,11 @@ def test_recorded_discovery_browser(tmp_path):
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(base+'/?view=discover')
                 expect(page.get_by_text('No stored businesses yet')).to_be_visible()
+                rail = page.get_by_role('region', name='Business results')
+                initial_top = rail.bounding_box()['y']
                 page.get_by_role('button', name='New research', exact=True).click()
+                page.get_by_role('button', name='Recorded discovery', exact=True).click()
+                assert abs(rail.bounding_box()['y'] - initial_top) <= 2
                 preview = page.get_by_role('button', name='Preview recording')
                 preview.focus(); page.keyboard.press('Enter')
                 expect(page.get_by_role('heading', name='Effective recorded plan')).to_be_visible()
@@ -58,9 +62,9 @@ def test_recorded_discovery_browser(tmp_path):
                 for value, outcome in [('blocked', 'Source access blocked'), ('quota', 'Source quota exhausted'),
                                        ('empty', 'No candidates in this recording'), ('error', 'Recorded source error'),
                                        ('unknown', 'Source coverage unknown'), ('partial', 'Partial recorded results')]:
-                    query.fill(value); preview.click(); run.click()
+                    query.select_option(value); preview.click(); run.click()
                     expect(page.get_by_text(outcome, exact=True)).to_be_visible()
-                query.fill('forge refresh'); preview.click(); run.click()
+                query.select_option('forge refresh'); preview.click(); run.click()
                 expect(page.get_by_text('Conflicting website hints · ambiguous', exact=True)).to_be_visible()
                 page.get_by_role('button', name='Stored intelligence', exact=True).click()
                 page.get_by_label('Search by business, website, industry or location').fill('forge')

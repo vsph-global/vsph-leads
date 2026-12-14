@@ -60,6 +60,7 @@ def test_facet_compare_and_context(tmp_path):
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(BASE+'/?view=discover')
                 expect(page.get_by_text('3 stored businesses', exact=True)).to_be_visible()
+                expect(page.get_by_role('button', name='Compare selected (0)', exact=True)).to_have_count(0)
 
                 page.get_by_label('City').select_option('Sample City')
                 expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()
