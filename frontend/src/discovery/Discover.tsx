@@ -81,7 +81,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
   const items = matches ? page.items : [];
   const total = matches ? page.total : 0;
   const shownAsOf = matches ? page.asOf : '';
-  const facets = page?.facets ?? null;
+  const facets = matches ? page.facets : null;
   const scope = [query && 'Query: '+query, filters.industry, filters.city, filters.region, filters.country, filters.website && filters.website.replaceAll('_',' ')].filter(Boolean).join(' · ') || 'All stored businesses';
   const refreshing = loading && matches;
   useEffect(() => { if (!preview) saveView(view); }, [view, preview]);

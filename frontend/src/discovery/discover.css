@@ -93,3 +93,114 @@
 .discover-page .profile-sections button:disabled{color:var(--ov-muted);opacity:.65}
 
 .discover-detail{scroll-margin-top:64px}
+
+/* Discover 3.0: a stable workbench, not a vertically stacked configuration dashboard. */
+.discover-v3{container-type:inline-size;padding:16px 24px 24px;max-width:none;--discover-feedback:120ms;--discover-reveal:180ms}
+.discover-v3 [hidden]{display:none!important}
+.discover-sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.discover-v3 .discover-search-area{padding:0 0 12px}
+.discover-v3 .discover-mode-row{margin-bottom:8px}
+.discover-toolbar-actions{display:flex;gap:8px;align-items:center}
+.discover-v3 .discover-search{padding:12px;background:#fff;border-radius:6px}
+.discover-search-tools{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.discover-search-tools>.facet-controls{flex:1 1 460px}
+.discover-v3 .facet-controls{margin-top:8px;gap:8px}
+.discover-v3 .facet{flex:1 1 110px}
+.discover-v3 .facet select{min-height:36px}
+.discover-v3 .facet label{font-size:12px;margin-bottom:4px}
+.discover-v3 :is(.discover-template-menu,.discover-filter-menu){min-width:0}
+.discover-v3 :is(.discover-template-menu,.discover-filter-menu)>summary{display:flex;align-items:center;min-height:36px;cursor:pointer;padding:6px 10px;border:1px solid var(--border);border-radius:6px;color:var(--ov-blue-900);font-weight:500;list-style:none}
+.discover-v3 :is(.discover-template-menu,.discover-filter-menu)>summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 0 3px 8px;transition:transform var(--discover-feedback) ease}
+.discover-v3 :is(.discover-template-menu,.discover-filter-menu)[open]>summary::after{transform:rotate(225deg);margin-bottom:-3px}
+.discover-filter-menu[open]{flex:1 1 100%;order:2}
+.discover-extra-filters{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;padding:8px 0}
+.discover-template-menu[open]{flex-basis:100%}
+.discover-v3 .discover-templates{margin-top:8px}
+.discover-active-filters{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;order:3}
+.discover-active-filters button{min-height:28px;padding:4px 8px;font-weight:500;background:var(--ov-blue-50);overflow-wrap:anywhere}
+.discover-v3 .discover-workspace{grid-template-columns:minmax(260px, min(36%,380px)) minmax(0,1fr);margin-top:0;align-items:stretch}
+.discover-v3 .discover-results-head{padding:12px}
+.discover-result-switch{display:flex;gap:2px;flex-wrap:wrap}
+.discover-v3 :is(.discover-result-switch,.profile-sections) button{position:relative;z-index:1;min-height:36px;background:transparent;border-color:transparent;color:var(--ov-muted);font-weight:500}
+.discover-v3 :is(.discover-result-switch,.profile-sections) button[aria-pressed=true]{color:var(--ov-blue-900);background:var(--ov-blue-100);border-color:transparent}
+.discover-v3 :is(.discover-result-switch,.profile-sections)[data-indicator-ready=true] button[aria-pressed=true]{background:transparent;border-color:transparent}
+.discover-v3 .discover-result-meta{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.discover-v3 .discover-result-meta .scope-note{font-size:11px;margin:0;color:var(--ov-muted)}
+.discover-v3 .discover-count{font-size:13px;margin:8px 0 0}
+.discover-selection{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px}
+.discover-selection span{font-size:12px;color:var(--ov-muted);margin-right:auto}
+.discover-selection button{min-height:32px;padding:5px 10px}
+.discover-v3 .discover-rail{height:clamp(280px,calc(100dvh - 315px),720px);min-height:280px}
+.discover-v3 .discover-rail .result-row{padding:8px 12px;transition:background-color var(--discover-feedback) ease}
+.discover-v3 .discover-rail .company-card{padding:6px 4px;gap:3px}
+.discover-v3 .discover-rail .company-card[aria-pressed=true]{border-color:transparent}
+.discover-v3 .discover-rail .company-card:hover{border-color:transparent;background:var(--ov-blue-50)}
+.discover-v3 .discover-detail{padding:20px;max-height:calc(clamp(280px,calc(100dvh - 315px),720px) + 140px);overflow:auto;overscroll-behavior:contain}
+.discover-v3 .discover-summary{display:grid;justify-items:start;align-content:start;gap:8px}
+.discover-v3 .discover-summary>svg{color:var(--ov-blue-700);width:24px;height:24px}
+.discover-v3 .discover-summary p{margin:0}
+.discover-v3 .discover-page-facts{width:100%;margin:8px 0 0}
+.discover-v3 .is-first-use{grid-template-columns:minmax(0,1fr)}
+.discover-v3 .is-first-use .discover-results{border-inline-end:0}
+.discover-v3 .is-first-use .discover-detail{display:none}
+.discover-v3 .is-first-use .discover-rail{height:clamp(240px,48vh,540px);display:grid;align-content:center}
+.discover-v3 .is-first-use .discover-empty{text-align:center;padding:24px}
+.discover-v3 .discover-ranked{border:0;margin:0;padding:12px;border-radius:0}
+.discover-v3 .discover-ranked .qualification-ranked{margin:0}
+.discover-v3 .discover-research{gap:12px;margin:0;min-width:0}
+.discover-v3 .discover-research-scope{font-size:12px;color:var(--ov-amber);margin:0}
+.discover-v3 .discover-research .search-panel{padding:0;border:0;margin:4px 0 0;border-radius:0}
+.discover-v3 .discover-research .discover-modes{justify-self:start}
+.discover-v3 .skill-chips{gap:6px}
+.discover-v3 .skill-chips button{min-height:36px;font-weight:500}
+.discover-v3 .skill-chips button[aria-pressed=true]{color:var(--ov-blue-900);background:var(--ov-blue-100);border-color:var(--ov-blue-300)}
+.discover-v3 .skill-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+.discover-v3 .skill-fields{gap:12px}
+.discover-v3 .skill-panel{margin-top:12px;padding-top:12px}
+.discover-v3 .skill-preview{background:var(--ov-surface);border:1px solid var(--ov-line);padding:16px}
+.discover-v3 .skill-preview h3{margin-top:12px}
+.discover-v3 .skill-advanced{margin:16px 0;padding:12px 0;border-top:1px solid var(--ov-line);border-bottom:1px solid var(--ov-line)}
+.discover-v3 .skill-advanced>summary,.discover-v3 .skill-technical-id>summary,.discover-v3 .profile-technical>summary{cursor:pointer;color:var(--ov-blue-700);font-weight:500;font-size:13px}
+.discover-v3 .skill-advanced[open]>.skill-fields{padding-top:12px}
+.skill-field-label{font-weight:600}
+.skill-business-picker{min-width:0;display:grid;gap:8px}
+.skill-business-current{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ov-surface);border:1px solid var(--ov-line);border-radius:5px}
+.skill-business-current strong{overflow-wrap:anywhere;font-weight:500}
+.skill-business-search{display:grid;gap:8px}
+.skill-business-options{list-style:none;padding:0;margin:0;max-height:230px;overflow:auto;display:grid;gap:4px}
+.skill-business-options button{display:grid;text-align:start;width:100%}
+.skill-business-options span{font-size:12px;color:var(--ov-muted);font-weight:400}
+.skill-technical-id[open] label{margin-top:8px}
+.discover-v3 .discover-research select{border:1px solid var(--border);border-radius:6px;color:var(--ov-ink);font:inherit;background:#fff;padding:8px;min-width:0;min-height:40px;flex:1}
+.discover-v3 .discover-replay-plan{padding:12px;margin-top:12px}
+.discover-v3 .discover-replay-plan dl{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr);gap:8px;margin:12px 0}
+.discover-v3 .discover-replay-plan dd{margin:0}
+.discover-v3 .profile-top{justify-content:space-between}
+.discover-v3 .company-profile>h2{font-size:22px;margin:12px 0 6px}
+.discover-v3 .profile-status{margin-bottom:12px}
+.discover-v3 .profile-body{padding-top:16px}
+.discover-v3 .profile-sections{padding-bottom:6px}
+.discover-v3 .profile-decision{border-top:1px solid var(--ov-line);padding:16px 0}
+.discover-v3 .profile-technical{margin:8px 0;padding-top:12px;border-top:1px solid var(--ov-line)}
+.discover-v3 .profile-uncertainty{color:var(--ov-amber)}
+.discover-skeleton{display:grid;gap:0}
+.discover-skeleton>div{display:grid;gap:8px;padding:16px;border-bottom:1px solid var(--ov-line)}
+.discover-skeleton span{height:10px;border-radius:3px;width:85%;background:var(--ov-line)}
+.discover-skeleton span:nth-child(2){width:60%}.discover-skeleton span:nth-child(3){width:45%}
+.discover-v3 button,.discover-v3 summary,.discover-v3 input,.discover-v3 select{transition:background-color var(--discover-feedback) ease,border-color var(--discover-feedback) ease,color var(--discover-feedback) ease,box-shadow var(--discover-feedback) ease;touch-action:manipulation}
+.discover-v3 button:active:not(:disabled){box-shadow:inset 0 0 0 2px rgba(0,37,90,.18)}
+.discover-v3 button:disabled{cursor:not-allowed;opacity:.65}
+.discover-v3 button:disabled:hover{background:revert-layer}
+.discover-v3 .discover-refresh:disabled svg{opacity:.5}
+.discover-v3 :is(input,select):focus-visible{outline:2px solid var(--ov-blue-500);outline-offset:2px}
+@container(max-width:850px){
+  .discover-v3 .discover-workspace{grid-template-columns:minmax(0,1fr)}
+  .discover-v3 .discover-results{border-inline-end:0}
+  .discover-v3 .discover-workspace.has-selection .discover-results{display:none}
+  .discover-v3 .discover-workspace:not(.has-selection) .discover-detail{display:none}
+  .discover-v3 .discover-detail{max-height:none;overflow:visible}
+  .discover-v3 .discover-rail{height:auto;max-height:none;min-height:240px;overflow:visible}
+}
+@media(max-width:850px){.discover-v3{padding:12px 16px}.discover-v3 .discover-search-area{position:static}.discover-v3 .discover-detail{padding:16px}}
+@media(max-width:500px){.discover-v3{padding:12px}.discover-v3 .discover-mode-row{align-items:stretch}.discover-v3 .discover-modes{width:100%}.discover-v3 .discover-toolbar-actions{width:100%;justify-content:flex-end}.discover-v3 .discover-search{padding:10px}.discover-v3 .discover-detail{padding:12px}.discover-v3 button,.discover-v3 summary{min-height:44px}.discover-v3 .search-row input,.discover-v3 select{font-size:16px}.discover-v3 .profile-sections button{flex:0 1 auto}.discover-v3 .discover-replay-plan dl{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.discover-v3 :is(button,summary,input,select,.result-row,.ov-filter-indicator){transition:none!important}}
