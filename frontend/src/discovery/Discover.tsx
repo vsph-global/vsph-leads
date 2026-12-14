@@ -20,11 +20,15 @@ const name = (c: CompanySummary) => c.business_name ?? c.website_url ?? 'Unknown
 const website = (c: CompanySummary) => c.website_resolution === 'ambiguous' ? 'Conflicting website hints · ambiguous' : c.website_resolution === 'candidate_unverified' ? 'Candidate website · unverified' : 'Website not discovered';
 const identity = (c: CompanySummary) => c.identity_resolution === 'ambiguous' ? 'Identity ambiguous' : c.identity_resolution === 'source_linked' ? 'Source-linked aliases · identity unverified' : 'Identity unresolved';
 const location = (c: CompanySummary) => [c.city, c.region, c.country].filter(Boolean).join(', ') || 'Location unknown';
-const asOf = (value: string) => new Date(value).toISOString();
+const asOf = (value: string) => new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
 
 type SearchMode = 'stored' | 'research';
 const searchModes = [['stored', 'Stored intelligence'], ['research', 'New research']] as const;
-const templates = ['Early-stage startups', 'Software firms', 'Dental clinics', 'Small businesses'] as const;
+const templates = ['Startup', 'Software', 'Dental', 'Small business'] as const;
+type ResearchView = 'skills'|'recording';
+const researchViews = [['skills','Research skills'],['recording','Recorded discovery']] as const;
+type ResultView = 'businesses'|'ranked';
+const resultViews = [['businesses','Businesses'],['ranked','Ranked']] as const;
 // Templates fill the existing stored-search text field, not unsupported source or stage filters.
 export type DiscoverContext = {query: string; filters: Filters; offset: number; companyId: string | null; mode: SearchMode};
 
@@ -46,6 +50,15 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mode, setMode] = useState<SearchMode>('stored');
   const [researchOpened, setResearchOpened] = useState(false);
+  const [researchView, setResearchView] = useState<ResearchView>('skills');
+  const [recordingOpened, setRecordingOpened] = useState(false);
+  const [skillsOpened, setSkillsOpened] = useState(false);
+  const [researchTarget, setResearchTarget] = useState<{id:string;name:string}|null>(null);
+  const [resultView, setResultView] = useState<ResultView>('businesses');
+  const [rankedOpened,setRankedOpened] = useState(false);
+  const modeArea = useRef<HTMLDivElement>(null);
+  const composerHeading = useRef<HTMLHeadingElement>(null);
+  const compareTrigger = useRef<HTMLButtonElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLElement>(null);
   const railScroll = useRef(0);
@@ -76,6 +89,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
     if (!readHistoryFilters()) saveHistoryFilters(filters);
     const nav = connectWorkspace((next, context, restoring) => {
       setWorkspace(next); setRestore(context);
+      if (restoring) {setMode('stored');setCompareOpen(false);}
       if (restoring) {
         const previousFilters = readHistoryFilters();
         if (previousFilters) setView(current=>({...current,filters:previousFilters}));
@@ -116,21 +130,33 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
     const panel = detail.current;
     if (!panel) return;
     panel.scrollTop = 0;
-    if (!(companyId || compareOpen) || !window.matchMedia('(max-width: 850px)').matches) return;
+    if (!(companyId || compareOpen || mode==='research' || settingsOpen) || getComputedStyle(rail.current?.closest('.discover-results') ?? panel).display !== 'none') return;
     const frame = requestAnimationFrame(()=>{
       const top=panel.getBoundingClientRect().top;
       if(top<56 || top>window.innerHeight-120) panel.scrollIntoView({block:'start',behavior:'instant'});
     });
     return ()=>cancelAnimationFrame(frame);
-  }, [companyId, compareOpen]);
-  function changeMode(next: SearchMode) {
-    if (next === 'research') setResearchOpened(true);
-    setMode(next);
+  }, [companyId, compareOpen, mode,settingsOpen]);
+  function openResearch(view:ResearchView='skills', target?:{id:string;name:string}) {
+    setSettingsOpen(false);setCompareOpen(false);setResearchOpened(true);setResearchView(view);
+    if(view==='skills')setSkillsOpened(true);else setRecordingOpened(true);
+    const record=items.find(c=>c.id===context.companyId);
+    setResearchTarget(target??(context.companyId?{id:context.companyId,name:record?name(record):'Selected business'}:null));
+    setMode('research');
+    requestAnimationFrame(()=>composerHeading.current?.focus({preventScroll:true}));
   }
+  function changeMode(next: SearchMode) {
+    if(next==='research'){openResearch();return;}
+    setMode('stored');setSettingsOpen(false);
+    requestAnimationFrame(()=>modeArea.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus({preventScroll:true}));
+  }
+  function changeResearchView(next:ResearchView){setResearchView(next);if(next==='skills')setSkillsOpened(true);else setRecordingOpened(true);}
+  function changeResultView(next:ResultView){setResultView(next);if(next==='ranked')setRankedOpened(true);}
+  function closeCompare(){setCompareOpen(false);requestAnimationFrame(()=>compareTrigger.current?.focus({preventScroll:true}));}
   function openCompany(id: string, ranked = false) {
     if (rail.current) railScroll.current = rail.current.scrollTop;
     rankFocus.current = ranked ? id : null;
-    setCompareOpen(false);
+    setCompareOpen(false);setMode('stored');setSettingsOpen(false);
     navigation.current?.openCompany(id, railScroll.current);
     if (ranked) requestAnimationFrame(() => detail.current?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
   }
@@ -141,7 +167,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
   }
   function changeFilters(next: Filters) {
     setView(current => ({...current, filters: next}));
-    setCompareOpen(false);
+    setCompareOpen(false);setResultView('businesses');
     navigate(query, 0, next);
   }
   function toggle(id: string) {
@@ -155,75 +181,89 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
       selected: picked ? current.selected.filter(entry => entry !== id) : [...current.selected, id]}));
   }
   const compareReady = selectedIds.length >= 2;
-  return <main className="discover-page">
-    <header className="discover-heading">
-      <div><h1>Discover</h1><p>Find stored businesses, inspect evidence and configure permitted research.</p></div>
-      {preview ? <span className="discover-preview-label">Fictional preview · read only</span> : <button className="secondary" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(open => !open)}>Provider settings</button>}
-    </header>
-    {!preview && settingsOpen && <ProviderSettings/>}
+  const empty = matches && total===0 && !loading && !error;
+  const pristine = empty && scope==='All stored businesses';
+  const showContext=selected||compareOpen||mode==='research'||settingsOpen;
+  return <main className="discover-page discover-v3">
+    <h1 className="discover-sr-only">Discover</h1>
     <div className="discover-search-area">
-      <div className="discover-mode-row">
+      <div className="discover-mode-row" ref={modeArea}>
         <GlidingControl<SearchMode> value={mode} options={searchModes} onChange={changeMode} label="Discovery mode" className="discover-modes"/>
-        <span>{mode === 'stored' ? 'Stored lookup only · no new records or model calls' : 'Recorded synthetic sources only · no live discovery'}</span>
-      </div>
-      <section className="search-panel discover-search" aria-label="Search stored intelligence" hidden={mode !== 'stored'}>
-        <form onSubmit={event => {event.preventDefault(); setCompareOpen(false); navigate(draft.trim(), 0);}}>
-          <label htmlFor="query">Search by business, website, industry or location</label>
-          <div className="search-row"><input ref={searchInput} id="query" value={draft} maxLength={200} onChange={e => setDraft(e.target.value)} placeholder="Search stored businesses"/><button type="submit"><Icon name="discover"/> Search</button></div>
-        </form>
-        <div className="discover-templates" aria-label="Stored search templates">
-          <span>Try a search</span>
-          {templates.map(template => <button type="button" className="secondary" key={template} onClick={() => {setDraft(template); searchInput.current?.focus();}}>{template}</button>)}
+        <div className="discover-toolbar-actions">
+          {preview ? <span className="discover-preview-label">Fictional preview · read only</span> : <button type="button" className="secondary discover-settings" aria-expanded={settingsOpen} onClick={()=>{setMode('stored');setSettingsOpen(open=>!open);}}>Provider settings</button>}
         </div>
-        <p className="discover-hint">Templates fill the text query only. Business size and startup stage are not supported structured filters.</p>
-        <SearchControls filters={filters} facets={facets} onChange={changeFilters} onClear={() => changeFilters(defaultFilters)}/>
+      </div>
+      <section className="search-panel discover-search" aria-label="Search stored intelligence">
+        <form onSubmit={event=>{event.preventDefault();setCompareOpen(false);setResultView('businesses');navigate(draft.trim(),0);}}>
+          <label htmlFor="query" className="discover-sr-only">Search by business, website, industry or location</label>
+          <div className="search-row"><input ref={searchInput} id="query" value={draft} maxLength={200} onChange={e=>setDraft(e.target.value)} placeholder="Search stored businesses"/><button type="submit"><Icon name="discover"/> Search</button></div>
+        </form>
+        <div className="discover-search-tools">
+          <SearchControls filters={filters} facets={facets} onChange={changeFilters} onClear={()=>changeFilters(defaultFilters)} compact/>
+          <details className="discover-template-menu"><summary>Search ideas</summary><div className="discover-templates" aria-label="Stored search templates">
+            {templates.map(template=><button type="button" className="secondary" key={template} onClick={()=>{setDraft(template);searchInput.current?.focus();}}>{template}</button>)}
+          </div></details>
+        </div>
       </section>
     </div>
-    {researchOpened && <div className="discover-research" hidden={mode !== 'research'}>
-      <div className="discover-research-intro"><h2>Configure research</h2><p>Live category or location discovery is unavailable. Use the existing typed skills to preview a plan, or explicitly replay an available fictional recording.</p></div>
-      {preview ? <p className="notice">Research actions are disabled in this isolated fictional preview.</p> : <><SkillLauncher companyId={context.companyId} onCampaign={onCampaign}/>
-      <RecordedDiscovery onPersisted={() => {setReload(n => n + 1);}}/></>}
-    </div>}
-    <div className={'workspace discover-workspace' + (selected || compareOpen ? ' has-selection' : '')}>
-      <section className="results discover-results" aria-label="Business results" aria-busy={loading || (!matches && !error)}>
+    <div className={'workspace discover-workspace'+(showContext?' has-selection':'')+(pristine&&!showContext&&resultView==='businesses'?' is-first-use':'')}>
+      <section className="results discover-results" aria-label="Business results" aria-busy={resultView==='businesses'&&(loading||(!matches&&!error))}>
         <div className="discover-results-head">
-          <div className="section-title"><h2>Businesses</h2><button className="secondary discover-refresh" onClick={() => setReload(n => n + 1)} aria-label="Refresh"><Icon name="refresh"/></button></div>
-          <p className="discover-scope">{scope}</p>
-          <p role="status" className="discover-count">{matches ? <><strong>{total}</strong> stored {total === 1 ? 'business' : 'businesses'}{refreshing ? ' · Refreshing…' : error ? ' · Stale' : ''}</> : error ? 'Results unavailable' : 'Loading stored records…'}</p>
-          {matches && <p className="scope-note">As of <time dateTime={shownAsOf}>{asOf(shownAsOf)}</time></p>}
-          <button className="secondary discover-compare" disabled={!compareReady} aria-pressed={compareOpen} onClick={() => {setSelectionNotice(''); setCompareOpen(true); navigation.current?.closeCompany();}}>{`Compare selected (${selectedIds.length})`}</button>
-          {selectionNotice && <p className="notice" role="status">{selectionNotice}</p>}
-          {error && <p role="alert" className="notice">{error}{matches ? ' Previous results remain visible.' : ''}</p>}
+          <div className="section-title">
+            {preview?<h2>Businesses</h2>:<GlidingControl<ResultView> value={resultView} options={resultViews} onChange={changeResultView} label="Result view" className="discover-result-switch"/>}
+            {resultView==='businesses'&&<button type="button" className="secondary discover-refresh" disabled={loading} onClick={()=>setReload(n=>n+1)} aria-label="Refresh" title="Refresh"><Icon name="refresh"/></button>}
+          </div>
+          {resultView==='businesses'?<>
+            <div className="discover-result-meta"><p role="status" className="discover-count">{matches?<>{total} stored {total===1?'business':'businesses'}{refreshing?' · Refreshing…':error?' · Stale':''}</>:error?'Results unavailable':'Loading businesses…'}</p>
+            {matches&&<time className="scope-note" dateTime={shownAsOf} title={shownAsOf}>{asOf(shownAsOf)}</time>}</div>
+            {scope!=='All stored businesses'&&<p className="discover-scope">{scope}</p>}
+          </>:<p className="discover-scope">All stored assessments · independent of search</p>}
+          {selectedIds.length>0&&<div className="discover-selection">
+            <span role="status">{selectedIds.length} selected</span><button type="button" className="secondary" onClick={()=>{setView(current=>({...current,selected:[]}));setCompareOpen(false);}}>Clear</button>
+            <button type="button" ref={compareTrigger} disabled={!compareReady} title={compareReady?'Compare stored records':'Select at least two businesses'} aria-pressed={compareOpen} aria-label={`Compare selected (${selectedIds.length})`} onClick={()=>{setSelectionNotice('');setMode('stored');setSettingsOpen(false);setCompareOpen(true);}}>{'Compare'}</button>
+          </div>}
+          {selectionNotice&&<p className="notice" role="status">{selectionNotice}</p>}
+          {resultView==='businesses'&&error&&<div role="alert" className="notice">{error}{matches?' Showing previous results.':''} <button type="button" className="secondary" onClick={()=>setReload(n=>n+1)}>Retry</button></div>}
         </div>
         <div className="discover-rail" ref={rail} tabIndex={0} aria-label="Scrollable business results">
-          {!loading && !error && matches && items.length === 0 && <div className="discover-empty"><h3>{query ? 'No matching businesses' : total === 0 && scope !== 'All stored businesses' ? 'No businesses in this scope' : 'No stored businesses yet'}</h3><p>{query || scope !== 'All stored businesses' ? 'Try another query or clear your filters.' : 'Configure recorded research to add fictional source records.'}</p>{query ? <button className="secondary" onClick={() => {setDraft(''); navigate('', 0);}}>Clear search</button> : scope !== 'All stored businesses' ? <button className="secondary" onClick={() => changeFilters(defaultFilters)}>Clear filters</button> : <button className="secondary" onClick={() => changeMode('research')}>Configure research</button>}</div>}
-          <ul className="cards">{items.map(c => <li key={c.id} className="result-row" data-selected={companyId === c.id}>
-            <input type="checkbox" className="compare-select" checked={selectedIds.includes(c.id)} aria-label={`Select ${name(c)} for comparison`} onChange={() => toggle(c.id)}/>
-            <button className="company-card" ref={button => {if (button) cards.current.set(c.id, button); else cards.current.delete(c.id);}} aria-pressed={companyId === c.id} onClick={() => openCompany(c.id)}>
-              <strong>{name(c)}</strong><span>{c.industry ?? 'Industry unknown'} · {location(c)}</span>
-              {c.website_url && <span className="discover-domain">{c.website_url}</span>}
-              <span className="discover-resolution" data-resolution={c.website_resolution}>{website(c)}</span>
-              <span>{`${c.evidence_count + c.source_observation_count} source observations · ${identity(c)}`}</span>
-              {c.latest_audit && <span>{`Audit: ${c.latest_audit.status} · ${c.latest_audit.measured_checks}/${c.latest_audit.intended_checks} measured checks`}</span>}
-              {c.source_observation_count > 0 && c.source_attributions.length > 0 && <span>{c.source_attributions.join('; ')}</span>}
-            </button>
-          </li>)}</ul>
+          <div hidden={resultView!=='businesses'}>
+            {loading&&!matches&&<div className="discover-skeleton" aria-hidden="true">{Array.from({length:4},(_,i)=><div key={i}><span/><span/><span/></div>)}</div>}
+            {empty&&<div className="discover-empty"><h3>{pristine?'No stored businesses yet':'No matching businesses'}</h3>{pristine&&<p>Recorded synthetic sources only.</p>}{query?<button className="secondary" onClick={()=>{setDraft('');navigate('',0);}}>Clear search</button>:!pristine?<button className="secondary" onClick={()=>changeFilters(defaultFilters)}>Clear filters</button>:mode!=='research'&&<button onClick={()=>openResearch('recording')}>Start discovery</button>}</div>}
+            <ul className="cards">{items.map(c=><li key={c.id} className="result-row" data-selected={companyId===c.id}>
+              <input type="checkbox" className="compare-select" checked={selectedIds.includes(c.id)} aria-label={`Select ${name(c)} for comparison`} onChange={()=>toggle(c.id)}/>
+              <button className="company-card" ref={button=>{if(button)cards.current.set(c.id,button);else cards.current.delete(c.id);}} aria-pressed={companyId===c.id} onClick={()=>openCompany(c.id)}>
+                <strong>{name(c)}</strong><span>{[c.industry,location(c)].filter(Boolean).join(' · ')}</span>
+                {c.website_url&&<span className="discover-domain">{c.website_url}</span>}
+                <span className="discover-resolution" data-resolution={c.website_resolution}>{website(c)}</span>
+                <span>{`${c.evidence_count+c.source_observation_count} source observations · ${identity(c)}`}</span>
+                {c.latest_audit&&<span>{`Audit: ${c.latest_audit.status} · ${c.latest_audit.measured_checks}/${c.latest_audit.intended_checks} checks`}</span>}
+              </button>
+            </li>)}</ul>
+          </div>
+          {!preview&&rankedOpened&&<div hidden={resultView!=='ranked'} className="discover-ranked"><RankedOpportunities refresh={qualificationRefresh} register={(id,b)=>{if(b)rankCards.current.set(id,b);else rankCards.current.delete(id);}} onOpen={id=>openCompany(id,true)}/></div>}
         </div>
-        {matches && total > 25 && <div className="pagination"><button className="secondary" disabled={offset === 0 || loading} onClick={() => navigate(query, offset - 25)}>Previous</button><span>{offset + 1}–{Math.min(offset + 25, total)} of {total}</span><button className="secondary" disabled={offset + 25 >= total || offset >= 10000 || loading} onClick={() => navigate(query, offset + 25)}>Next</button></div>}
+        {resultView==='businesses'&&matches&&total>25&&<div className="pagination"><button className="secondary" disabled={offset===0||loading} onClick={()=>navigate(query,offset-25)}>Previous</button><span>{offset+1}–{Math.min(offset+25,total)} of {total}</span><button className="secondary" disabled={offset+25>=total||offset>=10000||loading} onClick={()=>navigate(query,offset+25)}>Next</button></div>}
       </section>
       <section className="detail discover-detail" aria-label="Business detail" ref={detail}>
-        {compareOpen ? <CompareTable preview={preview} ids={selectedIds} onClose={() => setCompareOpen(false)} onOpen={id => openCompany(id)} onRemove={toggle}/> :
-         companyId !== null ? <CompanyProfile previewCompany={preview ? preview.profiles.find(c=>c.id===companyId) ?? null : undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={() => navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/> :
-         <div className="discover-summary">
-           <div className="discover-summary-header"><h2>Stored intelligence</h2><p>{scope}</p></div>
-           {matches ? <><div className="discover-summary-total"><strong>{total}</strong><span>businesses in this scope{error ? ' · stale snapshot' : ''}</span></div>
-             <dl className="discover-page-facts"><div><dt>Businesses on this page</dt><dd>{items.length}</dd></div><div><dt>With recorded observations on this page</dt><dd>{items.filter(c=>c.evidence_count+c.source_observation_count>0).length}</dd></div><div><dt>Missing website on this page</dt><dd>{items.filter(c=>c.website_resolution==='not_discovered').length}</dd></div></dl></> : <p>{error ? 'The current search scope could not be loaded.' : 'Waiting for the current stored search.'}</p>}
-           <div className="discover-next"><Icon name="evidence"/><div><h3>Inspect a business</h3><p>Choose a result to see its stored identity, evidence, research history and human review. Select two to five businesses for a stored comparison.</p></div></div>
-         </div>}
+        <div hidden={mode==='research'||settingsOpen}>
+          {compareOpen?<CompareTable preview={preview} ids={selectedIds} onClose={closeCompare} onOpen={id=>openCompany(id)} onRemove={toggle}/>:
+           companyId!==null?<CompanyProfile summary={items.find(c=>c.id===companyId)} onResearch={preview?undefined:target=>openResearch('skills',target)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
+           <div className="discover-summary">
+             {items.length>0?<><Icon name="evidence"/><h2>Select a business</h2><p>Inspect identity, evidence and opportunity.</p>
+              <dl className="discover-page-facts"><div><dt>With recorded evidence on this page</dt><dd>{items.filter(c=>c.evidence_count+c.source_observation_count>0).length}</dd></div><div><dt>Missing website on this page</dt><dd>{items.filter(c=>c.website_resolution==='not_discovered').length}</dd></div></dl></>:<h2>{error?'Results unavailable':loading?'Loading businesses…':'No business selected'}</h2>}
+           </div>}
+        </div>
+        {researchOpened&&<div className="discover-research" hidden={mode!=='research'||settingsOpen}>
+          <div className="section-title discover-composer-heading"><h2 tabIndex={-1} ref={composerHeading}>Research</h2><button type="button" className="secondary" onClick={()=>changeMode('stored')}>Back to results</button></div>
+          {preview?<p className="notice">Research actions are disabled in this isolated fictional preview.</p>:<>
+            <p className="discover-research-scope">Recorded sources only · live discovery unavailable</p>
+            <GlidingControl<ResearchView> value={researchView} options={researchViews} onChange={changeResearchView} label="Research workflow" className="discover-modes"/>
+            {skillsOpened&&<div hidden={researchView!=='skills'}><SkillLauncher key={researchTarget?.id??'workspace'} companyId={researchTarget?.id??null} companyName={researchTarget?.name} onCampaign={onCampaign}/></div>}
+            {recordingOpened&&<div hidden={researchView!=='recording'}><RecordedDiscovery onPersisted={()=>setReload(n=>n+1)}/></div>}
+          </>}
+        </div>}
+        {!preview&&settingsOpen&&<div className="discover-settings-panel"><div className="section-title"><h2>Provider settings</h2><button className="secondary" onClick={()=>changeMode('stored')}>Back to results</button></div><ProviderSettings/></div>}
       </section>
     </div>
-    {!preview && <details className="discover-ranked"><summary>Workspace-wide ranked opportunities</summary>
-      <RankedOpportunities refresh={qualificationRefresh} register={(id,b)=>{if(b)rankCards.current.set(id,b);else rankCards.current.delete(id);}} onOpen={id=>openCompany(id,true)}/>
-    </details>}
   </main>;
 }

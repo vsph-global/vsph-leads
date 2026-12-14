@@ -2,6 +2,8 @@ import {useEffect, useRef, useState} from 'react';
 import type {Company, Evidence, SourceObservation} from '../discovery/api';
 import {getCompany, ProfileError} from './profile';
 import './profile.css';
+import {GlidingControl} from '../ui/GlidingControl';
+import type {CompanySummary} from '../search-compare/api';
 import {AuditSection} from '../http-audit/AuditSection';
 import {DurableRunSection} from '../durable-run/DurableRunSection';
 import {ContactSection} from '../contact-research/ContactSection';
@@ -13,7 +15,9 @@ import {KnowledgeSection} from '../knowledge-versioning/KnowledgeSection';
 
 export type Section = 'Overview' | 'Audit' | 'Evidence' | 'History' | 'Contacts' | 'Investigation' | 'Opportunity' | 'Review' | 'Knowledge';
 type Result = {id: string; attempt: number; company: Company} | {id: string; attempt: number; error: string};
-const sections: Section[] = ['Overview', 'Audit', 'Evidence', 'History', 'Contacts', 'Investigation', 'Opportunity', 'Review', 'Knowledge'];
+const sections: Section[] = ['Overview','Evidence','Audit','Contacts','Opportunity','Investigation','Review','History','Knowledge'];
+const sectionOptions=sections.map(item=>[item,item] as const);
+type ProfileContext={summary?:CompanySummary;onResearch?:(target:{id:string;name:string})=>void};
 const messages = {
   'invalid-id': 'The company link is missing or invalid.',
   'not-found': 'This company could not be found in the local workspace.',
@@ -72,27 +76,19 @@ function Source({evidence}: {evidence: Evidence}) {
   </article>;
 }
 
-function Overview({company}: {company: Company}) {
-  const entries = observations(company);
-  return <><h3>Stored identity</h3><dl className="profile-facts">
-    <dt>Business name</dt><dd>{known(company.business_name)}</dd>
-    <dt>Business ID</dt><dd>{company.id}</dd>
-    <dt>Identity status</dt><dd>{identityStatus(company)}</dd>
-    <dt>Stored website hint (reference only)</dt><dd>{known(company.website_url)}</dd>
-    <dt>Website status</dt><dd>{siteStatus(company)}</dd>
-    <dt>Industry</dt><dd>{known(company.industry)}</dd>
-    <dt>City</dt><dd>{known(company.city)}</dd>
-    <dt>Region</dt><dd>{known(company.region)}</dd>
-    <dt>Country</dt><dd>{known(company.country)}</dd>
-  </dl><h3>Source evidence</h3>
-    {entries.length === 0 ? <p>No stored evidence is available.</p> : <>
-      <p>{entries.length} stored {entries.length === 1 ? 'observation' : 'observations'} · Unverified</p>
-      <ul className="profile-observations">{entries.map(e => <li key={e.id}>
-        <strong>{e.attribution}</strong><span>Recorded at (UTC): <time dateTime={e.observed_at}>{time(e.observed_at)}</time></span>
-      </li>)}</ul>
-    </>}
-    {company.source_details?.website_resolution === 'ambiguous' && <p className="notice">Stored website hints conflict. The original hint is not a confirmed official website; inspect Evidence for each observation.</p>}
-    <p className="notice">Identity and website are not confirmed. Synthetic audit observations do not establish service fit or purchase intent.</p>
+function Overview({company,summary,onSection}: {company:Company;summary?:CompanySummary;onSection:(section:Section)=>void}) {
+  const entries=observations(company);
+  const location=[company.city,company.region,company.country].filter(Boolean).join(', ')||'Unknown';
+  return <>
+    <h3>Business information</h3>
+    <dl className="profile-facts"><dt>Industry</dt><dd>{known(company.industry)}</dd><dt>Location</dt><dd>{location}</dd><dt>Website hint</dt><dd>{known(company.website_url)}</dd><dt>Identity</dt><dd>{identityStatus(company)}</dd></dl>
+    <div className="profile-decision"><h3>Evidence</h3><p>{entries.length} recorded {entries.length===1?'observation':'observations'} · Unverified</p>
+      {entries.length>0&&<ul className="profile-observations">{entries.slice(0,3).map(e=><li key={e.id}><strong>{e.attribution}</strong><time dateTime={e.observed_at}>{time(e.observed_at)}</time></li>)}</ul>}
+      <button className="secondary" onClick={()=>onSection('Evidence')}>Inspect evidence</button></div>
+    {summary&&<div className="profile-decision"><h3>Website audit</h3><p>{summary.latest_audit?`${summary.latest_audit.status} · ${summary.latest_audit.measured_checks}/${summary.latest_audit.intended_checks} checks measured`:'No audit in this search snapshot'}</p>
+      {summary.eligibility.status!=='supported_fixture'&&<p className="profile-uncertainty">{summary.eligibility.reason}</p>}</div>}
+    {company.source_details?.website_resolution==='ambiguous'&&<p className="notice">Stored website hints conflict. Inspect Evidence before relying on a website.</p>}
+    <details className="profile-technical"><summary>Record details</summary><dl className="profile-facts"><dt>Business name</dt><dd>{known(company.business_name)}</dd><dt>Business ID</dt><dd>{company.id}</dd><dt>Website status</dt><dd>{siteStatus(company)}</dd></dl><p>Identity and website are unverified. Synthetic observations do not establish service fit or purchase intent.</p></details>
   </>;
 }
 function History({company}: {company: Company}) {
@@ -104,11 +100,11 @@ function History({company}: {company: Company}) {
   </>;
 }
 
-export function CompanyProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}) {
+export function CompanyProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany,summary,onResearch}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}&ProfileContext) {
   // Key the request UI by ID to reset section, attempt and focus when the selection changes.
-  return <SelectedProfile previewCompany={previewCompany} key={JSON.stringify([companyId,initialRunId])} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged} initialSection={initialSection} initialRunId={initialRunId}/>;
+  return <SelectedProfile summary={summary} onResearch={onResearch} previewCompany={previewCompany} key={JSON.stringify([companyId,initialRunId])} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged} initialSection={initialSection} initialRunId={initialRunId}/>;
 }
-function SelectedProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}) {
+function SelectedProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany,summary,onResearch}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}&ProfileContext) {
   const readOnly = previewCompany !== undefined;
   const available = (item:Section) => !readOnly || item==='Overview' || item==='Evidence' || item==='History';
   const [section, setSection] = useState<Section>(initialSection && available(initialSection) ? initialSection : 'Overview');
@@ -136,21 +132,23 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
   const current = result?.id === companyId && result.attempt === attempt ? result : null;
   const company = current && 'company' in current ? current.company : null;
   const error = current && 'error' in current ? current.error : null;
+  function chooseSection(item:Section){
+    if(!available(item))return;
+    setSection(item);
+    const url=new URL(window.location.href);
+    url.searchParams.set('section',item);
+    if(item!==initialSection)url.searchParams.delete('run');
+    window.history.replaceState(window.history.state,'',url);
+  }
   return <div className="company-profile" aria-busy={!current}>
-    <div className="profile-top"><span className="eyebrow">Company intelligence / stored record</span><button className="secondary" onClick={onClose}>Back to results</button></div>
+    <div className="profile-top"><button className="secondary" onClick={onClose}>Back to results</button>{company&&onResearch&&<button type="button" onClick={()=>onResearch({id:company.id,name:company.business_name??company.website_url??'Selected business'})}>Research business</button>}</div>
     <h2 tabIndex={-1} ref={heading}>{company ? company.business_name ?? company.website_url ?? 'Unknown business' : error ? 'Company unavailable' : 'Loading company…'}</h2>
     {!current && <p role="status">Retrieving stored identity and provenance…</p>}
     {error && <><p className="notice" role="alert">{error}</p><button className="secondary" onClick={() => {setAttempt(n=>n+1); heading.current?.focus();}}>Retry</button></>}
     {company && <><p className="profile-status">{identityStatus(company)} · {siteStatus(company)}</p>
-      <nav className="profile-sections" aria-label="Company detail sections">{sections.map(item => <button className="secondary" key={item} aria-pressed={section === item} disabled={!available(item)} title={available(item)?undefined:"Unavailable in read-only preview"} onClick={() => {
-        setSection(item);
-        const url = new URL(window.location.href);
-        url.searchParams.set('section', item);
-        if (item !== initialSection) url.searchParams.delete('run');
-        window.history.replaceState(window.history.state, '', url);
-      }}>{item}</button>)}</nav>
+      <nav aria-label="Company detail sections"><GlidingControl<Section> className="profile-sections" options={sectionOptions} value={section} onChange={chooseSection} label="Dossier section" disabledOptions={sections.filter(item=>!available(item))}/></nav>
       <div className="profile-body">
-        {section === 'Overview' && <Overview company={company}/>}
+        {section === 'Overview' && <Overview company={company} summary={summary?.id===company.id?summary:undefined} onSection={chooseSection}/>}
         {section === 'Audit' && <><AuditSection companyId={company.id}/><DurableRunSection companyId={company.id} initialRunId={initialSection === 'Audit' ? initialRunId : undefined}/></>}
         {section === 'Evidence' && <><h3>Source evidence</h3><p>Source references are displayed as text. Synthetic .test URLs are not fetched.</p>
           {company.evidence.map(e => <Source key={e.id} evidence={e}/>)}
@@ -162,7 +160,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
         {section === 'Investigation' && <AdaptiveSection companyId={company.id} initialRunId={initialSection === 'Investigation' ? initialRunId : undefined}/>}
         {section === 'Review' && <><ReviewSection companyId={company.id}/><ExportPanel companyId={company.id}/></>}
         {section === 'Knowledge' && <KnowledgeSection/>}
-      </div><p className="profile-footer">{readOnly ? "Fictional read-only profile · research and review actions disabled." : "Stored profile · Synthetic audit available only on explicit confirmation; contact research is bounded synthetic replay."}</p>
+      </div>{readOnly&&<p className="profile-footer">Fictional read-only profile</p>}
     </>}
   </div>;
 }

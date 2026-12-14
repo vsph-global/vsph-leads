@@ -37,25 +37,22 @@ export function RecordedDiscovery({onPersisted}: {onPersisted: () => void}) {
     }
   }
   return <section className="search-panel" aria-label="Recorded source discovery">
-    <h2>New discovery · recorded source only</h2>
-    <p>Replay fictional directory records. No live requests, inference or real businesses. Limit: 20 candidates and one recorded request per execution.</p>
+    <h3>Choose a recording</h3>
     <form onSubmit={event => {event.preventDefault(); if (supported) setConfirmedDraft(query.trim());}}>
       <label htmlFor="recorded-query">Recorded query</label>
-      <div className="search-row"><input id="recorded-query" maxLength={200} value={query} disabled={running} onChange={e => {setQuery(e.target.value); setConfirmedDraft(null); setResult(null); setError('');}}/><button type="submit" disabled={running || !supported}>Preview recording</button></div>
-      <p>Available recordings: forge, forge refresh, missing website, invalid website, alias conflict, partial, empty, blocked, quota, error, unknown.</p>
+      <div className="search-row"><select id="recorded-query" value={query} disabled={running} onChange={e=>{setQuery(e.target.value);setConfirmedDraft(null);setResult(null);setError('');}}>{recordings.map(value=><option key={value} value={value}>{value}</option>)}</select><button type="submit" disabled={running || !supported}>Preview recording</button></div>
     </form>
     {!supported && <p className="notice">This recording is unavailable. Choose one of the listed recorded queries; live research is not supported.</p>}
     {confirmedDraft !== null && <div className="discover-replay-plan">
       <h3>Effective recorded plan</h3><dl><dt>Query</dt><dd>{confirmedDraft}</dd><dt>Source</dt><dd>Synthetic directory recording</dd><dt>Provider</dt><dd>None · 0 model calls</dd><dt>Budget per execution</dt><dd>1 recorded request · up to 20 candidates · 0 live requests</dd></dl>
-      <button type="button" disabled={running} onClick={() => void start()}>Replay synthetic source</button>
+      <button type="button" disabled={running} onClick={() => void start()}>{running?'Replaying…':'Replay synthetic source'}</button>
       <button type="button" className="secondary" disabled={running} onClick={() => setConfirmedDraft(null)}>Close preview</button>
     </div>}
     {running && <p role="status">Replaying recorded source…</p>}
     {error && <p role="alert" className="notice">{error}</p>}
     {result && <div className="notice" role="status"><strong>{labels[result.status]}</strong>
       <p>{result.candidate_count} candidates · {result.company_ids.length} distinct stored companies in this response · {result.requests_used} recorded requests · 0 live requests.</p>
-      {result.limitations.map((message, index) => <p key={index}>{message}</p>)}
-      {result.rejections.map((message, index) => <p key={index}>{message}</p>)}
+      {result.limitations.length+result.rejections.length>0&&<details><summary>Limitations and rejected candidates</summary>{result.limitations.map((message,index)=><p key={'limit-'+index}>{message}</p>)}{result.rejections.map((message,index)=><p key={'reject-'+index}>{message}</p>)}</details>}
       {result.next_cursor !== null && <button className="secondary" onClick={() => void start(result.next_cursor ?? 0)}>Replay next page</button>}
     </div>}
   </section>;

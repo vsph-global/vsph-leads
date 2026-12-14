@@ -1,6 +1,6 @@
 import {useLayoutEffect, useRef} from 'react';
 
-export function GlidingControl<T extends string|number|boolean>({value,options,onChange,label,className='ov-filter'}: {value:T;options:readonly (readonly [T,string])[];onChange:(value:T)=>void;label:string;className?:string}) {
+export function GlidingControl<T extends string|number|boolean>({value,options,onChange,label,className='ov-filter',disabledOptions=[]}: {value:T;options:readonly (readonly [T,string])[];onChange:(value:T)=>void;label:string;className?:string;disabledOptions?:readonly T[]}) {
   const groupRef=useRef<HTMLDivElement>(null);
   const indicatorRef=useRef<HTMLSpanElement>(null);
   useLayoutEffect(()=>{
@@ -24,7 +24,7 @@ export function GlidingControl<T extends string|number|boolean>({value,options,o
   },[value]);
   return <div className={className+' ov-gliding-filter'} ref={groupRef} role="group" aria-label={label}>
     <span className="ov-filter-indicator" ref={indicatorRef} aria-hidden="true"/>
-    {options.map(([option,text])=><button type="button" key={String(option)} aria-pressed={value===option} onClick={()=>{if(value!==option)onChange(option);}}>{text}</button>)}
+    {options.map(([option,text])=><button type="button" key={String(option)} aria-pressed={value===option} disabled={disabledOptions.includes(option)} title={disabledOptions.includes(option)?'Unavailable in this context':undefined} onClick={()=>{if(value!==option)onChange(option);}}>{text}</button>)}
   </div>;
 }
 
