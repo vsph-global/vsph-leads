@@ -36,6 +36,8 @@ function Details({value:v}: {value:Opportunity}) {
   </div>;
 }
 
+export function PreviewOpportunity({value}:{value:Opportunity}){return <section aria-label="Opportunity assessment"><OpportunitySummary value={value}/><Details value={value}/></section>;}
+
 export function RankedOpportunities({refresh,onOpen,register,compact=false,onBrowse,previewItems}: {previewItems?:readonly Opportunity[];refresh:number; onOpen:(id:string)=>void; register:(id:string,button:HTMLButtonElement|null)=>void;compact?:boolean;onBrowse?:()=>void}) {
   const [result,setResult] = useState<Page|null>(null);
   const [filter,setFilter] = useState<Outcome|''>('');

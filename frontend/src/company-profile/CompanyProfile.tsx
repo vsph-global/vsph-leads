@@ -9,7 +9,7 @@ import {getReview,type ReviewRead} from '../review-collections/api';
 import {AuditSection} from '../http-audit/AuditSection';
 import {DurableRunSection} from '../durable-run/DurableRunSection';
 import {ContactSection} from '../contact-research/ContactSection';
-import {QualificationSection} from '../qualification/Qualification';
+import {QualificationSection,PreviewOpportunity} from '../qualification/Qualification';
 import {AdaptiveSection} from '../adaptive-research/AdaptiveSection';
 import {ReviewSection} from '../review-collections/ReviewSection';
 import {ExportPanel} from '../review-export/ExportPanel';
@@ -19,7 +19,7 @@ export type Section = 'Overview' | 'Audit' | 'Evidence' | 'History' | 'Contacts'
 type Result = {id: string; attempt: number; company: Company} | {id: string; attempt: number; error: string};
 const sections: Section[] = ['Overview','Evidence','Audit','Contacts','Opportunity','Investigation','Review','History','Knowledge'];
 const sectionOptions=sections.map(item=>[item,item] as const);
-type ProfileContext={summary?:CompanySummary;onResearch?:(target:{id:string;name:string})=>void};
+type ProfileContext={summary?:CompanySummary;previewAssessment?:Opportunity;onResearch?:(target:{id:string;name:string})=>void};
 const messages = {
   'invalid-id': 'The company link is missing or invalid.',
   'not-found': 'This company could not be found in the local workspace.',
@@ -142,18 +142,18 @@ function History({company}: {company: Company}) {
   </>;
 }
 
-export function CompanyProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany,summary,onResearch}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}&ProfileContext) {
+export function CompanyProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany,summary,onResearch,previewAssessment}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}&ProfileContext) {
   // Key the request UI by ID to reset section, attempt and focus when the selection changes.
-  return <SelectedProfile summary={summary} onResearch={onResearch} previewCompany={previewCompany} key={JSON.stringify([companyId,initialRunId])} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged} initialSection={initialSection} initialRunId={initialRunId}/>;
+  return <SelectedProfile previewAssessment={previewAssessment} summary={summary} onResearch={onResearch} previewCompany={previewCompany} key={JSON.stringify([companyId,initialRunId])} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged} initialSection={initialSection} initialRunId={initialRunId}/>;
 }
-function SelectedProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany,summary,onResearch}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}&ProfileContext) {
+function SelectedProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany,summary,onResearch,previewAssessment}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}&ProfileContext) {
   const readOnly = previewCompany !== undefined;
-  const available = (item:Section) => !readOnly || item==='Overview' || item==='Evidence' || item==='History';
+  const available = (item:Section) => !readOnly || item==='Overview' || item==='Evidence' || item==='History' || (item==='Opportunity'&&Boolean(previewAssessment));
   const [section, setSection] = useState<Section>(initialSection && available(initialSection) ? initialSection : 'Overview');
   useEffect(()=>{
-    if (initialSection && (!readOnly || initialSection==='Overview' || initialSection==='Evidence' || initialSection==='History')) setSection(initialSection);
+    if (initialSection && (!readOnly || initialSection==='Overview' || initialSection==='Evidence' || initialSection==='History' || (initialSection==='Opportunity'&&Boolean(previewAssessment)))) setSection(initialSection);
     else setSection('Overview');
-  },[initialSection,readOnly]);
+  },[initialSection,readOnly,previewAssessment]);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -198,11 +198,11 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
           {observations(company).length === 0 && <p>No stored evidence is available.</p>}</>}
         {section === 'History' && <History company={company}/>}
         {section === 'Contacts' && <ContactSection companyId={company.id} initialRunId={initialSection === 'Contacts' ? initialRunId : undefined}/>}
-        {section === 'Opportunity' && <QualificationSection companyId={company.id} onChanged={onQualificationChanged}/>}
+        {section === 'Opportunity' && (readOnly?(previewAssessment&&previewAssessment.company_id===company.id?<PreviewOpportunity value={previewAssessment}/>:null):<QualificationSection companyId={company.id} onChanged={onQualificationChanged}/>)}
         {section === 'Investigation' && <AdaptiveSection companyId={company.id} initialRunId={initialSection === 'Investigation' ? initialRunId : undefined}/>}
         {section === 'Review' && <><ReviewSection companyId={company.id}/><ExportPanel companyId={company.id}/></>}
         {section === 'Knowledge' && <KnowledgeSection/>}
-      </div>{readOnly&&<p className="profile-footer">Fictional read-only profile</p>}
+      </div>
     </>}
   </div>;
 }

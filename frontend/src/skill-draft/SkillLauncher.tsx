@@ -122,11 +122,11 @@ export function SkillLauncher({companyId,companyName,onCampaign,preview,onRecord
       companyId && skill.fields.some(f => f.kind === 'company') ? {company_id: companyId} : {}});
     setAdvanced(false);setActiveId(skill.skill_id);
   }
-  function dismiss() {
+  function dismiss(discard=false) {
     invalidate();
     if (activeId) {
       const id = activeId;
-      setDrafts(old => {const next = {...old}; delete next[id]; return next;});
+      if(discard)setDrafts(old => {const next = {...old}; delete next[id]; return next;});
       requestAnimationFrame(()=>triggers.current.get(id)?.focus());
     }
     setActiveId(null);setAdvanced(false);
@@ -162,8 +162,8 @@ export function SkillLauncher({companyId,companyName,onCampaign,preview,onRecord
       {onRecorded&&<button type="button" className="secondary research-task" onClick={onRecorded}><Icon name="refresh"/><span>Recorded discovery</span><Icon name="chevron"/></button>}
       {other.length>0&&<details className="research-other"><summary>Other research tools</summary>{other.map(skill=>task(skill,'overview'))}</details>}
     </div>}
-    {active && <div className="skill-panel" onKeyDown={e => {if (e.key === 'Escape') {e.stopPropagation(); dismiss();}}}>
-      <div className="section-title"><h2 ref={heading} tabIndex={-1}>{active.label}</h2><button className="secondary" type="button" onClick={dismiss}>All tasks</button></div>
+    {active && <div className="skill-panel" onKeyDown={e => {if (e.key === 'Escape') {e.stopPropagation(); dismiss(true);}}}>
+      <div className="section-title"><h2 ref={heading} tabIndex={-1}>{active.label}</h2><button className="secondary" type="button" onClick={()=>dismiss()}>All tasks</button></div>
 
       <div className="skill-layout">
         <form noValidate onSubmit={e => {e.preventDefault(); void submit(active);}}>

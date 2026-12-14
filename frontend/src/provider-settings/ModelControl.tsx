@@ -6,7 +6,7 @@ const groups = [
   {provider:'Groq',models:[{id:'openai/gpt-oss-20b',label:'GPT-OSS 20B'},{id:'llama-3.3-70b-versatile',label:'Llama 3.3 70B'}]},
   {provider:'Google',models:[{id:'gemini-flash',label:'Gemini Flash'},{id:'gemini-flash-lite',label:'Gemini Flash-Lite'}]},
 ] as const;
-const models=groups.flatMap(g=>[...g.models]);
+const models=groups.flatMap<{id:string;label:string}>(g=>g.models);
 
 // The existing backend only supports OpenAI/Ollama. Do not present these entries as connected or send
 // unsupported provider/model mutations. Preview selection is isolated component state.

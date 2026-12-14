@@ -81,3 +81,5 @@ Owner supplied six additional redesigns and a duplicate Calendar reference. Revi
 ### Discover 5.0 implementation
 
 Consolidated seven-reference playbook and owner-approved model selector. Model choices restricted to the four named entries; production selection awaits Groq/Google backend support. Preview model switching, ranked assessments, grouped research drafts, business lookup and local plan validation added; real execution remains disabled. Added Discover navigation from /preview without replacing Overview. Source changes only; build and browser verification outstanding.
+
+Follow-up: scoped business identity styling, preserved research drafts between task selection, preview-only opportunity detail using the existing assessment renderer, expanded evidence records, and regression assertions for all four named model entries, local model switching, research plan interaction and ranking. Production Groq/Google integration remains unavailable; no request sent from these choices. Full checkout remains blocked by GitHub DNS; tests not executed.

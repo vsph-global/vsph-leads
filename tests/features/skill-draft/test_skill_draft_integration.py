@@ -135,7 +135,7 @@ def test_skill_draft_production_browser(tmp_path):
                 expect(launcher.get_by_role('region', name='Effective research plan')).to_have_count(0)
                 trigger.focus()
                 page.keyboard.press('Enter')
-                expect(launcher.get_by_role('heading', name='Business discovery · draft')).to_be_focused()
+                expect(launcher.get_by_role('heading', name='Business discovery')).to_be_focused()
                 assert not writes
                 submit = launcher.get_by_role('button', name='Preview effective plan')
                 submit.click()
@@ -152,6 +152,7 @@ def test_skill_draft_production_browser(tmp_path):
                 submit.click()
                 # Locator assertions poll without evaluating a JS string under CSP.
                 expect(page.locator('html')).to_have_attribute('data-test-preview', 'held')
+                launcher.get_by_role('button', name='All tasks', exact=True).click()
                 launcher.get_by_role('button', name='Website audit', exact=True).click()
                 page.evaluate("""async () => {
                     window.holdPreview = false;
@@ -168,6 +169,7 @@ def test_skill_draft_production_browser(tmp_path):
                 submit.click()
                 expect(launcher.get_by_text('Website identity is not verified', exact=False)).to_be_visible()
                 expect(launcher.get_by_text('Stored website:', exact=False)).to_be_visible()
+                launcher.get_by_role('button', name='All tasks', exact=True).click()
                 trigger.click()
                 expect(query).to_have_value(' Forge ')
                 expect(launcher.get_by_role('region', name='Effective research plan')).to_have_count(0)
@@ -178,7 +180,7 @@ def test_skill_draft_production_browser(tmp_path):
                 page.screenshot(path=str(tmp_path / 'narrow-plan.png'), full_page=True)
                 page.keyboard.press('Escape')
                 expect(trigger).to_be_focused()
-                expect(launcher.get_by_role('heading', name='Business discovery · draft')).to_have_count(0)
+                expect(launcher.get_by_role('heading', name='Business discovery')).to_have_count(0)
                 page.get_by_role('button', name='Close research', exact=True).click()
                 expect(profile.get_by_role('heading', name=SEED['business_name'])).to_be_visible()
                 assert page.url == saved_url

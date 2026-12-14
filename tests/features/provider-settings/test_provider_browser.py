@@ -87,9 +87,11 @@ def test_settings_ui_explicit_mocked_preflight(tmp_path):
                 page.goto(base+'/?view=discover')
                 expect(page.get_by_role('button', name='Provider settings', exact=True)).to_have_count(0)
                 page.get_by_role('button', name='Model', exact=True).click()
-                expect(page.get_by_text('Live inference unavailable', exact=True)).to_be_visible()
-                expect(page.get_by_text('No provider configured', exact=True)).to_be_visible()
-                page.get_by_role('button', name='Manage providers in Operations').click()
+                for label in ('GPT-OSS 20B','Llama 3.3 70B','Gemini Flash','Gemini Flash-Lite'):
+                    expect(page.get_by_role('button', name=label, exact=True)).to_be_disabled()
+                expect(page.get_by_role('button', name='Manage providers in Operations')).to_have_count(0)
+                page.keyboard.press('Escape')
+                page.get_by_role('button', name='Workspace Operations').click()
                 expect(page.get_by_role('button', name='Workspace Operations')).to_have_attribute('aria-current','page')
                 panel = page.get_by_role('region', name='Model provider settings')
                 expect(panel.get_by_text('Configuration: unconfigured.', exact=False)).to_be_visible()
@@ -121,10 +123,8 @@ def test_settings_ui_explicit_mocked_preflight(tmp_path):
                 assert all(url.startswith(base + '/api/provider-settings') for url in writes)
                 page.get_by_role('button', name='Workspace Discover').click()
                 page.get_by_role('button', name='Model', exact=True).click()
-                expect(page.get_by_label('Discovered model')).to_have_value('synthetic:local')
-                expect(page.get_by_text('Quota', exact=True)).to_be_visible()
-                expect(page.get_by_text('Not available', exact=True)).to_be_visible()
-                expect(page.get_by_role('button', name='Save default')).to_be_disabled()
+                expect(page.get_by_role('button', name='Gemini Flash', exact=True)).to_be_disabled()
+                expect(page.get_by_role('button', name='Save default')).to_have_count(0)
                 assert len(writes) == 4
             finally:
                 browser.close()

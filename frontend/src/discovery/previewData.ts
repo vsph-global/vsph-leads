@@ -32,14 +32,13 @@ export function makeDiscoverPreview(value: string | null): DiscoverPreview {
     return {id:'preview-discover-'+(i+1),business_name,website_url,website_status,website_resolution:website_status,
       identity_resolution:'unresolved',industry:scenario === 'partial' && missing ? null : example[1],
       city:missing ? null : example[2],region:null,country:missing ? null : 'Fictionland',
-      source_observation_count:0,evidence_count:missing ? 0 : 1,attributions:missing ? [] : ['Fictional preview fixture'],source_attributions:[],
+      source_observation_count:0,evidence_count:missing ? 0 : 2+i%4,attributions:missing ? [] : ['Directory record','Website observation'],source_attributions:[],
       eligibility:{status:missing?'missing_website':'candidate_unverified',reason:'Preview only; research cannot execute.'},latest_audit:null};
   });
   const profiles: Company[] = records.map((c):Company => ({
     id:c.id,business_name:c.business_name,website_url:c.website_url,website_status:c.website_status,
     identity_status:'unresolved',industry:c.industry,city:c.city,region:c.region,country:c.country,
-    evidence:c.evidence_count ? [{id:c.id+'-evidence',company_id:c.id,source_type:'synthetic_seed',
-      source_url:c.website_url,attribution:'Fictional preview fixture',observed_at:asOf,verification_status:'unverified'}] : []
+    evidence:Array.from({length:c.evidence_count},(_,i)=>({id:c.id+'-evidence-'+i,company_id:c.id,source_type:'synthetic_seed',source_url:c.website_url,attribution:i===0?'Directory record':'Website observation',observed_at:asOf,verification_status:'unverified'}))
   }));
   return {scenario,asOf,records,profiles};
 }

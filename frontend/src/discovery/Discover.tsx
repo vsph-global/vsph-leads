@@ -201,7 +201,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
           <CompactSearchControls filters={filters} facets={facets} onChange={changeFilters}/>
         </>:<span className="discover-ranked-scope">Workspace-wide assessments</span>}
         <div className="discover-toolbar-actions">
-          {preview&&<span className="discover-preview-label">Preview</span>}<ModelControl preview={Boolean(preview)}/>
+          {preview&&<span className="discover-preview-label" aria-label="Preview environment">Preview</span>}<ModelControl preview={Boolean(preview)}/>
           <button type="button" className="discover-new-research" aria-label="New research" aria-expanded={mode==='research'} onClick={()=>{if(mode!=='research')openResearch();else composerHeading.current?.focus({preventScroll:true});}}>+ Research</button>
         </div>
       </div>
@@ -233,7 +233,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
             <ul className="cards">{items.map(c=><li key={c.id} className="result-row" data-selected={companyId===c.id}>
               <input type="checkbox" className="compare-select" checked={selectedIds.includes(c.id)} aria-label={`Select ${name(c)} for comparison`} onChange={()=>toggle(c.id)}/>
               <button className="company-card" ref={button=>{if(button)cards.current.set(c.id,button);else cards.current.delete(c.id);}} aria-pressed={companyId===c.id} onClick={()=>openCompany(c.id)}>
-                <span className="discover-initials" aria-hidden="true">{initials(c)}</span><span className="discover-row-content"><strong>{name(c)}</strong><span>{[c.industry,location(c)].filter(Boolean).join(' · ')}</span><span className="discover-row-status"><span className="discover-resolution" data-resolution={c.website_resolution}>{website(c)}</span><span className="discover-observation-count" title={identity(c)}>{c.evidence_count+c.source_observation_count} observations</span></span></span>
+                <span className="discover-initials" aria-hidden="true">{initials(c)}</span><span className="discover-row-content"><strong>{name(c)}</strong><span>{[c.industry,location(c)].filter(Boolean).join(' · ')}</span><span className="discover-row-status"><span className="discover-resolution" data-resolution={c.website_resolution}>{website(c)}</span><span className="discover-observation-count" title={identity(c)}>{c.evidence_count+c.source_observation_count} observations</span>{c.identity_resolution!=='unresolved'&&<span className="discover-identity-note">{identity(c)}</span>}</span></span>
               </button>
             </li>)}</ul>
           </div>
@@ -244,7 +244,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
       <section className="detail discover-detail" aria-label="Business detail" ref={detail}>
         <div hidden={mode==='research'}>
           {compareOpen?<CompareTable preview={preview} ids={selectedIds} onClose={closeCompare} onOpen={id=>openCompany(id)} onRemove={toggle}/>:
-           companyId!==null?<CompanyProfile summary={!error?items.find(c=>c.id===companyId):undefined} onResearch={target=>openResearch('skills',target)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
+           companyId!==null?<CompanyProfile previewAssessment={rankedPreview?.find(v=>v.company_id===companyId)} summary={!error?items.find(c=>c.id===companyId):undefined} onResearch={target=>openResearch('skills',target)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
            <div className="discover-summary">
              {resultView==='ranked'?<h2>Select an assessment</h2>:items.length>0?<><Icon name="evidence"/><h2>Select a business</h2>
               <dl className="discover-page-facts"><div><dt>With recorded evidence on this page</dt><dd>{items.filter(c=>c.evidence_count+c.source_observation_count>0).length}</dd></div><div><dt>Missing website on this page</dt><dd>{items.filter(c=>c.website_resolution==='not_discovered').length}</dd></div></dl></>:<h2>{error?'Results unavailable':loading?'Loading businesses…':'Select a business'}</h2>}
@@ -253,7 +253,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
         {researchOpened&&<div className="discover-research" hidden={mode!=='research'} onKeyDown={event=>{if(event.key==='Escape'&&!event.defaultPrevented){event.stopPropagation();changeMode('stored');}}}>
           <div className="section-title discover-composer-heading"><h2 tabIndex={-1} ref={composerHeading}>Research</h2><button type="button" className="secondary discover-icon-action" aria-label="Close research" title="Close research" onClick={()=>changeMode('stored')}><Icon name="close"/></button></div>
           <p className="discover-research-scope">Recorded sources only · live discovery unavailable</p>
-          {researchView==='skills'?<SkillLauncher key={researchTarget?.id??'workspace'} companyId={researchTarget?.id??null} companyName={researchTarget?.name} preview={preview} onCampaign={preview?undefined:onCampaign} onRecorded={()=>changeResearchView('recording')}/>:null}
+          <div hidden={researchView!=='skills'}><SkillLauncher key={researchTarget?.id??'workspace'} companyId={researchTarget?.id??null} companyName={researchTarget?.name} preview={preview} onCampaign={preview?undefined:onCampaign} onRecorded={()=>changeResearchView('recording')}/></div>
           {recordingOpened&&<div hidden={researchView!=='recording'}><button className="secondary discover-back-research" onClick={()=>changeResearchView('skills')}>All research tasks</button><RecordedDiscovery preview={Boolean(preview)} onPersisted={()=>setReload(n=>n+1)}/></div>}
 
         </div>}
