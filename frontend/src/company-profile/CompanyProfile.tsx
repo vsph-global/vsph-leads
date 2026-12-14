@@ -120,7 +120,7 @@ function Overview({company,summary,onSection,readOnly,previewAssessment,onResear
   const action=nextAction({site,identity,audit:summary?.latest_audit,eligibility:summary?.eligibility.status,outcome:assessment?.outcome});
   const target={id:company.id,name:company.business_name??company.website_url??'Selected business'};
   const relevance=assessment?assessment.outcome==='qualified'?'Qualified':assessment.outcome==='rejected'?'Rejected':'Inconclusive':state.kind==='loading'?'Loading…':state.kind==='error'?'Unavailable':'Not assessed';
-  const gaps=[identity==='ambiguous'?'Conflicting business identity':'Business identity unverified',site==='ambiguous'?'Conflicting website hints':site==='not_discovered'?'Website not discovered':'Website identity unverified',summary?.latest_audit?null:'Website condition not established',assessment?null:'Service relevance not assessed'].filter((x):x is string=>x!==null);
+  const gaps=[identity==='ambiguous'?'Conflicting business identity':'Business identity unverified',site==='ambiguous'?'Conflicting website hints':site==='not_discovered'?'Website not discovered':'Website identity unverified',summary?.latest_audit&&summary.latest_audit.measured_checks>0?null:'Website condition not established',!assessment?'Service relevance not assessed':assessment.outcome==='inconclusive'?'Service relevance unresolved':null].filter((x):x is string=>x!==null);
   function perform(){if(action.skill&&onResearch)onResearch(target,action.skill);else onSection(action.section);}
   return <div className="intelligence-brief">
     <section className="intelligence-snapshot" aria-label="Intelligence snapshot">
@@ -131,13 +131,13 @@ function Overview({company,summary,onSection,readOnly,previewAssessment,onResear
     {state.kind==='error'&&<p role="status">Assessment unavailable. <button className="secondary" onClick={()=>setRetry(n=>n+1)}>Retry assessment</button></p>}
     <section className="intelligence-next" aria-label="Recommended next action">
       <div><span className="intelligence-eyebrow">Next action</span><h3>{action.title}</h3><p>{action.description}</p></div>
-      <button type="button" onClick={perform}>{action.skill&&!onResearch?'Inspect evidence':action.label}<Icon name="arrow"/></button>
+      <button type="button" onClick={perform}>{action.skill&&!onResearch?(action.section==='Audit'?'Inspect audit options':'Inspect evidence'):action.label}<Icon name="arrow"/></button>
     </section>
     <div className="intelligence-columns">
       <section><h3>Business information</h3><dl className="profile-facts"><dt>Industry</dt><dd>{known(company.industry)}</dd><dt>Location</dt><dd>{location}</dd><dt>Website hint</dt><dd>{known(company.website_url)}</dd><dt>Identity</dt><dd>{identityStatus(company)}</dd></dl></section>
       <section><h3>Unresolved questions</h3><ul className="intelligence-gaps">{gaps.map(g=><li key={g}>{g}</li>)}</ul>{summary?.eligibility.status!=='supported_fixture'&&summary?.eligibility.reason&&<p className="profile-uncertainty">{summary.eligibility.reason}</p>}</section>
     </div>
-    <section className="profile-decision" aria-label="Recent evidence"><div className="section-title"><h3>Recent evidence</h3><button className="secondary" onClick={()=>onSection('Evidence')}>Inspect evidence</button></div>
+    <section className="profile-decision" aria-label="Recent evidence"><div className="section-title"><h3>Recent evidence</h3><button className="secondary" onClick={()=>onSection('Evidence')}>All evidence</button></div>
       {entries.length?<ul className="profile-observations compact-observations">{entries.slice(0,3).map(e=><li key={e.id}><Icon name="evidence"/><span><strong>{e.attribution}</strong><time dateTime={e.observed_at} title={e.observed_at}>{time(e.observed_at)}</time></span><small>Unverified</small></li>)}</ul>:<p>No recorded observations.</p>}
     </section>
     {summary?.latest_audit&&<section className="profile-decision"><h3>Website audit</h3><p>{summary.latest_audit.status} · {summary.latest_audit.measured_checks}/{summary.latest_audit.intended_checks} checks measured</p>{!readOnly&&<button className="secondary" onClick={()=>onSection('Audit')}>Review audit</button>}</section>}
@@ -161,12 +161,12 @@ export function CompanyProfile({companyId, onClose, onQualificationChanged, init
 }
 function SelectedProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany,summary,onResearch,previewAssessment,assessmentRevision=0}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}&ProfileContext) {
   const readOnly = previewCompany !== undefined;
-  const available = (item:Section) => !readOnly || item==='Overview' || item==='Evidence' || item==='History' || (item==='Opportunity'&&Boolean(previewAssessment));
+  const available = (item:Section) => !readOnly || item==='Overview' || item==='Evidence' || item==='History' || item==='Audit' || item==='Contacts' || item==='Investigation' || item==='Opportunity';
   const [section, setSection] = useState<Section>(initialSection && available(initialSection) ? initialSection : 'Overview');
   useEffect(()=>{
-    if (initialSection && (!readOnly || initialSection==='Overview' || initialSection==='Evidence' || initialSection==='History' || (initialSection==='Opportunity'&&Boolean(previewAssessment)))) setSection(initialSection);
+    if (initialSection && available(initialSection)) setSection(initialSection);
     else setSection('Overview');
-  },[initialSection,readOnly,previewAssessment]);
+  },[initialSection,readOnly]);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -209,15 +209,15 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
       <div className="profile-body">
         {section === 'Overview' && <Overview company={company} summary={summary?.id===company.id?summary:undefined} onSection={chooseSection} readOnly={readOnly} previewAssessment={previewAssessment} onResearch={onResearch} revision={assessmentRevision}/>}
         {domain==='Research'&&target&&onResearch&&<div className="profile-context-tools"><button className="secondary" onClick={()=>onResearch(target,'website_audit')}>Configure website audit</button><button className="secondary" onClick={()=>onResearch(target,'contact_research')}>Configure contact research</button><button className="secondary" onClick={()=>onResearch(target,'deep_investigation')}>Configure investigation</button></div>}
-        {section === 'Audit' && <><AuditSection companyId={company.id}/><DurableRunSection companyId={company.id} initialRunId={initialSection === 'Audit' ? initialRunId : undefined}/></>}
+        {section === 'Audit' && (readOnly?<section><h3>Website audit</h3><p>{summary?.latest_audit?`${summary.latest_audit.status} · ${summary.latest_audit.measured_checks}/${summary.latest_audit.intended_checks} checks measured`:'No stored audit in this preview.'}</p><p>Use the configuration action to inspect the research plan. Execution is disabled.</p></section>:<><AuditSection companyId={company.id}/><DurableRunSection companyId={company.id} initialRunId={initialSection === 'Audit' ? initialRunId : undefined}/></>)}
         {section === 'Evidence' && <><h3>Source evidence</h3><p>Source references are displayed as text. Synthetic .test URLs are not fetched.</p>
           {company.evidence.map(e => <Source key={e.id} evidence={e}/>)}
           {company.source_details?.observations.map(o => <RecordedSource key={o.id} observation={o}/>)}
           {observations(company).length === 0 && <p>No stored evidence is available.</p>}</>}
         {section === 'History' && <History company={company}/>}
-        {section === 'Contacts' && <ContactSection companyId={company.id} initialRunId={initialSection === 'Contacts' ? initialRunId : undefined}/>}
-        {section === 'Opportunity' && (readOnly?(previewAssessment&&previewAssessment.company_id===company.id?<PreviewOpportunity value={previewAssessment}/>:null):<QualificationSection companyId={company.id} onChanged={onQualificationChanged}/>)}
-        {section === 'Investigation' && <AdaptiveSection companyId={company.id} initialRunId={initialSection === 'Investigation' ? initialRunId : undefined}/>}
+        {section === 'Contacts' && (readOnly?<section><h3>Contacts</h3><p>No supported contact record in this preview. Configure contact research to inspect its plan.</p></section>:<ContactSection companyId={company.id} initialRunId={initialSection === 'Contacts' ? initialRunId : undefined}/>)}
+        {section === 'Opportunity' && (readOnly?(previewAssessment&&previewAssessment.company_id===company.id?<PreviewOpportunity value={previewAssessment}/>:<p>No stored assessment.</p>):<QualificationSection companyId={company.id} onChanged={onQualificationChanged}/>)}
+        {section === 'Investigation' && (readOnly?<section><h3>Deep investigation</h3><p>No stored investigation in this preview. Configure investigation to inspect its plan.</p></section>:<AdaptiveSection companyId={company.id} initialRunId={initialSection === 'Investigation' ? initialRunId : undefined}/>)}
         {section === 'Review' && <><ReviewSection companyId={company.id}/><ExportPanel companyId={company.id}/></>}
         {section === 'Knowledge' && <KnowledgeSection/>}
       </div>

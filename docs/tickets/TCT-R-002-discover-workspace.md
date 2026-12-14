@@ -88,3 +88,5 @@ Model dropdown screenshot follow-up: integrated chevron and neutral rounded butt
 
 ### OMEGA implementation
 Decision canvas, grouped navigation, evidence inspector, range display, contextual research, rail refinement and shared indicator placement implemented. Future live providers, automation, value-of-information and commercial feedback deferred. Verification pending; no merge or deployment.
+
+OMEGA follow-up: preview Research domain now exposes real skill configuration but never mounts API-dependent audit/contact/investigation sections; empty opportunity states remain inspectable. Contextual research intent is consumed once, validated plans are invalidated when hidden, and preview evidence/identity is grounded in existing records. Added browser assertions for intelligence snapshot, next action, expandable provenance and inherited research target. Full suite has not run.

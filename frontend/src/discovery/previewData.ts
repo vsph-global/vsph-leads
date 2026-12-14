@@ -33,7 +33,7 @@ export function makeDiscoverPreview(value: string | null): DiscoverPreview {
       identity_resolution:'unresolved',industry:scenario === 'partial' && missing ? null : example[1],
       city:missing ? null : example[2],region:null,country:missing ? null : 'Fictionland',
       source_observation_count:0,evidence_count:missing ? 0 : 2+i%4,attributions:missing ? [] : ['Directory record','Website observation'],source_attributions:[],
-      eligibility:{status:missing?'missing_website':'candidate_unverified',reason:'Preview only; research cannot execute.'},latest_audit:null};
+      eligibility:{status:missing?'missing_website':'candidate_unverified',reason:missing?'No website recorded.':'Website identity is not verified.'},latest_audit:null};
   });
   const profiles: Company[] = records.map((c):Company => ({
     id:c.id,business_name:c.business_name,website_url:c.website_url,website_status:c.website_status,

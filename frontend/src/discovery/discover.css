@@ -362,3 +362,7 @@
 .discover-omega .profile-identity>button{min-height:40px}
 .discover-omega .profile-decision{padding:12px 0}
 .discover-omega .profile-decision h3{margin:0}
+
+.discover-omega .profile-source summary:focus-visible{outline-offset:0}
+.discover-omega .discover-rail .result-row .company-card:focus-visible{outline-offset:0}
+.discover-omega .discover-rail .result-row .company-card[aria-pressed=true]:hover{background:transparent}
