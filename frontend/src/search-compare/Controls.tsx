@@ -1,27 +1,26 @@
 import {useState} from 'react';
 import {ToolbarPopover} from '../ui/ToolbarPopover';
-import {defaultFilters, type Facets, type FacetValue, type Filters, type Sort, type WebsiteStatus} from './api';
+import {defaultFilters, filterKeys, websiteStatuses, type Facets, type FacetValue, type Filters, type Sort, type WebsiteStatus} from './api';
 
 const sortLabels: Record<Sort, string> = {name: 'Business name', city: 'City', industry: 'Industry', country: 'Country'};
-const websiteOptions: {value: WebsiteStatus; label: string}[] = [
-  {value: 'candidate_unverified', label: 'Candidate website · unverified'},
-  {value: 'not_discovered', label: 'Website not discovered'},
-];
+const websiteLabels: Record<WebsiteStatus,string>={candidate_unverified:'Unverified website',not_discovered:'Website not discovered'};
+const websiteOptions=websiteStatuses.map(value=>({value,label:websiteLabels[value]}));
+const facetFields={industry:['Industry','industries'],country:['Country','countries'],region:['Region','regions'],city:['City','cities']} as const;
 
-function withCurrent(options: FacetValue[], value: string | null): FacetValue[] {
+function withCurrent(options: FacetValue[], value: string | null): {value:string;count?:number}[] {
   return value !== null && !options.some(option => option.value === value)
-    ? [{value, count: 0}, ...options] : options;
+    ? [{value}, ...options] : options;
 }
 
-function Facet({id, label, value, options, onChange}: {
-  id: string; label: string; value: string | null; options: FacetValue[]; onChange: (value: string | null) => void;
+function Facet({id, label, value, options, onChange, unrestricted='All'}: {
+  id: string; label: string; value: string | null; options: FacetValue[]; onChange: (value: string | null) => void; unrestricted?:string;
 }) {
   return <div className="facet">
     <label htmlFor={id}>{label}</label>
     <select id={id} value={value ?? ''} onChange={event => onChange(event.target.value || null)}>
-      <option value="">All</option>
+      <option value="">{unrestricted}</option>
       {withCurrent(options, value).map(option => <option key={option.value} value={option.value}>
-        {option.count > 0 || option.value === value ? `${option.value} (${option.count})` : option.value}
+        {option.count===undefined?option.value:`${option.value} (${option.count})`}
       </option>)}
     </select>
   </div>;
@@ -36,7 +35,7 @@ export function SearchControls({filters, facets, onChange, onClear, compact=fals
     <Facet id="facet-country" label="Country" value={filters.country} options={facets?.countries??[]} onChange={country=>onChange({...filters,country})}/>
     <div className="facet"><label htmlFor="facet-website">Website status</label><select id="facet-website" value={filters.website??''} onChange={event=>onChange({...filters,website:(event.target.value||null) as WebsiteStatus|null})}><option value="">All</option>{websiteOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
   </>;
-  const active=(['industry','city','region','country','website'] as const).filter(key=>filters[key]!==null);
+  const active=filterKeys.filter(key=>filters[key]!==null);
   return <div className="facet-controls">
     <Facet id="facet-industry" label="Industry" value={filters.industry}
            options={facets?.industries ?? []} onChange={industry => onChange({...filters, industry})}/>
@@ -57,17 +56,20 @@ export function SearchControls({filters, facets, onChange, onClear, compact=fals
 
 export function CompactSearchControls({filters,facets,onChange}:{filters:Filters;facets:Facets|null;onChange:(filters:Filters)=>void}){
   const [draft,setDraft]=useState(filters);
-  const active=(['industry','city','region','country','website'] as const).filter(key=>filters[key]!==null);
+  const active=filterKeys.filter(key=>filters[key]!==null);
+  const dirty=filterKeys.some(key=>draft[key]!==filters[key]);
+  const field=(key:keyof typeof facetFields)=>{
+    const [label,source]=facetFields[key];
+    return <Facet key={key} id={'compact-'+key} label={label} value={draft[key]} options={facets?.[source]??[]} unrestricted={'Any '+label.toLowerCase()} onChange={value=>setDraft(old=>({...old,[key]:value}))}/>;
+  };
   return <div className="discover-tool-group">
-    <ToolbarPopover iconOnly badge={active.length} label={active.length?'Filters ('+active.length+')':'Filters'} icon="filter" onOpen={()=>setDraft(filters)}>
-      {close=><form className="discover-filter-form" onSubmit={e=>{e.preventDefault();onChange({...draft,sort:filters.sort});close();}}>
-        <div className="section-title"><strong>Filters</strong><button type="button" className="secondary" onClick={()=>setDraft({...defaultFilters,sort:filters.sort})}>Reset</button></div>
-        <Facet id="compact-industry" label="Industry" value={draft.industry} options={facets?.industries??[]} onChange={industry=>setDraft(old=>({...old,industry}))}/>
-        <Facet id="compact-city" label="City" value={draft.city} options={facets?.cities??[]} onChange={city=>setDraft(old=>({...old,city}))}/>
-        <Facet id="compact-region" label="Region" value={draft.region} options={facets?.regions??[]} onChange={region=>setDraft(old=>({...old,region}))}/>
-        <Facet id="compact-country" label="Country" value={draft.country} options={facets?.countries??[]} onChange={country=>setDraft(old=>({...old,country}))}/>
-        <div className="facet"><label htmlFor="compact-website">Website status</label><select id="compact-website" value={draft.website??''} onChange={e=>setDraft(old=>({...old,website:(e.target.value||null) as WebsiteStatus|null}))}><option value="">All</option>{websiteOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
-        <button type="submit">Apply filters</button>
+    <ToolbarPopover className="discover-filter-popover" panelWidth={360} iconOnly badge={active.length} label={active.length?'Filters ('+active.length+')':'Filters'} icon="filter" onOpen={()=>setDraft(filters)}>
+      {close=><form className="discover-filter-form" onSubmit={e=>{e.preventDefault();if(dirty){onChange({...draft,sort:filters.sort});close();}}}>
+        <div className="filter-heading"><strong>Filters</strong><button type="button" className="secondary filter-reset" disabled={!filterKeys.some(key=>draft[key]!==null)} onClick={()=>setDraft({...defaultFilters,sort:filters.sort})}>Reset all</button></div>
+        {field('industry')}
+        <fieldset className="filter-location"><legend>Location</legend>{(['country','region','city'] as const).map(field)}</fieldset>
+        <div className="facet"><label htmlFor="compact-website">Website status</label><select id="compact-website" value={draft.website??''} onChange={e=>setDraft(old=>({...old,website:(e.target.value||null) as WebsiteStatus|null}))}><option value="">Any status</option>{websiteOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
+        <div className="filter-footer"><span role="status">{dirty?'Unapplied changes':''}</span><button type="submit" disabled={!dirty}>Apply filters</button></div>
       </form>}
     </ToolbarPopover>
     <ToolbarPopover iconOnly label="Sort" icon="sort" title={'Sort by '+sortLabels[filters.sort]}>
