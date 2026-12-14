@@ -241,7 +241,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
         </div>
         {resultView==='businesses'&&matches&&total>25&&<div className="pagination"><button className="secondary" disabled={offset===0||loading} onClick={()=>navigate(query,offset-25)}>Previous</button><span>{offset+1}–{Math.min(offset+25,total)} of {total}</span><button className="secondary" disabled={offset+25>=total||offset>=10000||loading} onClick={()=>navigate(query,offset+25)}>Next</button></div>}
       </section>
-      <section className="detail discover-detail" aria-label="Business detail" ref={detail}>
+      <section className={`detail discover-detail${mode!=='research'&&!compareOpen&&companyId===null?' is-unselected':''}`} aria-label="Business detail" ref={detail}>
         <div hidden={mode==='research'}>
           {compareOpen?<CompareTable preview={preview} ids={selectedIds} onClose={closeCompare} onOpen={id=>openCompany(id)} onRemove={toggle}/>:
            companyId!==null?<CompanyProfile previewAssessment={rankedPreview?.find(v=>v.company_id===companyId)} summary={preview?preview.records.find(c=>c.id===companyId):!error?items.find(c=>c.id===companyId):undefined} assessmentRevision={qualificationRefresh} onResearch={(target,skill)=>openResearch('skills',target,skill)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:

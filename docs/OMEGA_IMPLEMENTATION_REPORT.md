@@ -32,3 +32,6 @@ Business rows use a two-column metadata grid: industry and website status on the
 
 ### Empty detail canvas
 Removed the two page-level metrics from the unselected detail pane. Centered the existing evidence SVG above the selection heading, with no additional content. Preserved existing result loading/error wording, ranked selection, first-use and narrow-screen visibility behavior. Added a browser assertion for centering and the absence of metrics; execution remains pending.
+
+### Empty canvas centering correction
+The first implementation centered within an auto-height stored-content wrapper. The unselected detail pane now establishes the positioning context and its summary fills the entire pane via absolute inset, without relying on percentage heights. The empty state no longer reserves a scrollbar gutter. Strengthened the regression check to measure both axes against the full pane. Existing selected, comparison and research layout paths are unchanged.

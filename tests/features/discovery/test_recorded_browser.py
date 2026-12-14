@@ -90,7 +90,9 @@ def test_recorded_discovery_browser(tmp_path):
                     const pane = el.closest('.discover-detail').getBoundingClientRect();
                     const icon = el.querySelector('svg').getBoundingClientRect();
                     const title = el.querySelector('h2').getBoundingClientRect();
-                    return Math.abs((title.left+title.right)/2-(icon.left+icon.right)/2)<1.5
+                    return pane.height>=300
+                        && Math.abs((title.left+title.right)/2-(icon.left+icon.right)/2)<1.5
+                        && Math.abs((title.left+title.right)/2-(pane.left+pane.right)/2)<2
                         && Math.abs((icon.top+title.bottom)/2-(pane.top+pane.bottom)/2)<2;
                 }""")
                 # Long labels must not vertically shift the selection and identity columns.
