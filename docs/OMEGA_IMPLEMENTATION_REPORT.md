@@ -38,3 +38,6 @@ The first implementation centered within an auto-height stored-content wrapper. 
 
 ### Simplified business rail header
 Removed visible stored-business count, last-updated popover, and manual refresh action. Search/filter submissions, recorded persistence reload, retry after failure, selection actions, and accessible loading announcements remain. Ranked assessment-specific controls remain unchanged. Updated browser assertions to inspect actual result rows and exercise search failure by submitting the search again. Browser verification pending.
+
+### Unified search experience
+Removed duplicate input focus outline and competing dismissal flags. A native form and combobox/dialog suggestion component route all submissions through one function. Recent searches are bounded, deduplicated and session-scoped with separate preview storage; invalid or blocked storage falls back safely. History management, static suggestions, direct query, keyboard navigation, outside dismissal, IME handling, viewport-constrained popup and reduced motion are included. Browser autocomplete is requested off, not guaranteed across every browser. Existing API and abort-controller request lifecycle remain unchanged. No new dependencies.

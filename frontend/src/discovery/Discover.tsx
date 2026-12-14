@@ -1,6 +1,7 @@
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {GlidingControl} from '../ui/GlidingControl';
 import {Icon} from '../ui/Icon';
+import {SearchBox} from './SearchBox';
 import './discover.css';
 import {previewSearch, previewRanked, type DiscoverPreview} from './previewData';
 import {defaultFilters, searchStored, type CompanySummary, type Facets, type Filters} from '../search-compare/api';
@@ -24,11 +25,9 @@ const identity = (c: CompanySummary) => c.identity_resolution === 'ambiguous' ? 
 const location = (c: CompanySummary) => [c.city, c.region, c.country].filter(Boolean).join(', ') || 'Location unknown';
 
 type SearchMode = 'stored' | 'research';
-const templates = ['Startup', 'Software', 'Dental', 'Small business'] as const;
 type ResearchView = 'skills'|'recording';
 type ResultView = 'businesses'|'ranked';
 const resultViews = [['businesses','Businesses'],['ranked','Ranked']] as const;
-// Templates fill the existing stored-search text field, not unsupported source or stage filters.
 export type DiscoverContext = {query: string; filters: Filters; offset: number; companyId: string | null; mode: SearchMode};
 
 type LoadedPage = {key: string; items: CompanySummary[]; total: number; facets: Facets};
@@ -64,8 +63,6 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   const railScroll = useRef(0);
   const [selectionNotice, setSelectionNotice] = useState('');
   const [draft, setDraft] = useState(query);
-  const [suggestions,setSuggestions]=useState(false);
-  const [searchDismissed,setSearchDismissed]=useState(false);
   const [reload, setReload] = useState(0);
   const [qualificationRefresh,setQualificationRefresh] = useState(0);
   const rankCards = useRef(new Map<string,HTMLButtonElement>());
@@ -189,11 +186,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
     <div className="discover-search-area">
       <div className="discover-compact-toolbar" ref={modeArea}>
         {resultView==='businesses'?<>
-          <form className="discover-compact-search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setSuggestions(false);}} onKeyDown={e=>{if(e.key==='Escape'){setSuggestions(false);setSearchDismissed(true);}}} onSubmit={event=>{event.preventDefault();setSuggestions(false);setSearchDismissed(true);setCompareOpen(false);navigate(draft.trim(),0);}}>
-            <label htmlFor="query" className="discover-sr-only">Search by business, website, industry or location</label>
-            <div className="discover-query"><Icon name="discover"/><input ref={searchInput} id="query" value={draft} maxLength={200} onFocus={()=>{setSuggestions(true);setSearchDismissed(false);}} onChange={e=>{setDraft(e.target.value);setSuggestions(true);setSearchDismissed(false);}} placeholder="Search stored businesses"/>{draft&&<button type="button" className="secondary discover-icon-action" aria-label="Clear search input" title="Clear search input" onClick={()=>{setDraft('');setSuggestions(true);setSearchDismissed(false);searchInput.current?.focus();}}><Icon name="close"/></button>}<button type="submit" className="secondary discover-icon-action" aria-label="Search" title="Search"><Icon name="arrow"/></button></div>
-            {suggestions&&!searchDismissed&&templates.some(t=>t.toLowerCase().includes(draft.trim().toLowerCase()))&&<div className="discover-suggestions" role="group" aria-label="Search ideas"><span>Search ideas</span>{templates.filter(t=>t.toLowerCase().includes(draft.trim().toLowerCase())).map(t=><button key={t} type="button" className="secondary" onClick={()=>{setDraft(t);setSuggestions(false);setSearchDismissed(true);navigate(t,0);}}><Icon name="discover"/>{t}</button>)}</div>}
-          </form>
+          <SearchBox draft={draft} onDraft={setDraft} inputRef={searchInput} preview={Boolean(preview)} onSubmit={value=>{setCompareOpen(false);navigate(value,0);}}/>
           <CompactSearchControls filters={filters} facets={facets} onChange={changeFilters}/>
         </>:<span className="discover-ranked-scope">Workspace-wide assessments</span>}
         <div className="discover-toolbar-actions">
