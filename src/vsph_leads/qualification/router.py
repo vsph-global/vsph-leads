@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from .contracts import EvaluateRequest, Id, OpportunityPage, OpportunityRead
 from .scoring import Outcome
+from typing import Literal
 
 router = APIRouter(prefix='/api', tags=['qualification'])
 
@@ -19,9 +20,14 @@ def evaluate(company_id: Id, spec: EvaluateRequest, request: Request):
 
 @router.get('/opportunities', response_model=OpportunityPage)
 def page(request: Request, company_id: Id | None = None, outcome: Outcome | None = None,
-         limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0, le=10000)):
+         limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0, le=10000),
+         q: str = Query('', max_length=200), industry: str | None = Query(None, max_length=200),
+         city: str | None = Query(None, max_length=200), region: str | None = Query(None, max_length=200),
+         country: str | None = Query(None, max_length=200),
+         website: Literal['candidate_unverified', 'not_discovered'] | None = None):
     return request.app.state.qualification.page(company_id=company_id, outcome=outcome,
-                                                limit=limit, offset=offset)
+                                                limit=limit, offset=offset, q=q, industry=industry,
+                                                city=city, region=region, country=country, website=website)
 
 
 @router.get('/opportunities/{opportunity_id}', response_model=OpportunityRead)
