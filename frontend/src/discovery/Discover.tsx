@@ -167,6 +167,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview, onOp
     setReload(n => n + 1);
   }
   function changeFilters(next: Filters) {
+    if(JSON.stringify(next)===JSON.stringify(filters))return;
     setView(current => ({...current, filters: next}));
     setCompareOpen(false);setResultView('businesses');
     navigate(query, 0, next);
@@ -199,7 +200,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview, onOp
         </>:<span className="discover-ranked-scope">Workspace-wide assessments</span>}
         <div className="discover-toolbar-actions">
           {preview?<span className="discover-preview-label">Fictional preview · read only</span>:<ModelControl onOperations={onOperations}/>}
-          <button type="button" className="discover-new-research" aria-expanded={mode==='research'} onClick={()=>mode==='research'?changeMode('stored'):openResearch()}>{mode==='research'?'Close research':'+ New research'}</button>
+          <button type="button" className="discover-new-research" aria-label={mode==='research'?'Close research':'New research'} aria-expanded={mode==='research'} onClick={()=>mode==='research'?changeMode('stored'):openResearch()}>{mode==='research'?'Close research':'+ New research'}</button>
         </div>
       </div>
       {resultView==='businesses'&&(['industry','city','region','country','website'] as const).some(key=>filters[key]!==null)&&<div className="discover-active-filters" aria-label="Active filters">{(['industry','city','region','country','website'] as const).filter(key=>filters[key]!==null).map(key=><button key={key} type="button" className="secondary" onClick={()=>changeFilters({...filters,[key]:null})} aria-label={'Remove '+key+' filter'}>{key==='website'?(filters.website==='not_discovered'?'Missing website':'Candidate website'):filters[key]} <Icon name="close"/></button>)}<button type="button" className="secondary" onClick={()=>changeFilters({...defaultFilters,sort:filters.sort})}>Clear filters</button></div>}
@@ -247,12 +248,12 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview, onOp
           {compareOpen?<CompareTable preview={preview} ids={selectedIds} onClose={closeCompare} onOpen={id=>openCompany(id)} onRemove={toggle}/>:
            companyId!==null?<CompanyProfile summary={!error?items.find(c=>c.id===companyId):undefined} onResearch={preview?undefined:target=>openResearch('skills',target)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
            <div className="discover-summary">
-             {items.length>0?<><Icon name="evidence"/><h2>Select a business</h2>
-              <dl className="discover-page-facts"><div><dt>With recorded evidence on this page</dt><dd>{items.filter(c=>c.evidence_count+c.source_observation_count>0).length}</dd></div><div><dt>Missing website on this page</dt><dd>{items.filter(c=>c.website_resolution==='not_discovered').length}</dd></div></dl></>:<h2>{resultView==='ranked'?'Select an assessment':error?'Results unavailable':loading?'Loading businesses…':'Select a business'}</h2>}
+             {resultView==='ranked'?<h2>Select an assessment</h2>:items.length>0?<><Icon name="evidence"/><h2>Select a business</h2>
+              <dl className="discover-page-facts"><div><dt>With recorded evidence on this page</dt><dd>{items.filter(c=>c.evidence_count+c.source_observation_count>0).length}</dd></div><div><dt>Missing website on this page</dt><dd>{items.filter(c=>c.website_resolution==='not_discovered').length}</dd></div></dl></>:<h2>{error?'Results unavailable':loading?'Loading businesses…':'Select a business'}</h2>}
            </div>}
         </div>
         {researchOpened&&<div className="discover-research" hidden={mode!=='research'} onKeyDown={event=>{if(event.key==='Escape'&&!event.defaultPrevented){event.stopPropagation();changeMode('stored');}}}>
-          <div className="section-title discover-composer-heading"><h2 tabIndex={-1} ref={composerHeading}>Research</h2><button type="button" className="secondary discover-icon-action" aria-label="Close research" title="Close research" onClick={()=>changeMode('stored')}><Icon name="close"/></button></div>
+          <div className="section-title discover-composer-heading"><h2 tabIndex={-1} ref={composerHeading}>Research</h2><button type="button" className="secondary discover-icon-action" aria-label="Close research panel" title="Close research" onClick={()=>changeMode('stored')}><Icon name="close"/></button></div>
           {preview?<p className="notice">Research actions are disabled in this isolated fictional preview.</p>:<>
             <p className="discover-research-scope">Recorded sources only · live discovery unavailable</p>
             <GlidingControl<ResearchView> value={researchView} options={researchViews} onChange={changeResearchView} label="Research workflow" className="discover-modes"/>

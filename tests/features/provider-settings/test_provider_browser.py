@@ -85,8 +85,12 @@ def test_settings_ui_explicit_mocked_preflight(tmp_path):
                 page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base + '/') else route.abort())
                 page.on('dialog', lambda dialog: dialog.accept())
                 page.goto(base+'/?view=discover')
-                button = page.get_by_role('button', name='Provider settings', exact=True)
-                button.click()
+                expect(page.get_by_role('button', name='Provider settings', exact=True)).to_have_count(0)
+                page.get_by_role('button', name='Model', exact=True).click()
+                expect(page.get_by_text('Live inference unavailable', exact=True)).to_be_visible()
+                expect(page.get_by_text('No provider configured', exact=True)).to_be_visible()
+                page.get_by_role('button', name='Manage providers in Operations').click()
+                expect(page.get_by_role('button', name='Workspace Operations')).to_have_attribute('aria-current','page')
                 panel = page.get_by_role('region', name='Model provider settings')
                 expect(panel.get_by_text('Configuration: unconfigured.', exact=False)).to_be_visible()
                 assert not writes
@@ -110,12 +114,18 @@ def test_settings_ui_explicit_mocked_preflight(tmp_path):
                 page.set_viewport_size({'width': 1440, 'height': 900})
                 page.screenshot(path=str(tmp_path / 'provider-settings-desktop.png'), full_page=True)
                 page.reload()
-                button.click()
                 expect(panel.get_by_label('Discovered model')).to_have_value('synthetic:local')
                 expect(panel.get_by_text('supported · tested · mocked', exact=True)).to_have_count(2)
                 assert not external and not errors
                 assert len(writes) == 4
                 assert all(url.startswith(base + '/api/provider-settings') for url in writes)
+                page.get_by_role('button', name='Workspace Discover').click()
+                page.get_by_role('button', name='Model', exact=True).click()
+                expect(page.get_by_label('Discovered model')).to_have_value('synthetic:local')
+                expect(page.get_by_text('Quota', exact=True)).to_be_visible()
+                expect(page.get_by_text('Not available', exact=True)).to_be_visible()
+                expect(page.get_by_role('button', name='Save default')).to_be_disabled()
+                assert len(writes) == 4
             finally:
                 browser.close()
     finally:

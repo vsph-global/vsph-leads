@@ -71,3 +71,5 @@ Follow-up: decision-oriented dossier reads scoped assessment and review through 
 ### Discover 4.0 compact refinement
 
 Owner approved the screenshot-based compact toolbar and provider separation. Implemented anchored filters/sort/suggestions, single research action, scoped ranking, constrained composer and relocation of existing provider management to Operations. Model control uses only current supported discovered models and explicit workspace default selection; no quota data is invented. Groq/Gemini/Ollama Cloud adapters, credential pool, quota and free-only policy remain separate work, not enabled by this ticket. No runtime verification claimed.
+
+Follow-up: viewport-clamped anchored popovers, Escape and outside dismissal, explicit staged filter apply and no-op suppression, desktop bounded workspace, and browser assertions for filter isolation, ranked toolbar scoping, operations relocation, and model-status reads without inference. Existing source replay and research-confirmation tests updated to the new close action. Tests added/updated but not executed in this connector environment.

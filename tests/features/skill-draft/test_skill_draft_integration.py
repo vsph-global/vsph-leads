@@ -179,7 +179,7 @@ def test_skill_draft_production_browser(tmp_path):
                 page.keyboard.press('Escape')
                 expect(trigger).to_be_focused()
                 expect(launcher.get_by_role('heading', name='Business discovery · draft')).to_have_count(0)
-                page.get_by_role('button', name='Stored intelligence', exact=True).click()
+                page.get_by_role('button', name='Close research', exact=True).click()
                 expect(profile.get_by_role('heading', name=SEED['business_name'])).to_be_visible()
                 assert page.url == saved_url
                 expect(page.get_by_label('Search by business, website, industry or location')).to_have_value('Aster')

@@ -1,4 +1,4 @@
-import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useLayoutEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Icon,type IconName} from './Icon';
 
 export function ToolbarPopover({label,icon,title,className='',onOpen,children}:{label:string;icon:IconName;title?:string;className?:string;onOpen?:()=>void;children:(close:(restoreFocus?:boolean)=>void)=>ReactNode}){
@@ -8,6 +8,28 @@ export function ToolbarPopover({label,icon,title,className='',onOpen,children}:{
   const panel=useRef<HTMLDivElement>(null);
   const id=useId();
   function close(restoreFocus=true){setOpen(false);if(restoreFocus)requestAnimationFrame(()=>trigger.current?.focus());}
+  useLayoutEffect(()=>{
+    if(!open)return;
+    const place=()=>{
+      const el=panel.current,button=trigger.current;
+      if(!el||!button)return;
+      const rect=button.getBoundingClientRect(), margin=12;
+      const width=Math.min(320,Math.max(1,window.innerWidth-2*margin));
+      const left=Math.max(margin,Math.min(rect.left,window.innerWidth-margin-width));
+      const below=window.innerHeight-rect.bottom-margin-6,above=rect.top-margin-6;
+      const upwards=below<240&&above>below;
+      el.style.width=width+'px';
+      el.style.left=(left-rect.left)+'px';
+      el.style.right='auto';
+      el.style.top=upwards?'auto':'calc(100% + 6px)';
+      el.style.bottom=upwards?'calc(100% + 6px)':'auto';
+      el.style.maxHeight=Math.min(480,Math.max(48,upwards?above:below))+'px';
+    };
+    place();
+    window.addEventListener('resize',place);
+    window.addEventListener('scroll',place,true);
+    return ()=>{window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true);};
+  },[open]);
   useEffect(()=>{
     if(!open)return;
     panel.current?.focus({preventScroll:true});

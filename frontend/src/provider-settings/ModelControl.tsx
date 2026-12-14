@@ -12,13 +12,14 @@ export function ModelControl({onOperations}:{onOperations?:()=>void}){
   useEffect(()=>()=>request.current?.abort(),[]);
   function apply(s:Status){setStatus(s);setModel(s.selected_model??'');}
   async function refresh(){
-    request.current?.abort();const controller=new AbortController();request.current=controller;setBusy(true);setError('');setNotice('');
+    if(request.current)return;
+    setStatus(null);setModel('');const controller=new AbortController();request.current=controller;setBusy(true);setError('');setNotice('');
     try{const value=await loadStatus(controller.signal);if(!controller.signal.aborted)apply(value);}
     catch{if(!controller.signal.aborted)setError('Unable to load model status. Retry.');}
     finally{if(request.current===controller){request.current=null;setBusy(false);}}
   }
   async function save(){
-    if(busy||!status||!model)return;
+    if(busy||request.current||!status||!model||!status.models.some(m=>m.model_id===model&&(status.provider==='openai'||m.locality==='reported_local')))return;
     const controller=new AbortController();request.current=controller;setBusy(true);setError('');setNotice('');
     try{const value=await mutate('/model','PUT',{model_id:model},controller.signal);if(!controller.signal.aborted){apply(value);setNotice('Workspace default saved');}}
     catch{if(!controller.signal.aborted)setError('Model not saved. Refresh status and retry.');}

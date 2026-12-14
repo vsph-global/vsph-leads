@@ -66,7 +66,7 @@ def test_recorded_discovery_browser(tmp_path):
                     expect(page.get_by_text(outcome, exact=True)).to_be_visible()
                 query.select_option('forge refresh'); preview.click(); run.click()
                 expect(page.get_by_text('Conflicting website hints · ambiguous', exact=True)).to_be_visible()
-                page.get_by_role('button', name='Stored intelligence', exact=True).click()
+                page.get_by_role('button', name='Close research', exact=True).click()
                 page.get_by_label('Search by business, website, industry or location').fill('forge')
                 page.get_by_role('button', name='Search', exact=True).click()
                 expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()

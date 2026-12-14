@@ -260,3 +260,27 @@
 @container(max-width:850px){.discover-v3 .discover-rail{height:auto;max-height:none}.discover-v3 .discover-detail{max-height:none}.discover-v3 .discover-compact-search{flex:1 1 100%}}
 @media(max-width:500px){.discover-v3 .discover-toolbar-actions{width:100%;justify-content:space-between}.discover-v3 .discover-compact-search{flex-basis:100%;min-width:0}.discover-v3 .toolbar-popover-panel{position:fixed;inset:auto 16px 16px;width:auto;max-width:none;max-height:70dvh;z-index:20}.discover-v3 .discover-model-control .toolbar-popover-panel{inset:auto 16px 16px;width:auto}.discover-v3 .toolbar-popover-trigger{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.toolbar-popover-panel{animation:none}}
+
+/* Fit desktop workspace to the visible window without competing document scroll. */
+.discover-v3 .discover-workspace{height:clamp(320px,calc(100dvh - 156px),1200px);min-height:0}
+.discover-v3 .discover-search-area:has(.discover-active-filters)+.discover-workspace{height:clamp(320px,calc(100dvh - 200px),1200px)}
+.discover-v3 .discover-results{min-height:0}
+.discover-v3 .discover-rail{flex:1 1 auto;height:auto;min-height:0;max-height:none}
+.discover-v3 .discover-detail{min-height:0;max-height:100%}
+.discover-v3 .is-first-use .discover-rail{height:auto;min-height:0}
+.discover-v3 .toolbar-popover-panel{position:absolute;inset-inline-start:0;inset-inline-end:auto}
+.discover-v3 .discover-model-control .toolbar-popover-panel{position:absolute}
+.discover-v3 .discover-query input{outline-offset:0}
+.discover-v3 .discover-query input:focus-visible{outline:2px solid var(--ov-blue-500)}
+.discover-v3 .discover-model-panel button{white-space:normal}
+.discover-v3 .discover-summary{min-height:120px}
+@container(max-width:850px){
+  .discover-v3 .discover-workspace,.discover-v3 .discover-search-area:has(.discover-active-filters)+.discover-workspace{height:auto;min-height:320px}
+  .discover-v3 .discover-rail,.discover-v3 .is-first-use .discover-rail{height:auto;min-height:240px;flex:none}
+  .discover-v3 .discover-detail{max-height:none}
+}
+@media(max-width:1000px),(max-height:600px){
+  .discover-v3 .discover-workspace,.discover-v3 .discover-search-area:has(.discover-active-filters)+.discover-workspace{height:auto;min-height:320px}
+  .discover-v3 .discover-detail{max-height:none}
+  .discover-v3 .discover-rail{height:auto;min-height:240px;max-height:none}
+}
