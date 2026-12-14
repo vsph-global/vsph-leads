@@ -364,7 +364,7 @@
 @media(max-width:500px),(pointer:coarse){.discover-omega .discover-rail .result-row{grid-template-columns:44px minmax(0,1fr);column-gap:6px}.discover-omega .discover-compare-toggle{width:44px;height:44px}.discover-omega .discover-rail .result-row .company-card{margin-top:6px}}
 .discover-omega .discover-rail .result-row .company-card{align-items:start;grid-template-columns:32px minmax(0,1fr);column-gap:10px;padding:0;border:0;min-height:0;min-width:0;width:100%;border-radius:0}
 .discover-omega .discover-rail .result-row .discover-row-content{gap:4px;container-type:inline-size}
-@media(hover:hover){.discover-omega .discover-rail .result-row:not([data-selected=true]):has(.company-card:hover){background:var(--ov-blue-50)}}
+@media(hover:hover){.discover-omega .discover-rail .result-row:not([data-selected=true]):has(.company-card:hover:not(:active)){background:var(--ov-blue-50)}}
 .discover-omega .discover-rail .result-row:has(.company-card:active){background:color-mix(in srgb,var(--ov-blue-100),var(--ov-blue-300) 25%)}
 .discover-omega .discover-rail .result-row .company-card strong{line-height:1.4}
 @media(max-width:500px){.discover-omega .discover-rail .result-row .company-card{min-height:44px}}
