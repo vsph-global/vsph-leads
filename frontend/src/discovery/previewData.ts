@@ -2,14 +2,14 @@ import type {Company} from './api';
 import type {Opportunity} from '../qualification/api';
 import type {CompanySummary, Comparison, FacetValue, Filters, SummaryPage} from '../search-compare/api';
 
-export type DiscoverPreviewScenario = 'normal' | 'empty' | 'loading' | 'error' | 'stale' | 'partial' | 'long-names' | 'large';
+export type DiscoverPreviewScenario = 'normal' | 'empty' | 'loading' | 'error' | 'stale' | 'partial' | 'long-names' | 'large' | 'decision-states';
 export interface DiscoverPreview {
   scenario: DiscoverPreviewScenario;
   asOf: string;
   records: readonly CompanySummary[];
   profiles: readonly Company[];
 }
-const scenarios: DiscoverPreviewScenario[] = ['normal','empty','loading','error','stale','partial','long-names','large'];
+const scenarios: DiscoverPreviewScenario[] = ['normal','empty','loading','error','stale','partial','long-names','large','decision-states'];
 const examples = [
   ['Cedar & Vale Dental','Dental clinic','Sample City'],
   ['Northstar Fabrication','Manufacturing','Sample City'],
@@ -35,10 +35,21 @@ export function makeDiscoverPreview(value: string | null): DiscoverPreview {
       source_observation_count:0,evidence_count:missing ? 0 : 2+i%4,attributions:missing ? [] : ['Directory record','Website observation'],source_attributions:[],
       eligibility:{status:missing?'missing_website':'candidate_unverified',reason:missing?'No website recorded.':'Website identity is not verified.'},latest_audit:null};
   });
+  if(scenario==='decision-states'){
+    // Deliberately isolated presentation fixtures; never used for production qualification.
+    const conflict=records[0];
+    conflict.website_resolution='ambiguous';conflict.identity_resolution='ambiguous';conflict.source_observation_count=2;
+    conflict.source_attributions=['Directory record A','Directory record B'];
+    conflict.eligibility={status:'conflicting_website',reason:'The recorded website hints disagree.'};
+    const audited=records[1];
+    audited.latest_audit={id:'preview-audit-2',status:'partial',measured_checks:2,intended_checks:6,completed_at:asOf,limitations:['Only two checks measured in this preview.']};
+    const eligible=records[3];eligible.eligibility={status:'supported_fixture',reason:'Recorded fixture available for configuration only.'};
+  }
   const profiles: Company[] = records.map((c):Company => ({
     id:c.id,business_name:c.business_name,website_url:c.website_url,website_status:c.website_status,
     identity_status:'unresolved',industry:c.industry,city:c.city,region:c.region,country:c.country,
-    evidence:Array.from({length:c.evidence_count},(_,i)=>({id:c.id+'-evidence-'+i,company_id:c.id,source_type:'synthetic_seed',source_url:c.website_url,attribution:i===0?'Directory record':'Website observation',observed_at:asOf,verification_status:'unverified'}))
+    evidence:Array.from({length:c.evidence_count},(_,i)=>({id:c.id+'-evidence-'+i,company_id:c.id,source_type:'synthetic_seed',source_url:c.website_url,attribution:i===0?'Directory record':'Website observation',observed_at:asOf,verification_status:'unverified'})),
+    ...(c.website_resolution==='ambiguous'?{source_details:{identity_resolution:'ambiguous' as const,website_resolution:'ambiguous' as const,observations:[0,1].map(i=>({id:c.id+'-source-'+i,candidate_id:c.id+'-candidate-'+i,company_id:c.id,source_id:'synthetic_directory_v1',external_id:c.id+'-external-'+i,source_url:'https://directory-'+i+'.example.test/',attribution:i===0?'Directory record A':'Directory record B',observed_at:asOf,business_name:c.business_name??'Unknown business',website_url:i===0?c.website_url:'https://alternate-preview.example.test/',city:c.city,region:c.region,country:c.country,industry:c.industry,alias_of:null,resolution_note:'Conflicting recorded website hints.',run_id:'preview-recording',website_hint_status:'candidate_unverified' as const,query:'dental',policy_version:'preview',verification_status:'unverified' as const}))}}:{})
   }));
   return {scenario,asOf,records,profiles};
 }

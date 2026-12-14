@@ -56,6 +56,8 @@ def test_contact_research_survives_browser_close(tmp_path):
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(base+'/?company='+company['id'])
                 detail = page.get_by_role('region', name='Business detail')
+                if not detail.get_by_role('button', name='Contacts', exact=True).is_visible():
+                    detail.get_by_role('button', name='Research', exact=True).click()
                 detail.get_by_role('button', name='Contacts', exact=True).click()
                 contacts = detail.get_by_role('region', name='Contact research')
                 expect(contacts.get_by_text('No supported public business channel or role was found.')).to_be_visible()
@@ -98,6 +100,8 @@ def test_contact_research_survives_browser_close(tmp_path):
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(base+'/?company='+company['id'])
                 detail = page.get_by_role('region', name='Business detail')
+                if not detail.get_by_role('button', name='Contacts', exact=True).is_visible():
+                    detail.get_by_role('button', name='Research', exact=True).click()
                 detail.get_by_role('button', name='Contacts', exact=True).click()
                 contacts = detail.get_by_role('region', name='Contact research')
                 contacts.get_by_role('button', name='positive · 8 requests · https://aster.example.test/').click()

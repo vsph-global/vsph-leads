@@ -72,6 +72,7 @@ def test_company_profile_journey(tmp_path):
                 detail.get_by_text('Record details', exact=True).click()
                 expect(detail.get_by_text('Synthetic operator fixture', exact=True)).to_be_visible()
                 detail.get_by_role('button', name='Evidence', exact=True).click()
+                detail.locator('.profile-source').first.locator('summary').click()
                 expect(detail.get_by_text(company['evidence'][0]['id'], exact=True)).to_be_visible()
                 expect(detail.get_by_text(seed['source_url'], exact=True)).to_be_visible()
                 assert detail.get_by_role('link').count() == 0
@@ -111,10 +112,12 @@ def test_company_profile_journey(tmp_path):
                 page.set_viewport_size({'width': 1440, 'height': 900})
                 page.goto(base + '/?company=' + recorded_id)
                 expect(detail.get_by_role('heading', name=recorded['business_name'])).to_be_visible()
-                expect(detail.get_by_text('Conflicting website hints · ambiguous', exact=True)).to_be_visible()
+                expect(detail.locator('.profile-status')).to_contain_text('Conflicting website hints · ambiguous')
                 expect(detail.get_by_text('Identity ambiguous', exact=True)).to_be_visible()
                 detail.get_by_role('button', name='Evidence', exact=True).click()
                 obs = recorded['source_details']['observations']
+                for source in detail.locator('.profile-source').all():
+                    source.locator('summary').click()
                 for o in obs:
                     expect(detail.get_by_text(o['id'], exact=True)).to_be_visible()
                 expect(detail.get_by_text('Unverified recorded observation', exact=True)).to_have_count(len(obs))
@@ -122,7 +125,7 @@ def test_company_profile_journey(tmp_path):
                 page.screenshot(path=str(tmp_path / 'recorded-provenance.png'))
                 detail.get_by_role('button', name='History', exact=True).click()
                 expect(detail.get_by_text('Source observation recorded', exact=True)).to_have_count(len(obs))
-                dates = detail.locator('ol time').all_text_contents()
+                dates = detail.locator('ol time').evaluate_all('(els) => els.map(el => el.dateTime)')
                 assert dates == sorted(dates, reverse=True)
                 page.goto(base + '/?company=')
                 expect(detail.get_by_role('alert')).to_contain_text('missing or invalid')

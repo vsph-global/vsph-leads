@@ -128,6 +128,16 @@ def test_recorded_discovery_browser(tmp_path):
                 page.get_by_role('button', name='Ranked', exact=True).click()
                 expect(page.get_by_role('button', name='Ranking method', exact=True)).to_be_visible()
                 expect(page.get_by_text('3 current opportunity assessments')).to_be_visible()
+                page.goto(base+'/preview?view=discover&scenario=decision-states&company=preview-discover-1')
+                expect(page.get_by_role('heading', name='Resolve conflicting evidence')).to_be_visible()
+                page.get_by_role('button', name='Northstar Fabrication', exact=False).click()
+                expect(page.get_by_role('heading', name='Review measured findings')).to_be_visible()
+                page.get_by_role('button', name='Harborlight Software', exact=False).click()
+                expect(page.get_by_role('heading', name='Inspect available audit options')).to_be_visible()
+                page.get_by_role('button', name='Juniper Wellness Studio', exact=False).click()
+                expect(page.get_by_role('heading', name='Discover website identity')).to_be_visible()
+                page.get_by_role('region',name='Recommended next action').get_by_role('button', name='Configure discovery').click()
+                expect(page.get_by_label('Research query (required)')).to_have_value('Juniper Wellness Studio')
                 assert not requests, requests
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 assert not external, external

@@ -49,7 +49,9 @@ def test_adaptive_investigation_browser(tmp_path):
                 page.route('**/*',lambda route:route.continue_() if route.request.url.startswith(base+'/') else route.abort())
                 page.goto(base+'/?company='+company['id'])
                 detail=page.get_by_role('region',name='Business detail')
-                detail.get_by_role('button',name='Investigation',exact=True).click()
+                if not detail.get_by_role('button', name='Investigation', exact=True).is_visible():
+                    detail.get_by_role('button', name='Research', exact=True).click()
+                detail.get_by_role('button', name='Investigation', exact=True).click()
                 section=detail.get_by_role('region',name='Adaptive investigation')
                 audit_control=section.get_by_role('combobox',name='Stored audit',exact=True)
                 expect(audit_control).to_be_visible()
@@ -72,9 +74,13 @@ def test_adaptive_investigation_browser(tmp_path):
                 expect(section.get_by_text('MODEL COMPLETED',exact=True)).to_have_count(2)
                 expect(section.get_by_text('RUN TERMINATED',exact=True)).to_be_visible()
                 expect(section.get_by_text('Event stream: ended.')).to_be_visible()
-                detail.get_by_role('button',name='Audit',exact=True).click()
+                if not detail.get_by_role('button', name='Audit', exact=True).is_visible():
+                    detail.get_by_role('button', name='Research', exact=True).click()
+                detail.get_by_role('button', name='Audit', exact=True).click()
                 expect(detail.get_by_role('region',name='Durable audit run').get_by_text('No saved drafts for this company.')).to_be_visible()
-                detail.get_by_role('button',name='Investigation',exact=True).click()
+                if not detail.get_by_role('button', name='Investigation', exact=True).is_visible():
+                    detail.get_by_role('button', name='Research', exact=True).click()
+                detail.get_by_role('button', name='Investigation', exact=True).click()
                 section.get_by_role('button',name='fixture-openai-v1',exact=False).click()
                 section.get_by_role('button',name='completed · attempt 1').click()
                 expect(section.get_by_text('RUN TERMINATED',exact=True)).to_be_visible(timeout=10000)

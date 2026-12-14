@@ -1,0 +1,22 @@
+# Project OMEGA — Discover 6.0 implementation report
+
+Status: implementation in review; not accepted or merged.
+
+## Delivered
+- Level 1: shared initials, compact business rows, selected state, profile identity, readable timestamps with exact UTC provenance, disclosure-based evidence inspector; approved palette, existing SVG logos and model button retained.
+- Level 2: independent selection and comparison, four-domain navigation preserving existing URL section identifiers, reusable score interval and deterministic presentation helper, refined shared gliding indicator placement, preview navigation and direct contextual research configuration.
+- Level 3: intelligence snapshot, recommendation based on stored identity/website resolution, assessment, measured audit and eligibility; evidence gaps, business facts, assessment ranges and coverage; selected target inherited by typed research drafts.
+- Founding / Omega: prioritizes the next justified decision rather than new decorative metrics. No change to live inference or research permission, no claim of purchase intent or fabricated live telemetry. The existing four model entries remain.
+- Preview: populated normal view and decision-states scenario (conflicting hints, partial audit, eligible recorded configuration and missing website), expandable evidence, research configuration with no API-dependent components mounted for preview, existing search/ranked/compare/empty/error/large/long-name scenarios.
+- Tests: updated known browser navigation assertions to use grouped domains, provenance expansion and exact machine-readable timestamps; added intelligence, contextual target and decision-state assertions.
+
+## Verification
+The isolated intelligence.ts source was copied into the local test environment and its Git blob hash matched 25aa9d146644e166f8d1b4a111d7bac1cf7a0052. Nine next-action cases and four formatting assertions passed under Node 22 type stripping.
+The complete checkout is blocked by GitHub DNS resolution in the execution environment. No full TypeScript check, production build, Playwright suite, matched screenshots, zoom matrix, performance measurement, or operator testing was executed. Browser assertions are added, not claimed passing. Recheck legacy selectors and all runtime paths locally.
+Run the existing project build/test commands before accepting the ticket. No merge, deployment, or backend policy change.
+
+## Remaining / deferred
+- Full CSS consolidation, rendered spacing/indicator verification, all responsive and accessibility acceptance, performance budgets, and comprehensive regression validation remain open.
+- Preview shows representative presentation states, not every execution outcome; qualified and reviewed production behavior must be verified against real supported stored fixtures. API-dependent review, export and knowledge execution remain unavailable in preview.
+- Cross-target draft persistence, resize rail, automatic routing, real Groq/Gemini integration and quota, natural-language planning, live acquisition, value-of-information optimization, commercial feedback and broader redesign remain outside this completed frontend slice.
+- Commercial success requires operator validation. No commercial outcome improvement has been measured.

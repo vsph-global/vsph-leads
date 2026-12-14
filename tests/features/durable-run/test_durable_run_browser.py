@@ -56,6 +56,8 @@ def test_durable_run_survives_browser_close(tmp_path):
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(base+'/?company='+company['id'])
                 detail = page.get_by_role('region', name='Business detail')
+                if not detail.get_by_role('button', name='Audit', exact=True).is_visible():
+                    detail.get_by_role('button', name='Research', exact=True).click()
                 detail.get_by_role('button', name='Audit', exact=True).click()
                 run = detail.get_by_role('region', name='Durable audit run')
                 expect(run.get_by_text('No saved drafts for this company.')).to_be_visible()
@@ -98,6 +100,8 @@ def test_durable_run_survives_browser_close(tmp_path):
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(base+'/?company='+company['id'])
                 detail = page.get_by_role('region', name='Business detail')
+                if not detail.get_by_role('button', name='Audit', exact=True).is_visible():
+                    detail.get_by_role('button', name='Research', exact=True).click()
                 detail.get_by_role('button', name='Audit', exact=True).click()
                 run = detail.get_by_role('region', name='Durable audit run')
                 run.get_by_role('button', name='healthy · 8 requests · https://aster.example.test/').click()
