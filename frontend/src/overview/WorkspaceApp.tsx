@@ -10,6 +10,7 @@ import './overview.css';
 import {makePreviewData, previewScenario} from './previewData';
 import {Icon} from '../ui/Icon';
 import {makeDiscoverPreview} from '../discovery/previewData';
+import {readWorkspace,workspaceUrl} from '../company-profile/profile';
 
 type Surface='overview'|'discover'|'campaigns'|'knowledge'|'assistant'|'operations';
 const destinations: {id: Surface; label: string}[] = [
@@ -58,7 +59,6 @@ export function WorkspaceApp() {
   function navigate(next: Surface, target?: {id: string; section: string; runId?: string}) {
     if((previewData||discoverPreview)&&(next==='discover'||next==='overview')&&surface!==next){
       const url=new URL(window.location.href);url.search='';url.searchParams.set('view',next);
-      if(next==='discover')url.searchParams.set('company','preview-discover-1');
       window.location.assign(url.href);return;
     }
     if(discoverPreview){setPreviewSelection(next==='discover'?null:'This destination is outside the read-only preview.');return;}
@@ -67,7 +67,8 @@ export function WorkspaceApp() {
       setPreviewSelection(company&&target?company.business_name+' · '+target.section+(target.runId?' · '+target.runId:''):next==='overview'?null:'This destination is outside the read-only preview.');
       return;
     }
-    const url = new URL(window.location.href);
+    let url = new URL(window.location.href);
+    if(next==='discover'&&!target&&surface!==next)url=workspaceUrl(url,{...readWorkspace(url),companyId:null});
     url.searchParams.set('view',next);
     if (target) {
       setCompareOpen(false);

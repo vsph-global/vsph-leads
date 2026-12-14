@@ -286,7 +286,18 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(page.get_by_role('button', name='Ranking method', exact=True)).to_be_visible()
                 expect(page.get_by_text('3 current opportunity assessments')).to_be_visible()
                 page.goto(base+'/preview?view=discover&scenario=decision-states&company=preview-discover-1')
+                expect(page.get_by_role('heading', name='Select a business', exact=True)).to_be_visible()
+                assert 'company=' not in page.url
+                first = page.get_by_role('button', name='Cedar & Vale Dental', exact=False)
+                first.focus()
+                page.keyboard.press('Enter')
+                heading = page.get_by_role('heading', name='Cedar & Vale Dental', exact=True)
+                expect(heading).to_be_focused()
+                expect(heading).to_have_css('outline-style', 'none')
                 expect(page.get_by_role('heading', name='Resolve conflicting evidence')).to_be_visible()
+                page.reload()
+                expect(page.get_by_role('heading', name='Select a business', exact=True)).to_be_visible()
+                assert 'company=' not in page.url
                 page.get_by_role('button', name='Northstar Fabrication', exact=False).click()
                 expect(page.get_by_role('heading', name='Review measured findings')).to_be_visible()
                 page.get_by_role('button', name='Harborlight Software', exact=False).click()
@@ -295,6 +306,10 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(page.get_by_role('heading', name='Discover website identity')).to_be_visible()
                 page.get_by_role('region',name='Recommended next action').get_by_role('button', name='Configure discovery').click()
                 expect(page.get_by_label('Research query (required)')).to_have_value('Juniper Wellness Studio')
+                page.goto(base+'/preview')
+                page.get_by_role('button', name='Workspace Discover').click()
+                expect(page.get_by_role('heading', name='Select a business', exact=True)).to_be_visible()
+                assert 'company=' not in page.url
                 assert not requests, requests
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 assert not external, external

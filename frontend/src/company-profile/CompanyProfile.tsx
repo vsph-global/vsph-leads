@@ -155,11 +155,12 @@ function History({company}: {company: Company}) {
   </>;
 }
 
-export function CompanyProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany,summary,onResearch,previewAssessment,assessmentRevision=0}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}&ProfileContext) {
-  // Key the request UI by ID to reset section, attempt and focus when the selection changes.
-  return <SelectedProfile assessmentRevision={assessmentRevision} previewAssessment={previewAssessment} summary={summary} onResearch={onResearch} previewCompany={previewCompany} key={JSON.stringify([companyId,initialRunId])} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged} initialSection={initialSection} initialRunId={initialRunId}/>;
+type ProfileProps={companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}&ProfileContext;
+export function CompanyProfile(props:ProfileProps) {
+  // Reset request and section state when a different record or run is opened.
+  return <SelectedProfile key={JSON.stringify([props.companyId,props.initialRunId])} {...props}/>;
 }
-function SelectedProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany,summary,onResearch,previewAssessment,assessmentRevision=0}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}&ProfileContext) {
+function SelectedProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany,summary,onResearch,previewAssessment,assessmentRevision=0}:ProfileProps) {
   const readOnly = previewCompany !== undefined;
   const available = (item:Section) => !readOnly || item==='Overview' || item==='Evidence' || item==='History' || item==='Audit' || item==='Contacts' || item==='Investigation' || item==='Opportunity';
   const [section, setSection] = useState<Section>(initialSection && available(initialSection) ? initialSection : 'Overview');

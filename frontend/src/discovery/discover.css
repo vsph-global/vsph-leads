@@ -11,6 +11,8 @@
 .discover-page .secondary{border-color:var(--border);color:var(--ov-blue-900);background:#fff}
 .discover-page .secondary:hover:not(:disabled){background:var(--ov-blue-50)}
 .discover-page :is(button,input,select,summary,[tabindex]):focus-visible{outline:2px solid var(--ov-blue-500);outline-offset:3px}
+/* Programmatic dossier heading focus is an announcement target, not a control. */
+.discover-page .profile-identity h2[tabindex='-1']:focus{outline:none}
 .discover-page button svg{width:17px;height:17px;vertical-align:middle;flex:none}
 .discover-search-area{position:sticky;top:56px;z-index:3;background:var(--ov-surface);padding:0 0 12px}
 .discover-mode-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}

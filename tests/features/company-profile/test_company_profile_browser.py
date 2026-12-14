@@ -84,7 +84,8 @@ def test_company_profile_journey(tmp_path):
                 page.go_forward()
                 expect(detail.get_by_role('heading', name=seed['business_name'])).to_be_visible()
                 page.reload()
-                expect(detail.get_by_role('heading', name=seed['business_name'])).to_be_visible()
+                expect(detail.get_by_role('heading', name='Select a business', exact=True)).to_be_visible()
+                assert 'company=' not in page.url
                 page.go_back()
                 expect(card).to_be_focused()
                 page.set_viewport_size({'width': 390, 'height': 844})
