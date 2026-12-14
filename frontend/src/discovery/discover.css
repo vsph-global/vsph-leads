@@ -1,0 +1,90 @@
+/* Discover shares the R-001 shell tokens; no feature-global overrides. */
+.discover-page{color:var(--ov-ink);max-width:none;padding:24px 32px 32px;font-size:14px;line-height:1.5;min-width:0}
+.workspace-body:has(.discover-page){background:var(--ov-surface)}
+.discover-page h1{margin:0;font-size:28px;letter-spacing:-.02em;line-height:1.2;color:var(--ov-ink)}
+.discover-page h2{font-size:18px;line-height:1.35;margin:0}
+.discover-page h3{font-size:15px;margin:0 0 6px}
+.discover-page p{margin:8px 0;color:var(--ov-muted)}
+.discover-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 20px}
+.discover-heading p{margin:6px 0 0}
+.discover-page button{min-height:38px;font-size:13px;padding:8px 12px}
+.discover-page .secondary{border-color:var(--border);color:var(--ov-blue-900);background:#fff}
+.discover-page .secondary:hover:not(:disabled){background:var(--ov-blue-50)}
+.discover-page :is(button,input,select,summary,[tabindex]):focus-visible{outline:2px solid var(--ov-blue-500);outline-offset:3px}
+.discover-page button svg{width:17px;height:17px;vertical-align:middle;flex:none}
+.discover-search-area{position:sticky;top:56px;z-index:3;background:var(--ov-surface);padding:0 0 12px}
+.discover-mode-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.discover-mode-row>span{font-size:12px;color:var(--ov-muted)}
+.discover-modes{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--ov-line);border-radius:7px;background:#fff}
+.discover-modes button{position:relative;z-index:1;background:transparent;color:var(--ov-muted);border:1px solid transparent;min-height:36px;padding:7px 12px;white-space:normal}
+.discover-modes button[aria-pressed=true]{color:var(--ov-blue-900);background:var(--ov-blue-100)}
+.discover-modes[data-indicator-ready=true] button[aria-pressed=true]{background:transparent}
+.discover-modes button:hover{color:var(--ov-blue-700);border-color:transparent}
+.discover-page .search-panel{border-color:var(--ov-line);padding:16px;border-radius:6px}
+.discover-search form label{font-size:13px}
+.discover-search .search-row{align-items:stretch}
+.discover-search .search-row button{display:flex;align-items:center;justify-content:center;gap:7px}
+.discover-search input,.discover-search select{font-size:14px;min-height:40px}
+.discover-templates{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.discover-templates>span{color:var(--ov-muted);font-size:12px;margin-inline-end:4px}
+.discover-templates button{min-height:30px;padding:5px 9px;font-weight:500;border-radius:5px}
+.discover-page .discover-hint{font-size:12px;margin:5px 0 0}
+.discover-search .facet-controls{gap:8px;margin-top:12px}
+.discover-search .facet{flex:1 1 108px;min-width:0}
+.discover-search .facet select{padding:7px 8px}
+.discover-workspace{grid-template-columns:minmax(270px,1fr) minmax(0,1.85fr);gap:0;margin-top:4px;border:1px solid var(--ov-line);border-radius:7px;background:#fff;align-items:stretch}
+.discover-page .discover-results,.discover-page .discover-detail{border:0;border-radius:0;min-width:0;padding:0}
+.discover-page .discover-results{display:flex;flex-direction:column;border-inline-end:1px solid var(--ov-line)}
+.discover-results-head{padding:16px;border-bottom:1px solid var(--ov-line)}
+.discover-count{font-variant-numeric:tabular-nums}
+.discover-count strong{color:var(--ov-ink);font-size:17px}
+.discover-page .discover-scope{overflow-wrap:anywhere;font-size:12px;margin:5px 0;color:var(--ov-muted)}
+.discover-page .scope-note{font-size:11px;overflow-wrap:anywhere;margin:0 0 10px}
+.discover-refresh{display:grid;place-items:center;min-width:38px}
+.discover-compare{width:100%;margin-top:5px}
+.discover-rail{min-height:240px;max-height:clamp(300px,55vh,680px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-anchor:none;min-width:0}
+.discover-rail .cards{display:block;margin:0;padding:0}
+.discover-rail .result-row{gap:10px;padding:10px 12px;border-bottom:1px solid var(--ov-line);align-items:flex-start}
+.discover-rail .result-row[data-selected=true]{background:var(--ov-blue-100)}
+.discover-rail .compare-select{margin:12px 0 0;width:16px;height:16px}
+.discover-rail .company-card{border:1px solid transparent;background:transparent;color:var(--ov-ink);border-radius:5px;padding:8px 6px;gap:4px;text-align:start;min-width:0}
+.discover-rail .company-card:hover{background:var(--ov-blue-50);border-color:var(--ov-blue-300)}
+.discover-rail .company-card[aria-pressed=true]{background:transparent;border-color:var(--ov-blue-500)}
+.discover-rail .company-card strong{font-size:14px;line-height:1.4}
+.discover-rail .company-card span{font-size:12px;line-height:1.45;color:var(--ov-muted);overflow-wrap:anywhere}
+.discover-rail .company-card .discover-domain{color:var(--ov-blue-700)}
+.discover-rail .company-card .discover-resolution[data-resolution=ambiguous],.discover-rail .company-card .discover-resolution[data-resolution=not_discovered]{color:var(--ov-amber)}
+.discover-empty{padding:24px 16px;overflow-wrap:anywhere}
+.discover-results .pagination{padding:12px;border-top:1px solid var(--ov-line);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.discover-page .discover-detail{padding:24px;overflow:auto;max-height:calc(clamp(300px,55vh,680px) + 230px);scrollbar-gutter:stable}
+.discover-summary-header{padding-bottom:16px;border-bottom:1px solid var(--ov-line)}
+.discover-summary-total{display:flex;flex-direction:column;gap:4px;margin:24px 0;color:var(--ov-muted)}
+.discover-summary-total strong{font-size:36px;line-height:1.1;color:var(--ov-blue-900);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.discover-page-facts{margin:0 0 24px}
+.discover-page-facts>div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--ov-line)}
+.discover-page-facts dt{font-weight:400;color:var(--ov-muted)}
+.discover-page-facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.discover-next{display:flex;align-items:flex-start;gap:12px;background:var(--ov-surface);padding:16px;border-radius:6px}
+.discover-next svg{width:24px;height:24px;color:var(--ov-blue-700);flex:none}
+.discover-next p{margin:0;max-width:65ch}
+.discover-page .notice,.discover-page .evidence{border:1px solid var(--ov-line);border-radius:5px;background:var(--ov-surface)}
+.discover-page [role=alert].notice{color:var(--ov-rose);background:var(--ov-rose-tint);border-color:var(--ov-line)}
+.discover-page .profile-top .eyebrow{font-size:12px;font-weight:500;letter-spacing:0}
+.discover-page .company-profile>h2{font-size:24px;margin:16px 0 8px}
+.discover-page .profile-sections{gap:4px;border-color:var(--ov-line);padding-bottom:10px}
+.discover-page .profile-sections button{font-weight:500;border-color:transparent;background:transparent}
+.discover-page .profile-sections button[aria-pressed=true]{border-color:var(--ov-blue-300);background:var(--ov-blue-100);color:var(--ov-blue-900);box-shadow:none}
+.discover-page .profile-body{padding-top:20px}
+.discover-page .profile-status,.discover-page .profile-footer{font-size:12px}
+.discover-ranked{margin-top:16px;background:#fff;border:1px solid var(--ov-line);border-radius:6px;padding:14px 16px}
+.discover-ranked summary{cursor:pointer;color:var(--ov-blue-900);font-weight:600}
+.discover-research{display:grid;gap:12px;margin:0 0 16px}
+.discover-research[hidden],.discover-search[hidden]{display:none}
+.discover-research-intro{padding:12px 0}
+.discover-replay-plan{padding:14px;border:1px solid var(--ov-line);border-radius:6px}
+.discover-replay-plan button+button{margin-inline-start:8px}
+@media(max-height:780px){.discover-search-area{position:static}}
+@media(max-width:1100px){.discover-page{padding:20px}.discover-workspace{grid-template-columns:minmax(235px,1fr) minmax(0,1.5fr)}.discover-page .discover-detail{padding:16px}}
+@media(max-width:850px){.discover-search-area{position:static}.discover-workspace{grid-template-columns:minmax(0,1fr)}.discover-page .discover-results{border-inline-end:0}.discover-workspace:not(.has-selection) .discover-detail,.discover-workspace.has-selection .discover-results{display:none}.discover-page .discover-detail{max-height:none;overflow:visible}.discover-rail{max-height:none;min-height:240px;overflow:visible}}
+@media(max-width:500px){.discover-page{padding:16px}.discover-heading{flex-wrap:wrap}.discover-search .facet{flex-basis:calc(50% - 8px)}.discover-search .search-row input{font-size:16px}.discover-search .facet select{font-size:16px}.discover-modes{width:100%}.discover-modes button{flex:1;min-width:0}.discover-page .profile-sections button{flex:0 1 auto}.discover-page .discover-detail{padding:14px}.discover-page button{min-height:42px}}
+@media(prefers-reduced-motion:reduce){.discover-page .discover-modes button,.discover-page .ov-filter-indicator{transition:none}}

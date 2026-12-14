@@ -1,0 +1,30 @@
+import {useLayoutEffect, useRef} from 'react';
+
+export function GlidingControl<T extends string|number|boolean>({value,options,onChange,label,className='ov-filter'}: {value:T;options:readonly (readonly [T,string])[];onChange:(value:T)=>void;label:string;className?:string}) {
+  const groupRef=useRef<HTMLDivElement>(null);
+  const indicatorRef=useRef<HTMLSpanElement>(null);
+  useLayoutEffect(()=>{
+    const group=groupRef.current,indicator=indicatorRef.current;
+    if(!group||!indicator)return;
+    const place=()=>{
+      const active=group.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+      if(!active)return;
+      indicator.style.transform='translate3d('+active.offsetLeft+'px,'+active.offsetTop+'px,0)';
+      indicator.style.width=active.offsetWidth+'px';
+      indicator.style.height=active.offsetHeight+'px';
+      group.dataset.indicatorReady='true';
+    };
+    place();
+    // The label widths and wrapped rows may change after resizing or collapsing the sidebar.
+    if(typeof ResizeObserver==='undefined')return;
+    const observer=new ResizeObserver(place);
+    observer.observe(group);
+    group.querySelectorAll('button').forEach(button=>observer.observe(button));
+    return ()=>observer.disconnect();
+  },[value]);
+  return <div className={className+' ov-gliding-filter'} ref={groupRef} role="group" aria-label={label}>
+    <span className="ov-filter-indicator" ref={indicatorRef} aria-hidden="true"/>
+    {options.map(([option,text])=><button type="button" key={String(option)} aria-pressed={value===option} onClick={()=>{if(value!==option)onChange(option);}}>{text}</button>)}
+  </div>;
+}
+

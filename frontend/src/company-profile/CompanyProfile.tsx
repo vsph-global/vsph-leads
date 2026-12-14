@@ -113,7 +113,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => { heading.current?.focus({preventScroll: true}); }, []);
   useEffect(() => {
     const controller = new AbortController();
     getCompany(companyId, controller.signal).then(company => {
@@ -132,7 +132,13 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
     {!current && <p role="status">Retrieving stored identity and provenance…</p>}
     {error && <><p className="notice" role="alert">{error}</p><button className="secondary" onClick={() => {setAttempt(n=>n+1); heading.current?.focus();}}>Retry</button></>}
     {company && <><p className="profile-status">{identityStatus(company)} · {siteStatus(company)}</p>
-      <nav className="profile-sections" aria-label="Company detail sections">{sections.map(item => <button className="secondary" key={item} aria-pressed={section === item} onClick={() => setSection(item)}>{item}</button>)}</nav>
+      <nav className="profile-sections" aria-label="Company detail sections">{sections.map(item => <button className="secondary" key={item} aria-pressed={section === item} onClick={() => {
+        setSection(item);
+        const url = new URL(window.location.href);
+        url.searchParams.set('section', item);
+        if (item !== initialSection) url.searchParams.delete('run');
+        window.history.replaceState(window.history.state, '', url);
+      }}>{item}</button>)}</nav>
       <div className="profile-body">
         {section === 'Overview' && <Overview company={company}/>}
         {section === 'Audit' && <><AuditSection companyId={company.id}/><DurableRunSection companyId={company.id} initialRunId={initialSection === 'Audit' ? initialRunId : undefined}/></>}
