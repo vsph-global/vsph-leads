@@ -190,6 +190,10 @@ def test_recorded_discovery_browser(tmp_path):
                         && Math.abs((title.left+title.right)/2-(pane.left+pane.right)/2)<2
                         && Math.abs((icon.top+title.bottom)/2-(pane.top+pane.bottom)/2)<2;
                 }""")
+                # Industry avatars use local SVGs, not remote or invented logos.
+                for label, icon in [('Blue Finch Accounting','accounting'),('Cedar & Vale Dental','health'),('Harborlight Software','software'),('Juniper Wellness Studio','wellness'),('Meridian Cycle Works','retail'),('Northstar Fabrication','manufacturing')]:
+                    avatar = page.get_by_role('button', name=label, exact=False).locator('.business-avatar')
+                    expect(avatar.locator(f'svg[data-icon="{icon}"]')).to_be_visible()
                 # Long labels must not vertically shift the selection and identity columns.
                 rows = page.locator('.discover-rail .result-row')
                 expect(rows).to_have_count(6)
@@ -199,7 +203,7 @@ def test_recorded_discovery_browser(tmp_path):
                 for row in rows.all():
                     assert row.evaluate("""el => {
                         const check = el.querySelector('.compare-select').getBoundingClientRect();
-                        const avatar = el.querySelector('.discover-initials').getBoundingClientRect();
+                        const avatar = el.querySelector('.business-avatar').getBoundingClientRect();
                         const name = el.querySelector('.discover-row-content strong').getBoundingClientRect();
                         return Math.abs(check.top + check.height/2 - avatar.top - avatar.height/2) < 1.5
                             && Math.abs(name.top - avatar.top) < 1.5;
@@ -259,6 +263,7 @@ def test_recorded_discovery_browser(tmp_path):
                     page.set_viewport_size(previous_viewport)
                 page.get_by_role('button', name='Cedar & Vale Dental and Community', exact=False).click()
                 expect(page.get_by_role('region', name='Intelligence snapshot')).to_be_visible()
+                expect(page.locator('.profile-identity .business-avatar svg[data-icon="health"]')).to_be_visible()
                 selected_card = rows.locator('.company-card[aria-pressed=true]')
                 selected_card.hover()
                 page.mouse.down()

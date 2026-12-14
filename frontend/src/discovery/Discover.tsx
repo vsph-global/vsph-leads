@@ -16,7 +16,8 @@ import type {DraftRequest} from '../skill-draft/api';
 import {SkillLauncher} from '../skill-draft/SkillLauncher';
 import {RankedOpportunities} from '../qualification/Qualification';
 import {CompanyProfile, profileSections} from '../company-profile/CompanyProfile';
-import {initials, type ResearchSkill} from '../company-profile/intelligence';
+import type {ResearchSkill} from '../company-profile/intelligence';
+import {BusinessAvatar} from '../ui/BusinessAvatar';
 import {readWorkspace} from '../company-profile/profile';
 import {connectWorkspace, type ReturnContext} from '../company-profile/navigation';
 
@@ -223,7 +224,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
             <ul className="cards">{items.map(c=><li key={c.id} className="result-row" data-selected={companyId===c.id}>
               <label className="discover-compare-toggle"><input type="checkbox" className="compare-select" checked={selectedIds.includes(c.id)} aria-label={`Select ${name(c)} for comparison`} onChange={()=>toggle(c.id)}/><span className="discover-check-shape" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" focusable="false"><path d="M3.5 8.1l3 3 6-6" pathLength="1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span></label>
               <button className="company-card" ref={button=>{if(button)cards.current.set(c.id,button);else cards.current.delete(c.id);}} aria-pressed={companyId===c.id} onClick={()=>openCompany(c.id)}>
-                <span className="discover-initials" aria-hidden="true">{initials(name(c))}</span><span className="discover-row-content"><strong>{name(c)}</strong><span className="discover-row-meta"><span className="discover-industry">{c.industry??'Industry unknown'}</span><span className="discover-location">{location(c)}</span><span className="discover-resolution" data-resolution={c.website_resolution}>{c.website_resolution==='candidate_unverified'?'Unverified website':website(c)}</span><span className="discover-observation-count" title={identity(c)}>{c.evidence_count+c.source_observation_count} observations</span>{c.identity_resolution!=='unresolved'&&<span className="discover-identity-note">{identity(c)}</span>}</span></span>
+                <BusinessAvatar id={c.id} name={name(c)} industry={c.industry}/><span className="discover-row-content"><strong>{name(c)}</strong><span className="discover-row-meta"><span className="discover-industry">{c.industry??'Industry unknown'}</span><span className="discover-location">{location(c)}</span><span className="discover-resolution" data-resolution={c.website_resolution}>{c.website_resolution==='candidate_unverified'?'Unverified website':website(c)}</span><span className="discover-observation-count" title={identity(c)}>{c.evidence_count+c.source_observation_count} observations</span>{c.identity_resolution!=='unresolved'&&<span className="discover-identity-note">{identity(c)}</span>}</span></span>
               </button>
             </li>)}</ul>
           </div>

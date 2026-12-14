@@ -4,7 +4,8 @@ import {getCompany, ProfileError} from './profile';
 import './profile.css';
 import {GlidingControl} from '../ui/GlidingControl';
 import {Icon} from '../ui/Icon';
-import {initials,formatObservedAt,websiteLabel,nextAction,type ResearchSkill} from './intelligence';
+import {formatObservedAt,websiteLabel,nextAction,type ResearchSkill} from './intelligence';
+import {BusinessAvatar} from '../ui/BusinessAvatar';
 import {ScoreInterval} from '../qualification/ScoreInterval';
 import type {CompanySummary} from '../search-compare/api';
 import {page as loadOpportunities,type Opportunity} from '../qualification/api';
@@ -202,7 +203,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
   const openDomain=(next:Domain)=>{const first=domainSections[next].find(available);if(first)chooseSection(first);};
   return <div className="company-profile omega-profile" aria-busy={!current}>
     <div className="profile-top"><button className="secondary profile-back" onClick={onClose} aria-label="Back to results"><Icon name="arrow-left"/><span>Back to results</span></button></div>
-    <div className="profile-identity">{target&&<span className="profile-avatar" aria-hidden="true">{initials(target.name)}</span>}<div className="profile-identity-copy"><h2 tabIndex={-1} ref={heading}>{target?.name??(error?'Company unavailable':'Loading company…')}</h2>{company&&<p className="profile-identity-meta">{company.industry&&<span>{company.industry}</span>}<span className="profile-location"><Icon name="map-pin"/><span>{[company.city,company.region,company.country].filter(Boolean).join(', ')||'Location unknown'}</span></span></p>}</div>{target&&onResearch&&<button type="button" onClick={()=>onResearch(target)}>Research business</button>}</div>
+    <div className="profile-identity">{company&&target&&<BusinessAvatar id={target.id} name={target.name} industry={company.industry} large/>}<div className="profile-identity-copy"><h2 tabIndex={-1} ref={heading}>{target?.name??(error?'Company unavailable':'Loading company…')}</h2>{company&&<p className="profile-identity-meta">{company.industry&&<span>{company.industry}</span>}<span className="profile-location"><Icon name="map-pin"/><span>{[company.city,company.region,company.country].filter(Boolean).join(', ')||'Location unknown'}</span></span></p>}</div>{target&&onResearch&&<button type="button" onClick={()=>onResearch(target)}>Research business</button>}</div>
     {!current && <p role="status">Retrieving stored identity and provenance…</p>}
     {error && <><p className="notice" role="alert">{error}</p><button className="secondary" onClick={() => {setAttempt(n=>n+1); heading.current?.focus();}}>Retry</button></>}
     {company && <><p className="profile-status"><span>{identityStatus(company)}</span><span>{siteStatus(company)}</span></p>

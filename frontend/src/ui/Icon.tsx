@@ -80,6 +80,13 @@ const paths = {
   "sort": ["M3 9l4 -4l4 4","M7 5v14","M21 15l-4 4l-4 -4","M17 19v-14"],
   "close": ["M18 6l-12 12","M6 6l12 12"],
   "cpu": ["M5 5m0 2a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z","M9 9h6v6h-6z","M9 3v2","M15 3v2","M9 19v2","M15 19v2","M3 9h2","M3 15h2","M19 9h2","M19 15h2"],
+  // Original outline glyphs for business categories, using the same 24px grid.
+  "accounting": ["M6 3h12v18H6z","M9 6h6v3H9z","M9 12h.01M15 12h.01M9 15h.01M15 15h.01M9 18h.01M15 18h.01"],
+  "health": ["M12 21l-8-8a5 5 0 0 1 8-6a5 5 0 0 1 8 6z","M3 12h5l2-4 3 8 2-4h6"],
+  "software": ["M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"],
+  "wellness": ["M4 20c0-12 8-16 16-16 0 10-5 16-13 13","M4 20l10-10"],
+  "retail": ["M5 10h14l1 11H4z","M9 10V6a3 3 0 0 1 6 0v4"],
+  "manufacturing": ["M3 21V10l6 4v-4l6 4V4h4l2 17z","M7 18h2m3 0h2m3 0h2"],
   "check": [
     "M5 12l5 5l10 -10"
   ]

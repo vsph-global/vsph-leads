@@ -21,7 +21,6 @@
 .omega-profile .profile-back{display:inline-flex;align-items:center;gap:6px;background:transparent;border-color:transparent;padding:4px 0;font-size:12px;font-weight:500;min-height:32px}
 .omega-profile .profile-back svg{width:16px;height:16px}
 .omega-profile .profile-identity{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.profile-avatar{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:8px;background:#e5f0fa;color:#00255a;font-weight:600;font-size:18px}
 .profile-identity-copy{flex:1;min-width:0}
 .company-profile .profile-identity h2{margin:0;font-size:24px;line-height:1.2;letter-spacing:-.02em;color:var(--ov-ink,var(--navy))}
 .company-profile .profile-identity p{margin:4px 0;font-size:12px}

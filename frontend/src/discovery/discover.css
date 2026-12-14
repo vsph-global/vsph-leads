@@ -306,7 +306,6 @@
 .discover-v5 .ranking-copy{margin:0;line-height:1.5;font-size:13px}
 .discover-v5 .discover-row-content{min-width:0;display:grid;gap:4px}
 .discover-v5 .discover-rail .result-row .company-card{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:start;column-gap:8px}
-.discover-v5 .discover-rail .company-card .discover-initials{display:grid;place-items:center;width:32px;height:32px;border-radius:5px;background:var(--ov-blue-100);color:var(--ov-blue-900);font-weight:600;font-size:12px}
 .discover-v5 .discover-row-status{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
 .discover-v5 .discover-rail .company-card .discover-resolution{color:#854A0E;font-size:12px;font-weight:500}
 .discover-v5 .discover-observation-count{font-size:11px!important}
@@ -370,7 +369,6 @@
 @media(max-width:500px){.discover-omega .discover-rail .result-row .company-card{min-height:44px}}
 
 .discover-omega .discover-rail .result-row .company-card strong{font-weight:600;color:var(--ov-ink)}
-.discover-omega .discover-rail .result-row[data-selected=true] .discover-initials{background:#c6dff4}
 .discover-omega .discover-observation-count{font-variant-numeric:tabular-nums}
 .discover-omega .discover-result-switch{position:relative;align-items:center}
 .discover-omega .discover-result-switch button{padding:6px 10px}
