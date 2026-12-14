@@ -75,3 +75,8 @@
 .omega-profile .profile-context-tools{margin:0 0 16px}
 .omega-profile .profile-context-tools button{font-size:13px}
 @container(max-width:360px){.intelligence-next>div{min-width:0}.intelligence-next button{width:100%;justify-content:space-between}.intelligence-snapshot{grid-template-columns:minmax(0,1fr)}.intelligence-snapshot>div+div{border-inline-start:0;border-top:1px solid var(--ov-line,#e4e7ec);padding:10px 0 0}.profile-identity>button{width:100%}}
+
+.omega-profile .profile-identity-meta,.omega-profile .profile-status{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.omega-profile .profile-location{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%}
+.omega-profile .profile-location svg{width:13px;height:13px;flex:none}
+.omega-profile .profile-location>span{min-width:0;overflow-wrap:anywhere}

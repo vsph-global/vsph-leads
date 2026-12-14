@@ -23,3 +23,6 @@ Run the existing project build/test commands before accepting the ticket. No mer
 
 ### Rail alignment follow-up
 Replaced nested centered row geometry with explicit top-aligned checkbox/avatar/text columns, shared checkbox/avatar centerline, consistent spacing and row-wide hover. Header count and freshness control now center-align, with freshness and refresh sharing the right-side control width. Added geometry assertions for long-name rows; browser execution remains pending.
+
+### Metadata refinement
+Replaced middle-dot separators between industry and location in the business rail and company identity header with independently wrapping metadata and a local outline map-pin SVG. Profile status fields use spacing rather than a separator between fields; existing technical status wording remains intact. Added preview metadata assertions; rendered verification remains pending.

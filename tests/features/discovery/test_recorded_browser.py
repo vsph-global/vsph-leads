@@ -85,6 +85,9 @@ def test_recorded_discovery_browser(tmp_path):
                 # Long labels must not vertically shift the selection and identity columns.
                 rows = page.locator('.discover-rail .result-row')
                 expect(rows).to_have_count(6)
+                for metadata in rows.locator('.discover-row-meta').all():
+                    expect(metadata.locator('svg[data-icon="map-pin"]')).to_be_visible()
+                    assert '·' not in metadata.inner_text()
                 for row in rows.all():
                     assert row.evaluate("""el => {
                         const check = el.querySelector('.compare-select').getBoundingClientRect();
