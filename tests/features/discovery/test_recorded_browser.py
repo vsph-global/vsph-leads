@@ -77,7 +77,7 @@ def assert_unified_search(page, base):
     page.evaluate("sessionStorage.setItem('vsphDiscoverPreviewRecentV1','{broken')")
     page.goto(preview_url)
     search.click()
-    expect(panel.get_by_role('button',name='Software',exact=True)).to_be_visible()
+    expect(panel.get_by_role('button',name='Sample City',exact=True)).to_be_visible()
     expect(panel.get_by_role('button',name='Startup',exact=True)).to_have_count(0)
     page.evaluate("""() => {
         for(const method of ['getItem','setItem','removeItem']){
