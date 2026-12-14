@@ -41,3 +41,5 @@ Removed visible stored-business count, last-updated popover, and manual refresh 
 
 ### Unified search experience
 Removed duplicate input focus outline and competing dismissal flags. A native form and combobox/dialog suggestion component route all submissions through one function. Recent searches are bounded, deduplicated and session-scoped with separate preview storage; invalid or blocked storage falls back safely. History management, static suggestions, direct query, keyboard navigation, outside dismissal, IME handling, viewport-constrained popup and reduced motion are included. Browser autocomplete is requested off, not guaranteed across every browser. Existing API and abort-controller request lifecycle remain unchanged. No new dependencies.
+
+Search verification: added a Node 22 unit suite (`npm --prefix frontend run test:search`) and preview browser scenarios covering focus, keyboard selection, session reload, history clear/removal, deduplication, production/preview isolation, composition, outside dismissal, popup bounds, long queries and storage failure. No full application browser run has been performed.

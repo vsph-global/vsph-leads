@@ -16,7 +16,7 @@ export function SearchBox({draft,onDraft,onSubmit,inputRef,preview}:Props){
   }
   function submit(value:string){
     const query=normalizeQuery(value);
-    updateRecent(rememberSearch(recent,query));
+    if(query)updateRecent(rememberSearch(recent,query));
     onDraft(query);
     inputRef.current?.focus({preventScroll:true});
     setOpen(false);
@@ -31,8 +31,9 @@ export function SearchBox({draft,onDraft,onSubmit,inputRef,preview}:Props){
   useEffect(()=>{
     if(!visible)return;
     const outside=(event:PointerEvent)=>{if(event.target instanceof Node&&!form.current?.contains(event.target))setOpen(false);};
-    document.addEventListener('pointerdown',outside,true);
-    return ()=>document.removeEventListener('pointerdown',outside,true);
+    const close=()=>setOpen(false);
+    document.addEventListener('pointerdown',outside,true);window.addEventListener('blur',close);
+    return ()=>{document.removeEventListener('pointerdown',outside,true);window.removeEventListener('blur',close);};
   },[visible]);
   useLayoutEffect(()=>{
     if(!visible)return;
@@ -62,12 +63,13 @@ export function SearchBox({draft,onDraft,onSubmit,inputRef,preview}:Props){
     if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
     if(!visible&&event.target!==inputRef.current)return;
     event.preventDefault();setOpen(true);
+    const direction=event.key==='ArrowDown'?1:-1;
     const move=()=>{
       const choices=Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('[data-search-choice]')??[]);
       if(!choices.length)return;
       const index=choices.findIndex(b=>b===document.activeElement);
-      if(index===0&&event.key==='ArrowUp'){inputRef.current?.focus();return;}
-      const next=index<0?(event.key==='ArrowDown'?0:choices.length-1):Math.min(choices.length-1,index+(event.key==='ArrowDown'?1:-1));
+      if(index===0&&direction<0){inputRef.current?.focus();return;}
+      const next=index<0?(direction>0?0:choices.length-1):Math.min(choices.length-1,index+direction);
       choices[next]?.focus();
     };
     if(visible)move();else requestAnimationFrame(move);
@@ -75,7 +77,7 @@ export function SearchBox({draft,onDraft,onSubmit,inputRef,preview}:Props){
 
   const choice=(value:string,isRecent=false,label=value)=><button type="button" className="secondary search-choice" data-search-choice onClick={()=>submit(value)}><Icon name={isRecent?'history':'discover'}/><span>{label}</span></button>;
   return <form className="discover-compact-search" role="search" aria-label="Stored business search" ref={form} autoComplete="off"
-    onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setOpen(false);}}
+    onBlur={event=>{if(event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget))setOpen(false);}}
     onKeyDown={keyDown} onSubmit={event=>{event.preventDefault();if(!composing.current)submit(draft);}}>
     <label htmlFor="query" className="discover-sr-only">Search by business, website, industry or location</label>
     <span id="discover-search-help" className="discover-sr-only">Use arrow keys to navigate searches, Enter to submit and Escape to dismiss.</span>

@@ -10,6 +10,89 @@ import pytest
 from vsph_leads.db import ROOT
 
 
+def assert_unified_search(page, base):
+    preview_url = base + '/preview?view=discover'
+    page.goto(preview_url)
+    page.emulate_media(reduced_motion='reduce')
+    page.evaluate("""() => {
+        sessionStorage.setItem('vsphDiscoverRecentV1', JSON.stringify(['Production only']));
+        sessionStorage.setItem('vsphDiscoverPreviewRecentV1', JSON.stringify(['Dental Clinics','Astra Forge']));
+    }""")
+    page.reload()
+    search = page.get_by_label('Search by business, website, industry or location')
+    panel = page.get_by_role('dialog', name='Search suggestions')
+    search.click()
+    expect(search).to_have_attribute('autocomplete', 'off')
+    expect(search).to_have_css('outline-style', 'none')
+    expect(panel).to_have_count(1)
+    expect(panel).to_be_visible()
+    expect(panel.get_by_role('button', name='Dental Clinics', exact=True)).to_be_visible()
+    expect(panel.get_by_text('Production only', exact=True)).to_have_count(0)
+    expect(panel.get_by_role('button', name='Dental', exact=True)).to_be_visible()
+    expect(panel).to_have_css('animation-name', 'none')
+    page.keyboard.press('ArrowDown')
+    expect(panel.get_by_role('button', name='Dental Clinics', exact=True)).to_be_focused()
+    page.keyboard.press('Enter')
+    expect(search).to_have_value('Dental Clinics')
+    expect(panel).to_have_count(0)
+    page.reload()
+    search.click()
+    expect(panel.get_by_role('button', name='Dental Clinics', exact=True)).to_be_visible()
+    page.get_by_role('button', name='Clear search input', exact=True).click()
+    expect(panel.get_by_role('button', name='Astra Forge', exact=True)).to_be_visible()
+    panel.get_by_role('button', name='Remove recent search Astra Forge').click()
+    expect(search).to_be_focused()
+    expect(panel.get_by_role('button', name='Astra Forge', exact=True)).to_have_count(0)
+    search.fill('dental clinics')
+    search.press('Enter')
+    assert page.evaluate("JSON.parse(sessionStorage.getItem('vsphDiscoverPreviewRecentV1'))") == ['dental clinics']
+    page.get_by_role('button', name='Clear search input', exact=True).click()
+    panel.get_by_role('button', name='Clear all').click()
+    expect(panel.get_by_text('Recent searches', exact=True)).to_have_count(0)
+    assert page.evaluate("sessionStorage.getItem('vsphDiscoverPreviewRecentV1')") is None
+    assert page.evaluate("JSON.parse(sessionStorage.getItem('vsphDiscoverRecentV1'))") == ['Production only']
+    search.fill('Unsubmitted query')
+    url = page.url
+    search.dispatch_event('compositionstart')
+    search.press('Enter')
+    assert page.url == url
+    search.dispatch_event('compositionend')
+    search.press('Escape')
+    expect(panel).to_have_count(0)
+    expect(search).to_be_focused()
+    search.click()
+    expect(panel).to_be_visible()
+    page.get_by_role('button', name='Businesses', exact=True).click()
+    expect(panel).to_have_count(0)
+    for viewport in [{'width':390,'height':844},{'width':1280,'height':480},{'width':1536,'height':864}]:
+        page.set_viewport_size(viewport)
+        search.fill('x' * 200)
+        expect(panel).to_be_visible()
+        assert panel.evaluate("""el => {
+            const r=el.getBoundingClientRect(),v=document.documentElement;
+            return r.left>=0&&r.right<=v.clientWidth+1&&r.top>=0&&r.bottom<=v.clientHeight+1;
+        }""")
+        assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
+        search.press('Escape')
+    page.evaluate("sessionStorage.setItem('vsphDiscoverPreviewRecentV1','{broken')")
+    page.goto(preview_url)
+    search.click()
+    expect(panel.get_by_role('button',name='Startup',exact=True)).to_be_visible()
+    page.evaluate("""() => {
+        for(const method of ['getItem','setItem','removeItem']){
+            const original=Storage.prototype[method];
+            Storage.prototype[method]=function(key,...args){
+                if(key==='vsphDiscoverPreviewRecentV1')throw new Error('blocked history');
+                return original.call(this,key,...args);
+            };
+        }
+    }""")
+    search.fill('Software')
+    search.press('Enter')
+    page.get_by_role('button',name='Clear search input',exact=True).click()
+    expect(panel.get_by_role('region',name='Recent searches').get_by_role('button',name='Software',exact=True)).to_be_visible()
+
+
 @pytest.mark.skipif(not (ROOT / 'frontend/dist/index.html').exists(), reason='Build frontend first')
 def test_recorded_discovery_browser(tmp_path):
     db = tmp_path / 'recorded-browser.db'
@@ -35,6 +118,11 @@ def test_recorded_discovery_browser(tmp_path):
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
             try:
+                search_page = browser.new_page(viewport={'width': 1536, 'height': 864})
+                try:
+                    assert_unified_search(search_page, base)
+                finally:
+                    search_page.close()
                 page = browser.new_page(viewport={'width': 1280, 'height': 900})
                 external, errors = [], []
                 page.on('request', lambda r: external.append(r.url) if not r.url.startswith(base + '/') else None)
