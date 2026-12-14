@@ -26,3 +26,6 @@ Replaced nested centered row geometry with explicit top-aligned checkbox/avatar/
 
 ### Metadata refinement
 Replaced middle-dot separators between industry and location in the business rail and company identity header with independently wrapping metadata and a local outline map-pin SVG. Profile status fields use spacing rather than a separator between fields; existing technical status wording remains intact. Added preview metadata assertions; rendered verification remains pending.
+
+### Fixed metadata columns and selection micro-interaction
+Business rows use a two-column metadata grid: industry and website status on the left, location and observation count on the right. Removed the two decorative inline icons in the rail (profile location icon retained). Container-based single-column fallback below 240px of content space. Native checkbox input remains keyboard/assistive-technology operable, with a square-to-circle SVG checkmark transition, focus-visible indicator, press feedback, reduced-motion and forced-colors support. Touch targets are 44px on narrow/coarse-pointer devices. Added alignment and selection-state browser assertions; tests have not been executed.

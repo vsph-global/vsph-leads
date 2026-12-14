@@ -86,7 +86,7 @@ def test_recorded_discovery_browser(tmp_path):
                 rows = page.locator('.discover-rail .result-row')
                 expect(rows).to_have_count(6)
                 for metadata in rows.locator('.discover-row-meta').all():
-                    expect(metadata.locator('svg[data-icon="map-pin"]')).to_be_visible()
+                    expect(metadata.locator('svg')).to_have_count(0)
                     assert '·' not in metadata.inner_text()
                 for row in rows.all():
                     assert row.evaluate("""el => {
@@ -100,6 +100,38 @@ def test_recorded_discovery_browser(tmp_path):
                     const xs = els.map(el => el.querySelector('.discover-row-content').getBoundingClientRect().left);
                     return Math.max(...xs) - Math.min(...xs) < 1.5;
                 }""")
+                previous_viewport = page.viewport_size
+                page.set_viewport_size({'width': 1536, 'height': 864})
+                # Fixed column axes are independent of the lengths of the industry and status labels.
+                assert rows.evaluate_all("""els => {
+                    const loc = els.map(el => el.querySelector('.discover-location').getBoundingClientRect().left);
+                    const obs = els.map(el => el.querySelector('.discover-observation-count').getBoundingClientRect().left);
+                    const industry = els.map(el => el.querySelector('.discover-industry').getBoundingClientRect().left);
+                    return Math.max(...loc)-Math.min(...loc)<1.5
+                      && loc.every((x,i)=>Math.abs(x-obs[i])<1.5 && x>industry[i]+1);
+                }""")
+                check = rows.first.get_by_role('checkbox')
+                shape = rows.first.locator('.discover-check-shape')
+                card = rows.first.locator('.company-card')
+                expect(shape).to_have_css('border-radius', '4px')
+                expect(shape.locator('path')).to_have_css('stroke-dashoffset', '1px')
+                check.focus()
+                page.keyboard.press('Space')
+                expect(check).to_be_checked()
+                expect(shape).to_have_css('border-radius', '50%')
+                expect(shape.locator('path')).to_have_css('stroke-dashoffset', '0px')
+                expect(card).to_have_attribute('aria-pressed', 'false')
+                page.keyboard.press('Space')
+                expect(check).not_to_be_checked()
+                expect(shape).to_have_css('border-radius', '4px')
+                page.emulate_media(reduced_motion='reduce')
+                expect(shape).to_have_css('transition-duration', '0s')
+                check.check()
+                expect(shape).to_have_css('border-radius', '50%')
+                check.uncheck()
+                page.emulate_media(reduced_motion='no-preference')
+                if previous_viewport:
+                    page.set_viewport_size(previous_viewport)
                 page.get_by_role('button', name='Cedar & Vale Dental and Community', exact=False).click()
                 expect(page.get_by_role('region', name='Intelligence snapshot')).to_be_visible()
                 expect(page.get_by_role('heading', name='Resolve website identity')).to_be_visible()
