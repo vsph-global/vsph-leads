@@ -94,7 +94,22 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(page.get_by_role('heading', name='Effective plan')).to_be_visible()
                 page.get_by_role('button', name='Close research', exact=True).click()
                 expect(page.get_by_role('button', name='GPT-OSS 20B', exact=True).locator('img')).to_have_attribute('src', '/branding/models/openai.svg')
-                page.get_by_role('button', name='GPT-OSS 20B', exact=True).click()
+                # Opening and resizing an anchored menu must not add horizontal document overflow.
+                selector = page.get_by_role('button', name='GPT-OSS 20B', exact=True)
+                expect(selector.locator('svg[data-icon="chevron-down"]')).to_be_visible()
+                for viewport in [{'width': 390, 'height': 844}, {'width': 1536, 'height': 864}, {'width': 1280, 'height': 720}]:
+                    page.set_viewport_size(viewport)
+                    before = page.evaluate('document.documentElement.scrollWidth')
+                    selector.click()
+                    expect(selector).to_have_attribute('aria-expanded', 'true')
+                    panel = page.locator('.discover-model-control .toolbar-popover-panel')
+                    expect(panel).to_be_visible()
+                    assert panel.evaluate('(el) => {const r=el.getBoundingClientRect(), v=document.documentElement; return r.left >= 11 && r.right <= v.clientWidth-11 && r.top >= 0 && r.bottom <= v.clientHeight+1}')
+                    assert page.evaluate('document.documentElement.scrollWidth') <= before
+                    page.keyboard.press('Escape')
+                    expect(selector).to_have_attribute('aria-expanded', 'false')
+                    expect(selector).to_be_focused()
+                selector.click()
                 expect(page.get_by_role('button', name='Llama 3.3 70B', exact=True).locator('img')).to_have_attribute('src', '/branding/models/meta.svg')
                 page.get_by_role('button', name='Gemini Flash', exact=True).click()
                 expect(page.get_by_role('button', name='Gemini Flash', exact=True).locator('img')).to_have_attribute('src', '/branding/models/gemini.svg')

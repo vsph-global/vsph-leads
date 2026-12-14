@@ -17,7 +17,7 @@ function ModelLogo({brand}:{brand:ModelBrand}){
 export function ModelControl({preview=false}:{preview?:boolean}){
   const [selected,setSelected]=useState<string>(preview?models[0].id:'');
   const current=models.find(m=>m.id===selected);
-  return <ToolbarPopover label={current?.label??'Model'} leading={current?<ModelLogo brand={current.brand}/>:undefined} className="discover-model-control" title="Choose model">
+  return <ToolbarPopover label={current?.label??'Model'} leading={current?<ModelLogo brand={current.brand}/>:undefined} className="discover-model-control" title="Choose model" chevron align="end" panelWidth={280}>
     {close=><div className="discover-model-list" aria-label="Available model choices">
       {!preview&&<p className="model-availability" role="status">Groq and Google are not connected.</p>}
       {groups.map(group=><div className="model-group" key={group.provider}>
