@@ -190,3 +190,38 @@ The dossier Overview loads the existing company-scoped opportunity read and late
 ## Discover 4.0 — compact toolbar
 
 Stored search defaults to one content-width toolbar; filters open a bounded anchored popover with staged apply and reset, sort has its own menu, and active filters are removable. Ranked view hides irrelevant search controls, keeps its outcome selector, and discloses ranking methodology on demand. New research is an explicit action; close restores invoking focus. Provider configuration moves to Operations; Discover may select an existing discovered workspace-default model via the current guarded API only. No live inference or provider calls are triggered by selecting a model. No quota telemetry exists in this contract: show unavailable, not zero. Groq, Gemini, Ollama Cloud, multi-credential routing and real usage accounting remain a separate backend/policy integration. Form width capped at 560px, existing Tabler stroke and R-001 motion tokens retained. No new dependency.
+
+## Design craftsmanship playbook — reference review (2026-12-14)
+
+This is a proposed refinement direction, not an implemented or accepted visual baseline. Owner supplied seven mobile redesign videos (Gmail, Netflix, Facebook, Zara, LinkedIn notifications, Pinterest, Google Calendar). Calendar is byte-identical to the earlier reference. Review used sampled frames approximately four seconds apart, visible UI and partial on-screen captions; audio was not independently transcribed. Observations below describe visible designs, not proven usability improvements or claims about the designer's unobserved intent.
+
+| Reference | Visible design technique | VSPH translation |
+|---|---|---|
+| Gmail | Promotions separated, time grouping, unread dots, attachment thumbnail and delivery date tile, compact bottom actions | Business identity and actionable evidence signals in rows; source detail in dossier; meaningful grouping only when supported |
+| Netflix | Focused trailer experience; compact playback action group; secondary content view with episode thumbnails | Focus the current task, retain context, disclose deeper details without competing primary actions |
+| Facebook | Prominent identity, compact metadata, friend faces, grouped composer and content navigation | Persistent company identity, concise metadata, task-oriented actions and dossier navigation |
+| Zara | Sale headline, variable product-grid density, readable price/discount, size/stock before add action, detail disclosures | Explicit eligibility and actual qualification/coverage values near the decision; keep repeated business rows consistent for comparison |
+| LinkedIn | Meaningful notification header/count, aggregated related signals, chronological sections and compact navigation | Summarize genuinely related evidence and state before listing; chronological history where timestamps exist |
+| Pinterest | Pan/zoom canvas, selected-pin overlay with surrounding context, saved-topic clusters | Preserve result context and selection across drill-down; collections where supported. Do not introduce an infinite canvas or implicit clustering in Discover |
+| Calendar | Consolidated navigation and view controls, upcoming items, shorter event badges, prominent start/end tiles, related settings groups | Consolidated toolbar, grouped research tasks, validated plan limit tiles and accessible disclosures |
+
+### Operating principles
+
+1. Start with operator intent and actual data, not a template. Identify the primary task, the next decision and the relevant evidence before designing controls.
+2. Change representation when it improves comprehension: text for facts, short status labels for state, numbers with units for limits, restrained icons for familiar actions. Do not add decorative metrics or inferred business claims.
+3. One semantic home for each piece of information. Remove redundant titles, count repetitions, duplicate close actions and technical copy that adds no decision value. Preserve policy, provenance, failure and uncertainty at the point of decision.
+4. Group actions by scope: search/filter/sort; workspace research; selected-company investigation; selection comparison. Preserve explicit labels, keyboard access, focus restoration and sufficient target sizes. Never rely on icon, color, hover or gesture alone.
+5. Prefer clear focal points and deliberate hierarchy over uniform boxes. In repeated business results, preserve aligned rows and predictable scan order; do not import editorial grids, floating mobile navigation or infinite exploration simply because they look appealing.
+6. Keep search context and selected identity stable when changing detail mode. Opening secondary controls must not displace unrelated regions. Distinguish draft query from submitted scope. Preserve backend-authorized transitions, cancellation semantics, history and explicit confirmation.
+7. Use the approved R-001 brand tokens, typography and Tabler subset. Semantic color accompanies text; no invented company logos, randomized colors, external fonts or unrelated dependencies. Existing gliding indicators, short anchored reveals and reduced-motion alternatives remain the motion language.
+8. Verify before claiming quality: matched before/after scenarios, keyboard and reduced motion, desktop and narrow viewport, long names, stale/failed/empty results, preview isolation and regression tests. Measure task steps, usable result area and actual overflow/interaction behavior; do not invent audit scores.
+
+### Discover 5.0 proposal (next implementation)
+
+- Consolidate filter and sort icon actions in one visual group, with accessible names, active count and tooltip. Move search suggestions to an anchored search disclosure; expose a clear action and distinguish draft query from applied scope. Keep existing facet semantics, sort, history and staged apply.
+- Use one research close action and one task-oriented research entry view. Group Business discovery and Opportunity finder under discovery; Website audit, Contact research and Deep investigation under selected-business investigation. Recorded discovery remains explicit and synthetic; compare remains available through selection and existing planner. No new runtime capabilities.
+- When a skill opens, prioritize its name and pinned business target. Keep typed required inputs visible, advanced fields and technical details disclosed on demand. Render plan values only from the actual validated response; numerical limits get weight when useful, with explicit source/model/confirmation and blockers. Never imply live inference.
+- Move ranking method into an accessible information control adjacent to the ranked view, retain its methodology and synthetic/non-probability caveat; never show stored-search controls for workspace-wide rankings.
+- Make results readable at a glance: deterministic initials where useful, short textual resolution/status labels, concise industry/location and actual evidence counts. Preserve detailed provenance in dossier; avoid fabricated scores and N+1 reads.
+- Prefer concise truthful freshness information with the exact timestamp available to keyboard and touch users. Separate no matching results from an empty stored database when the actual response supports the distinction; do not infer an empty database from a filtered result.
+- Retain the bounded desktop workbench, narrow layout and existing operations/provider separation. Real provider adapters and quota tracking remain outside this refinement.
