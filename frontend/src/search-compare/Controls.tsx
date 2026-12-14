@@ -58,8 +58,8 @@ export function SearchControls({filters, facets, onChange, onClear, compact=fals
 export function CompactSearchControls({filters,facets,onChange}:{filters:Filters;facets:Facets|null;onChange:(filters:Filters)=>void}){
   const [draft,setDraft]=useState(filters);
   const active=(['industry','city','region','country','website'] as const).filter(key=>filters[key]!==null);
-  return <>
-    <ToolbarPopover label={active.length?'Filters ('+active.length+')':'Filters'} icon="filter" onOpen={()=>setDraft(filters)}>
+  return <div className="discover-tool-group">
+    <ToolbarPopover iconOnly badge={active.length} label={active.length?'Filters ('+active.length+')':'Filters'} icon="filter" onOpen={()=>setDraft(filters)}>
       {close=><form className="discover-filter-form" onSubmit={e=>{e.preventDefault();onChange({...draft,sort:filters.sort});close();}}>
         <div className="section-title"><strong>Filters</strong><button type="button" className="secondary" onClick={()=>setDraft({...defaultFilters,sort:filters.sort})}>Reset</button></div>
         <Facet id="compact-industry" label="Industry" value={draft.industry} options={facets?.industries??[]} onChange={industry=>setDraft(old=>({...old,industry}))}/>
@@ -70,8 +70,8 @@ export function CompactSearchControls({filters,facets,onChange}:{filters:Filters
         <button type="submit">Apply filters</button>
       </form>}
     </ToolbarPopover>
-    <ToolbarPopover label="Sort" icon="sort" title={'Sort by '+sortLabels[filters.sort]}>
+    <ToolbarPopover iconOnly label="Sort" icon="sort" title={'Sort by '+sortLabels[filters.sort]}>
       {close=><div className="discover-sort-options" role="group" aria-label="Sort by">{(Object.keys(sortLabels) as Sort[]).map(sort=><button key={sort} type="button" className="secondary" aria-pressed={filters.sort===sort} onClick={()=>{if(sort!==filters.sort)onChange({...filters,sort});close();}}>{sortLabels[sort]}</button>)}</div>}
     </ToolbarPopover>
-  </>;
+  </div>;
 }

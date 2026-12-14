@@ -56,6 +56,11 @@ export function WorkspaceApp() {
     return () => window.removeEventListener('popstate', pop);
   }, [previewData,discoverPreview]);
   function navigate(next: Surface, target?: {id: string; section: string; runId?: string}) {
+    if((previewData||discoverPreview)&&(next==='discover'||next==='overview')&&surface!==next){
+      const url=new URL(window.location.href);url.search='';url.searchParams.set('view',next);
+      if(next==='discover')url.searchParams.set('company','preview-discover-1');
+      window.location.assign(url.href);return;
+    }
     if(discoverPreview){setPreviewSelection(next==='discover'?null:'This destination is outside the read-only preview.');return;}
     if(previewData){
       const company=target&&(previewData.recent_companies.find(c=>c.id===target.id)??previewData.qualification.ranked.find(c=>c.company_id===target.id));
@@ -114,7 +119,7 @@ export function WorkspaceApp() {
       surface==='knowledge'?<KnowledgeSection/>:
       surface==='assistant'?<AssistantSection/>:
       surface==='operations'?<OperationsSection/>:
-      <Discover onOperations={()=>navigate('operations')} preview={discoverPreview} compareOpen={compareOpen} setCompareOpen={setCompareOpen} onCampaign={skill=>{
+      <Discover preview={discoverPreview} compareOpen={compareOpen} setCompareOpen={setCompareOpen} onCampaign={skill=>{
         setCampaignSkill(skill);setCampaignKey(n=>n+1);navigate('campaigns');
       }}/>}
 

@@ -77,3 +77,7 @@ Follow-up: viewport-clamped anchored popovers, Escape and outside dismissal, exp
 ### Discover 5.0 reference review (design only)
 
 Owner supplied six additional redesigns and a duplicate Calendar reference. Reviewed sampled visuals and visible captions; audio not independently transcribed. Consolidated reference-derived techniques and their product-specific limits in DESIGN.md under Design craftsmanship playbook. Next proposed implementation groups search controls and research tasks, introduces a single close action, distills ranking methodology into an accessible info control, improves business identity/status hierarchy and validated plan values. No application code, backend contracts or runtime permissions changed; implementation and rendered verification remain pending.
+
+### Discover 5.0 implementation
+
+Consolidated seven-reference playbook and owner-approved model selector. Model choices restricted to the four named entries; production selection awaits Groq/Google backend support. Preview model switching, ranked assessments, grouped research drafts, business lookup and local plan validation added; real execution remains disabled. Added Discover navigation from /preview without replacing Overview. Source changes only; build and browser verification outstanding.

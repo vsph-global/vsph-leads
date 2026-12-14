@@ -36,7 +36,7 @@ function Details({value:v}: {value:Opportunity}) {
   </div>;
 }
 
-export function RankedOpportunities({refresh,onOpen,register,compact=false,onBrowse}: {refresh:number; onOpen:(id:string)=>void; register:(id:string,button:HTMLButtonElement|null)=>void;compact?:boolean;onBrowse?:()=>void}) {
+export function RankedOpportunities({refresh,onOpen,register,compact=false,onBrowse,previewItems}: {previewItems?:readonly Opportunity[];refresh:number; onOpen:(id:string)=>void; register:(id:string,button:HTMLButtonElement|null)=>void;compact?:boolean;onBrowse?:()=>void}) {
   const [result,setResult] = useState<Page|null>(null);
   const [filter,setFilter] = useState<Outcome|''>('');
   const [offset,setOffset] = useState(0);
@@ -46,17 +46,18 @@ export function RankedOpportunities({refresh,onOpen,register,compact=false,onBro
   useEffect(()=>{
     const controller=new AbortController();
     setResult(null);setError('');
-    page({outcome:filter || undefined,offset,limit:10},controller.signal).then(r=>{if(!controller.signal.aborted)setResult(r);})
+    const selected=previewItems?.filter(v=>!filter||v.outcome===filter);
+    const request=selected?Promise.resolve({items:selected.slice(offset,offset+10),total:selected.length,limit:10,offset}):page({outcome:filter || undefined,offset,limit:10},controller.signal);
+    request.then(r=>{if(!controller.signal.aborted)setResult(r);})
       .catch(()=>{if(!controller.signal.aborted)setError('Stored opportunities could not be loaded.');});
     return ()=>controller.abort();
-  },[refresh,filter,offset,retry]);
+  },[refresh,filter,offset,retry,previewItems]);
   return <section className="qualification-ranked" aria-label="Ranked opportunities">
     {!compact&&<><h3>Ranked synthetic opportunities</h3><p>All stored assessments, independent of the business search. Qualified opportunities are ranked by conservative lower bound.</p></>}
     <div className="ranked-toolbar"><label className={compact?'discover-sr-only':undefined} htmlFor={id}>Qualification outcome</label>
     <select id={id} value={filter} onChange={e=>{const v=e.target.value;setFilter(v==='qualified'||v==='inconclusive'||v==='rejected'?v:'');setOffset(0);}}>
       <option value="">All outcomes</option><option value="qualified">Qualified</option><option value="inconclusive">Inconclusive</option><option value="rejected">Rejected</option>
     </select>{compact&&<button className="secondary" type="button" onClick={()=>setRetry(n=>n+1)}>Refresh</button>}</div>
-    {compact&&<details className="ranked-method"><summary>Ranking method</summary><p>Synthetic assessments. Qualified opportunities are ranked by conservative lower bound; scores are not conversion probabilities.</p></details>}
     {error && <><p role="alert" className="notice">{error}</p><button className="secondary" onClick={()=>setRetry(n=>n+1)}>Retry opportunities</button></>}
     {!error && !result && <p role="status">Loading stored opportunities…</p>}
     {result && <>{(!compact||result.total>0)&&<p role="status">{result.total} current opportunity assessments</p>}

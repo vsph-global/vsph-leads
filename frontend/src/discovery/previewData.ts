@@ -1,4 +1,5 @@
 import type {Company} from './api';
+import type {Opportunity} from '../qualification/api';
 import type {CompanySummary, Comparison, FacetValue, Filters, SummaryPage} from '../search-compare/api';
 
 export type DiscoverPreviewScenario = 'normal' | 'empty' | 'loading' | 'error' | 'stale' | 'partial' | 'long-names' | 'large';
@@ -60,4 +61,15 @@ export function previewSearch(preview: DiscoverPreview,q:string,filters:Filters,
 }
 export function previewComparison(preview:DiscoverPreview,ids:string[]):Comparison {
   return {as_of:preview.asOf,items:ids.flatMap(id=>preview.records.filter(c=>c.id===id)),missing:ids.filter(id=>!preview.records.some(c=>c.id===id))};
+}
+
+export function previewRanked(preview:DiscoverPreview):Opportunity[]{
+  return preview.records.slice(0,3).map((c,i):Opportunity=>({
+    schema_version:1,id:'preview-assessment-'+i,assessment_id:'preview-assessment-'+i,company_id:c.id,business_name:c.business_name,
+    scope:'synthetic_only',service_id:'website-modernization',service_label:'Website modernization',rubric_version:'preview',policy_version:'preview',mapping_version:'preview',
+    outcome:'inconclusive',priority:'inconclusive',lower:0,upper:100,coverage:0,
+    gates:['identity','website','evidence','scope','service_fit'].map(gate=>({gate,status:'unknown',reason:'Not established by this record.',evidence_ids:[]})),
+    factors:['identity','website','evidence','service_fit','contact'].map(name=>({name,weight:20,value:null,rationale:'Not assessed.',evidence_ids:[]})),
+    evidence:[],website_health:[],service_rationale:'Additional evidence required.',confidence:'unknown',confidence_reason:'No measured factors.',sales_intent:'unknown',contact_availability:'unknown',review_state:'pending',adaptive_run_id:null,adaptive_findings:[],contact_run_id:null,contact_run_status:null,evidence_recency:null,evaluated_at:preview.asOf,limitations:['Preview assessment; no real qualification or purchase intent.']
+  }));
 }

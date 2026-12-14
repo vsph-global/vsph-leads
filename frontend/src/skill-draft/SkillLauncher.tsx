@@ -2,13 +2,16 @@ import {useEffect, useRef, useState} from 'react';
 import {loadSkills, previewDraft, type DraftRequest, type InputField, type Inputs, type PlanPreview, type Skill, type Value} from './api';
 import './skill-draft.css';
 import {defaultFilters,searchStored,type CompanySummary} from '../search-compare/api';
+import {Icon,type IconName} from '../ui/Icon';
+import {previewSearch,type DiscoverPreview} from '../discovery/previewData';
+import {previewSkills,previewPlan} from './previewData';
 
 const display = (v: Value | undefined) => v === null || v === undefined || v === '' ? 'Not specified' : String(v);
 const choiceLabels: Record<string, string> = {synthetic_directory_v1: 'Synthetic directory recording', none: 'No provider selected', ollama: 'Ollama (unavailable)', openai: 'OpenAI (unavailable)', website_modernization: 'Website modernization', homepage: 'Homepage only', public_business_channel: 'Public business channels'};
 const choiceLabel = (v: string) => choiceLabels[v] ?? v;
 const fieldValue = (field: InputField, draft: Inputs) => Object.hasOwn(draft, field.key) ? draft[field.key] : field.default;
 
-function BusinessPicker({id,value,companyId,companyName,onChange,error,required}:{id:string;value:Value;companyId:string|null;companyName?:string;onChange:(v:Value)=>void;error?:string;required:boolean}) {
+function BusinessPicker({id,value,companyId,companyName,onChange,error,required,preview}:{preview?:DiscoverPreview;id:string;value:Value;companyId:string|null;companyName?:string;onChange:(v:Value)=>void;error?:string;required:boolean}) {
   const [query,setQuery]=useState('');
   const [open,setOpen]=useState(!value);
   const [results,setResults]=useState<CompanySummary[]>([]);
@@ -22,7 +25,7 @@ function BusinessPicker({id,value,companyId,companyName,onChange,error,required}
     pending.current?.abort();
     const controller=new AbortController();pending.current=controller;setBusy(true);setStatus('');
     try{
-      const page=await searchStored(query.trim(),defaultFilters,0,controller.signal);
+      const page=preview?previewSearch(preview,query.trim(),defaultFilters,0):await searchStored(query.trim(),defaultFilters,0,controller.signal);
       if(!controller.signal.aborted){setResults(page.items);setStatus(page.total===0?'No matching businesses':page.total>page.items.length?'Refine search to see other businesses':'');}
     }catch{if(!controller.signal.aborted)setStatus('Unable to load businesses. Retry search.');}
     finally{if(pending.current===controller){pending.current=null;setBusy(false);}}
@@ -42,13 +45,13 @@ function BusinessPicker({id,value,companyId,companyName,onChange,error,required}
     <details className="skill-technical-id"><summary>Enter business ID</summary><label htmlFor={id}>Stored company ID{required?' (required)':''}</label><input id={id} value={value??''} aria-invalid={Boolean(error)} aria-describedby={error?id+'-error':undefined} maxLength={200} onChange={e=>{setChosen(null);onChange(e.target.value);}}/></details>
   </div>;
 }
-function ConfigurationField({field, value, error, companyId, companyName, onChange}: {
+function ConfigurationField({field, value, error, companyId, companyName, onChange,preview}: {preview?:DiscoverPreview;
   field: InputField; value: Value; error?: string; companyId: string | null; companyName?:string; onChange: (v: Value) => void;
 }) {
   const id = 'research-' + field.key;
   const attributes = {id, 'aria-invalid': Boolean(error), 'aria-describedby': error ? id + '-error' : undefined, required: field.required};
   return <div className="skill-field">
-    {field.kind==='company'?<><span className="skill-field-label">Business{field.required?' (required)':''}</span><BusinessPicker id={id} value={value} companyId={companyId} companyName={companyName} onChange={onChange} error={error} required={field.required}/></>:<>
+    {field.kind==='company'?<><span className="skill-field-label">Business{field.required?' (required)':''}</span><BusinessPicker id={id} value={value} companyId={companyId} companyName={companyName} onChange={onChange} error={error} required={field.required} preview={preview}/></>:<>
     <label htmlFor={id}>{field.label}{field.required ? ' (required)' : ''}</label>
     {field.kind === 'choice'
       ? <select {...attributes} value={value ?? ''} onChange={e => onChange(e.target.value)}>{field.choices.map(v => <option key={v} value={v}>{choiceLabel(v)}</option>)}</select>
@@ -72,9 +75,7 @@ function Preview({plan, skill}: {plan: PlanPreview; skill: Skill}) {
     {plan.stored_target && <div className="notice"><strong>{plan.stored_target.business_name ?? plan.stored_target.company_id}</strong>
       <p>Stored website: {plan.stored_target.website_url ?? 'Not discovered'}</p><p>Identity: {plan.stored_target.identity_status} · Website: {plan.stored_target.website_status}</p></div>}
     {plan.blockers.length>0&&<><h3>Execution blockers</h3><ul>{plan.blockers.map(b => <li key={b}>{b}</li>)}</ul></>}
-    <dl><dt>Authorized external requests</dt><dd>{plan.authorized_external_requests}</dd>
-      <dt>Authorized model calls</dt><dd>{plan.authorized_model_calls}</dd>
-      <dt>Intended provider</dt><dd>{plan.provider_selection ? choiceLabel(plan.provider_selection) : 'Not validated'}</dd></dl>
+    <div className="research-plan-limits"><div><span>External requests</span><strong>{plan.authorized_external_requests}</strong></div><div><span>Model calls</span><strong>{plan.authorized_model_calls}</strong></div></div><dl><dt>Intended provider</dt><dd>{plan.provider_selection ? choiceLabel(plan.provider_selection) : 'Not validated'}</dd></dl>
     <details><summary>Restrictions and technical details</summary>
       <ul>{plan.restrictions.map(r=><li key={r}>{r}</li>)}</ul>
       <dl>{Object.entries(plan.requested.inputs).map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{display(v)}</dd></div>)}</dl>
@@ -84,7 +85,7 @@ function Preview({plan, skill}: {plan: PlanPreview; skill: Skill}) {
     </details>
   </>;
 }
-export function SkillLauncher({companyId,companyName,onCampaign}: {companyId: string | null;companyName?:string;onCampaign?:(skill:DraftRequest)=>void}) {
+export function SkillLauncher({companyId,companyName,onCampaign,preview,onRecorded}: {companyId: string | null;companyName?:string;onCampaign?:(skill:DraftRequest)=>void;preview?:DiscoverPreview;onRecorded?:()=>void}) {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [registryError, setRegistryError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -103,10 +104,10 @@ export function SkillLauncher({companyId,companyName,onCampaign}: {companyId: st
   useEffect(() => {
     const controller = new AbortController();
     setRegistryError('');
-    loadSkills(controller.signal).then(result => {if (!controller.signal.aborted) setSkills(result);})
+    (preview?Promise.resolve(previewSkills):loadSkills(controller.signal)).then(result => {if (!controller.signal.aborted) setSkills(result);})
       .catch((err: unknown) => {if (!controller.signal.aborted) setRegistryError(err instanceof Error ? err.message : 'Skills unavailable.');});
     return () => controller.abort();
-  }, [retry]);
+  }, [retry,preview]);
   useEffect(() => () => {request.current?.abort();}, []);
   useEffect(() => {if (activeId) heading.current?.focus({preventScroll:true});}, [activeId]);
   useEffect(() => {if (plan) {if(active?.fields.some(f=>f.kind==='integer'&&plan.errors[f.key]))setAdvanced(true);previewHeading.current?.focus();}}, [plan]);
@@ -126,7 +127,7 @@ export function SkillLauncher({companyId,companyName,onCampaign}: {companyId: st
     if (activeId) {
       const id = activeId;
       setDrafts(old => {const next = {...old}; delete next[id]; return next;});
-      triggers.current.get(id)?.focus();
+      requestAnimationFrame(()=>triggers.current.get(id)?.focus());
     }
     setActiveId(null);setAdvanced(false);
   }
@@ -140,7 +141,7 @@ export function SkillLauncher({companyId,companyName,onCampaign}: {companyId: st
     request.current = controller; setPending(true);
     const payload: DraftRequest = {schema_version: 1, skill_id: skill.skill_id, skill_version: skill.version, inputs: {...draft}};
     try {
-      const result = await previewDraft(payload, controller.signal);
+      const result = preview?previewPlan(payload,preview):await previewDraft(payload, controller.signal);
       if (request.current === controller && !controller.signal.aborted) setPlan(result);
     } catch (err: unknown) {
       if (request.current === controller && !controller.signal.aborted) setError(err instanceof Error ? err.message : 'Preview unavailable.');
@@ -148,21 +149,28 @@ export function SkillLauncher({companyId,companyName,onCampaign}: {companyId: st
       if (request.current === controller) {request.current = null; setPending(false);}
     }
   }
+  const task=(skill:Skill,icon:IconName,primary=false)=><button type="button" key={skill.skill_id} ref={el=>{if(el)triggers.current.set(skill.skill_id,el);else triggers.current.delete(skill.skill_id);}} className={'secondary research-task'+(primary?' research-task-primary':'')} onClick={()=>select(skill)}><Icon name={icon}/><span>{skill.label}</span><Icon name="chevron"/></button>;
+  const discovery=skills.filter(s=>['business_discovery','opportunity_finder'].includes(s.skill_id));
+  const investigation=skills.filter(s=>['website_audit','contact_research','deep_investigation'].includes(s.skill_id));
+  const other=skills.filter(s=>!discovery.includes(s)&&!investigation.includes(s));
   return <section className="search-panel skill-launcher" aria-label="Research skills">
 
     {registryError ? <div role="alert" className="notice">{registryError} <button className="secondary" type="button" onClick={() => setRetry(n => n+1)}>Retry skills</button></div>
-      : skills.length === 0 ? <p role="status">Loading research skills…</p> : <div className="skill-chips">{skills.map(skill =>
-        <button type="button" key={skill.skill_id} ref={el => {if (el) triggers.current.set(skill.skill_id, el); else triggers.current.delete(skill.skill_id);}}
-          className="secondary" aria-pressed={activeId === skill.skill_id} onClick={() => select(skill)}>{skill.label}</button>)}</div>}
+      : skills.length === 0 ? <p role="status">Loading research skills…</p> : !active&&<div className="research-task-groups">
+      <h3>Discover</h3><div className="research-task-grid">{discovery.map(skill=>task(skill,skill.skill_id==='business_discovery'?'discover':'overview',true))}</div>
+      <h3>Investigate a business</h3><div className="research-task-list">{investigation.map(skill=>task(skill,skill.skill_id==='website_audit'?'evidence':skill.skill_id==='contact_research'?'assistant':'discover'))}</div>
+      {onRecorded&&<button type="button" className="secondary research-task" onClick={onRecorded}><Icon name="refresh"/><span>Recorded discovery</span><Icon name="chevron"/></button>}
+      {other.length>0&&<details className="research-other"><summary>Other research tools</summary>{other.map(skill=>task(skill,'overview'))}</details>}
+    </div>}
     {active && <div className="skill-panel" onKeyDown={e => {if (e.key === 'Escape') {e.stopPropagation(); dismiss();}}}>
-      <div className="section-title"><h2 ref={heading} tabIndex={-1}>{active.label} · draft</h2><button className="secondary" type="button" onClick={dismiss}>Close draft</button></div>
+      <div className="section-title"><h2 ref={heading} tabIndex={-1}>{active.label}</h2><button className="secondary" type="button" onClick={dismiss}>All tasks</button></div>
 
       <div className="skill-layout">
         <form noValidate onSubmit={e => {e.preventDefault(); void submit(active);}}>
           {active.fields.length === 0 && <p>This skill has no supported configuration fields yet.</p>}
-          <div className="skill-fields">{active.fields.filter(f=>f.kind!=='integer').map(f=><ConfigurationField key={active.skill_id+f.key} field={f} value={fieldValue(f,draft)} error={plan?.errors[f.key]} companyId={companyId} companyName={companyName} onChange={v=>update(active,f.key,v)}/>)}</div>
+          <div className="skill-fields">{active.fields.filter(f=>f.kind!=='integer').map(f=><ConfigurationField key={active.skill_id+f.key} field={f} value={fieldValue(f,draft)} error={plan?.errors[f.key]} companyId={companyId} companyName={companyName} preview={preview} onChange={v=>update(active,f.key,v)}/>)}</div>
           <details className="skill-advanced" open={advanced} onToggle={e=>setAdvanced(e.currentTarget.open)}><summary>Advanced configuration</summary>
-            <div className="skill-fields">{active.fields.filter(f=>f.kind==='integer').map(f=><ConfigurationField key={active.skill_id+f.key} field={f} value={fieldValue(f,draft)} error={plan?.errors[f.key]} companyId={companyId} companyName={companyName} onChange={v=>update(active,f.key,v)}/>)}</div>
+            <div className="skill-fields">{active.fields.filter(f=>f.kind==='integer').map(f=><ConfigurationField key={active.skill_id+f.key} field={f} value={fieldValue(f,draft)} error={plan?.errors[f.key]} companyId={companyId} companyName={companyName} preview={preview} onChange={v=>update(active,f.key,v)}/>)}</div>
             <p>{active.description} · Skill version {active.version}</p><h3>Required capabilities</h3>
             <ul className="skill-capabilities">{active.capabilities.map(c=><li key={c.id}><strong>{c.available?'Available':'Unavailable'}</strong> — {c.reason}</li>)}</ul>
             <p>Sources: {active.source_requirements.map(choiceLabel).join(', ')||'None'}<br/>Model requirements: {active.model_requirements.map(choiceLabel).join(', ')||'None'}</p>

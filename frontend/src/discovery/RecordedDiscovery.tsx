@@ -9,7 +9,7 @@ const labels: Record<SourceStatus, string> = {
 
 const recordings = ['forge', 'forge refresh', 'missing website', 'invalid website', 'alias conflict', 'partial', 'empty', 'blocked', 'quota', 'error', 'unknown'] as const;
 
-export function RecordedDiscovery({onPersisted}: {onPersisted: () => void}) {
+export function RecordedDiscovery({onPersisted,preview=false}: {onPersisted: () => void;preview?:boolean}) {
   const [query, setQuery] = useState('forge');
   const [running, setRunning] = useState(false);
   const [confirmedDraft, setConfirmedDraft] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export function RecordedDiscovery({onPersisted}: {onPersisted: () => void}) {
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
   async function start(cursor = 0) {
-    if (pending.current || !supported || confirmedDraft !== query.trim()) return;
+    if (preview || pending.current || !supported || confirmedDraft !== query.trim()) return;
     const controller = new AbortController();
     pending.current = controller;
     setRunning(true); setError(''); setResult(null);
@@ -44,8 +44,8 @@ export function RecordedDiscovery({onPersisted}: {onPersisted: () => void}) {
     {!supported && <p className="notice">This recording is unavailable. Choose one of the listed recorded queries; live research is not supported.</p>}
     {confirmedDraft !== null && <div className="discover-replay-plan">
       <h3>Effective recorded plan</h3><dl><dt>Query</dt><dd>{confirmedDraft}</dd><dt>Source</dt><dd>Synthetic directory recording</dd><dt>Provider</dt><dd>None · 0 model calls</dd><dt>Budget per execution</dt><dd>1 recorded request · up to 20 candidates · 0 live requests</dd></dl>
-      <button type="button" disabled={running} onClick={() => void start()}>{running?'Replaying…':'Replay synthetic source'}</button>
-      <button type="button" className="secondary" disabled={running} onClick={() => setConfirmedDraft(null)}>Close preview</button>
+      <button type="button" disabled={running||preview} onClick={() => void start()}>{running?'Replaying…':'Replay synthetic source'}</button>
+      <button type="button" className="secondary" disabled={running} onClick={() => setConfirmedDraft(null)}>Close preview</button>{preview&&<p>Execution is disabled in preview.</p>}
     </div>}
     {running && <p role="status">Replaying recorded source…</p>}
     {error && <p role="alert" className="notice">{error}</p>}
