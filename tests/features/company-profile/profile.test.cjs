@@ -141,3 +141,17 @@ test('rejects cross-company, malformed, duplicate and unsupported recorded evide
   }
   await rejectsCode(getCompany(recorded.id, signal, respond({...recorded, source_details:null})), 'invalid-response');
 });
+
+test('restores independent result rail position and permits filter-only history entries', () => {
+  const browser=browserAt('http://localhost/?q=Aster');
+  let last;
+  const nav=connectWorkspace((location,restore,restoring)=>{last={location,restore,restoring};},browser);
+  nav.openCompany('first',123);
+  browser.history.back();
+  assert.deepEqual(last.restore,{focusId:'first',scrollY:370,railScrollY:123});
+  assert.equal(last.restoring,true);
+  nav.navigateResults('Aster',0,true);
+  assert.equal(browser.history.length,2);
+  assert.equal(last.restoring,false);
+  nav.dispose();
+});

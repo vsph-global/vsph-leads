@@ -122,6 +122,7 @@ def test_skill_draft_production_browser(tmp_path):
                     };
                 """)
                 page.goto(BASE + '/?q=Aster')
+                page.get_by_role('button', name='New research', exact=True).click()
                 launcher = page.get_by_role('region', name='Research skills')
                 trigger = launcher.get_by_role('button', name='Business discovery', exact=True)
                 expect(trigger).to_be_visible()
@@ -176,6 +177,7 @@ def test_skill_draft_production_browser(tmp_path):
                 expect(launcher.get_by_role('heading', name='Business discovery · draft')).to_have_count(0)
                 expect(profile.get_by_role('heading', name=SEED['business_name'])).to_be_visible()
                 assert page.url == saved_url
+                page.get_by_role('button', name='Stored intelligence', exact=True).click()
                 expect(page.get_by_label('Search by business, website, industry or location')).to_have_value('Aster')
                 assert not errors and not external
                 assert writes and all(url == BASE + PATH + '/preview' for url in writes)

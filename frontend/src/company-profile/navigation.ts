@@ -12,7 +12,7 @@ function entry(state: unknown): Entry | null {
   if (!('focusId' in context) || (context.focusId !== null && typeof context.focusId !== 'string') ||
       !('scrollY' in context) || typeof context.scrollY !== 'number' || !Number.isFinite(context.scrollY) || context.scrollY < 0) return null;
   const railScrollY = 'railScrollY' in context && typeof context.railScrollY === 'number' && Number.isFinite(context.railScrollY) && context.railScrollY >= 0 ? context.railScrollY : undefined;
-  return {fromList: value.fromList, restore: {focusId: context.focusId, scrollY: context.scrollY, railScrollY}};
+  return {fromList: value.fromList, restore: {focusId: context.focusId, scrollY: context.scrollY, ...(railScrollY === undefined ? {} : {railScrollY})}};
 }
 
 /** Same-origin history adapter. The result owner restores focus/scroll after the list is visible. */
@@ -33,7 +33,7 @@ export function connectWorkspace(onChange: (location: WorkspaceLocation, restore
     const next = current();
     let restore = restoring && next.companyId === null ? entry(history.state)?.restore ?? null : null;
     if (restoring && next.companyId === null && previous.companyId !== null && sameScope(previous, next)) {
-      restore = {focusId: previous.companyId || null, scrollY: restore?.scrollY ?? 0, railScrollY:restore?.railScrollY};
+      restore = {focusId: previous.companyId || null, scrollY: restore?.scrollY ?? 0, ...(restore?.railScrollY === undefined ? {} : {railScrollY:restore.railScrollY})};
     }
     previous = next;
     onChange(next, restore, restoring);

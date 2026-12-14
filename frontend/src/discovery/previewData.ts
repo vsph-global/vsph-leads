@@ -22,7 +22,7 @@ export function makeDiscoverPreview(value: string | null): DiscoverPreview {
   const scenario = scenarios.find(s => s === value) ?? 'normal';
   const asOf = '2026-12-14T06:00:00Z';
   const count = scenario === 'empty' ? 0 : scenario === 'large' ? 58 : examples.length;
-  const records: CompanySummary[] = Array.from({length:count},(_,i) => {
+  const records: CompanySummary[] = Array.from({length:count},(_,i):CompanySummary => {
     const example = examples[i % examples.length];
     const missing = i % 3 === 2 || (scenario === 'partial' && i % 2 === 1);
     const business_name = scenario === 'long-names' && i === 0 ? 'Cedar & Vale Dental and Community Oral Health Research Partnership with a Long Registered Business Name' : example[0] + (i >= examples.length ? ' ' + (i+1) : '');
@@ -34,7 +34,7 @@ export function makeDiscoverPreview(value: string | null): DiscoverPreview {
       source_observation_count:0,evidence_count:missing ? 0 : 1,attributions:missing ? [] : ['Fictional preview fixture'],source_attributions:[],
       eligibility:{status:missing?'missing_website':'candidate_unverified',reason:'Preview only; research cannot execute.'},latest_audit:null};
   });
-  const profiles: Company[] = records.map(c => ({
+  const profiles: Company[] = records.map((c):Company => ({
     id:c.id,business_name:c.business_name,website_url:c.website_url,website_status:c.website_status,
     identity_status:'unresolved',industry:c.industry,city:c.city,region:c.region,country:c.country,
     evidence:c.evidence_count ? [{id:c.id+'-evidence',company_id:c.id,source_type:'synthetic_seed',

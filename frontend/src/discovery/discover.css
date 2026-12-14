@@ -42,7 +42,7 @@
 .discover-page .scope-note{font-size:11px;overflow-wrap:anywhere;margin:0 0 10px}
 .discover-refresh{display:grid;place-items:center;min-width:38px}
 .discover-compare{width:100%;margin-top:5px}
-.discover-rail{min-height:240px;max-height:clamp(300px,55vh,680px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-anchor:none;min-width:0}
+.discover-rail{min-height:240px;height:clamp(300px,55vh,680px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-anchor:none;min-width:0}
 .discover-rail .cards{display:block;margin:0;padding:0}
 .discover-rail .result-row{gap:10px;padding:10px 12px;border-bottom:1px solid var(--ov-line);align-items:flex-start}
 .discover-rail .result-row[data-selected=true]{background:var(--ov-blue-100)}
@@ -85,7 +85,7 @@
 .discover-replay-plan button+button{margin-inline-start:8px}
 @media(max-height:780px){.discover-search-area{position:static}}
 @media(max-width:1100px){.discover-page{padding:20px}.discover-workspace{grid-template-columns:minmax(235px,1fr) minmax(0,1.5fr)}.discover-page .discover-detail{padding:16px}}
-@media(max-width:850px){.discover-search-area{position:static}.discover-workspace{grid-template-columns:minmax(0,1fr)}.discover-page .discover-results{border-inline-end:0}.discover-workspace:not(.has-selection) .discover-detail,.discover-workspace.has-selection .discover-results{display:none}.discover-page .discover-detail{max-height:none;overflow:visible}.discover-rail{max-height:none;min-height:240px;overflow:visible}}
+@media(max-width:850px){.discover-search-area{position:static}.discover-workspace{grid-template-columns:minmax(0,1fr)}.discover-page .discover-results{border-inline-end:0}.discover-workspace:not(.has-selection) .discover-detail,.discover-workspace.has-selection .discover-results{display:none}.discover-page .discover-detail{max-height:none;overflow:visible}.discover-rail{height:auto;max-height:none;min-height:240px;overflow:visible}}
 @media(max-width:500px){.discover-page{padding:16px}.discover-heading{flex-wrap:wrap}.discover-search .facet{flex-basis:calc(50% - 8px)}.discover-search .search-row input{font-size:16px}.discover-search .facet select{font-size:16px}.discover-modes{width:100%}.discover-modes button{flex:1;min-width:0}.discover-page .profile-sections button{flex:0 1 auto}.discover-page .discover-detail{padding:14px}.discover-page button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){.discover-page .discover-modes button,.discover-page .ov-filter-indicator{transition:none}}
 
