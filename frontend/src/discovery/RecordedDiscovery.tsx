@@ -37,7 +37,6 @@ export function RecordedDiscovery({onPersisted}: {onPersisted: () => void}) {
     }
   }
   return <section className="search-panel" aria-label="Recorded source discovery">
-    <h3>Choose a recording</h3>
     <form onSubmit={event => {event.preventDefault(); if (supported) setConfirmedDraft(query.trim());}}>
       <label htmlFor="recorded-query">Recorded query</label>
       <div className="search-row"><select id="recorded-query" value={query} disabled={running} onChange={e=>{setQuery(e.target.value);setConfirmedDraft(null);setResult(null);setError('');}}>{recordings.map(value=><option key={value} value={value}>{value}</option>)}</select><button type="submit" disabled={running || !supported}>Preview recording</button></div>

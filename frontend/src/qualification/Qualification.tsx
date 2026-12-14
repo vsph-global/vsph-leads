@@ -36,7 +36,7 @@ function Details({value:v}: {value:Opportunity}) {
   </div>;
 }
 
-export function RankedOpportunities({refresh,onOpen,register}: {refresh:number; onOpen:(id:string)=>void; register:(id:string,button:HTMLButtonElement|null)=>void}) {
+export function RankedOpportunities({refresh,onOpen,register,compact=false,onBrowse}: {refresh:number; onOpen:(id:string)=>void; register:(id:string,button:HTMLButtonElement|null)=>void;compact?:boolean;onBrowse?:()=>void}) {
   const [result,setResult] = useState<Page|null>(null);
   const [filter,setFilter] = useState<Outcome|''>('');
   const [offset,setOffset] = useState(0);
@@ -51,15 +51,16 @@ export function RankedOpportunities({refresh,onOpen,register}: {refresh:number; 
     return ()=>controller.abort();
   },[refresh,filter,offset,retry]);
   return <section className="qualification-ranked" aria-label="Ranked opportunities">
-    <h3>Ranked synthetic opportunities</h3><p>All stored assessments, independent of the business search. Qualified opportunities are ranked by conservative lower bound.</p>
-    <label htmlFor={id}>Qualification outcome</label>
+    {!compact&&<><h3>Ranked synthetic opportunities</h3><p>All stored assessments, independent of the business search. Qualified opportunities are ranked by conservative lower bound.</p></>}
+    <div className="ranked-toolbar"><label className={compact?'discover-sr-only':undefined} htmlFor={id}>Qualification outcome</label>
     <select id={id} value={filter} onChange={e=>{const v=e.target.value;setFilter(v==='qualified'||v==='inconclusive'||v==='rejected'?v:'');setOffset(0);}}>
       <option value="">All outcomes</option><option value="qualified">Qualified</option><option value="inconclusive">Inconclusive</option><option value="rejected">Rejected</option>
-    </select>
+    </select>{compact&&<button className="secondary" type="button" onClick={()=>setRetry(n=>n+1)}>Refresh</button>}</div>
+    {compact&&<details className="ranked-method"><summary>Ranking method</summary><p>Synthetic assessments. Qualified opportunities are ranked by conservative lower bound; scores are not conversion probabilities.</p></details>}
     {error && <><p role="alert" className="notice">{error}</p><button className="secondary" onClick={()=>setRetry(n=>n+1)}>Retry opportunities</button></>}
     {!error && !result && <p role="status">Loading stored opportunities…</p>}
-    {result && <><p role="status">{result.total} current opportunity assessments</p>
-      {!result.items.length && <p>No stored opportunities in this view. Select a business and its Opportunity section to evaluate stored research.</p>}
+    {result && <>{(!compact||result.total>0)&&<p role="status">{result.total} current opportunity assessments</p>}
+      {!result.items.length && (compact?<div className="discover-empty ranked-empty" role="status"><h3>{filter?'No matching assessments':'No opportunities assessed'}</h3>{filter?<button className="secondary" onClick={()=>{setFilter('');setOffset(0);}}>Clear outcome</button>:<><p>Evaluate a stored business.</p>{onBrowse&&<button className="secondary" onClick={onBrowse}>Browse businesses</button>}</>}</div>:<p>No stored opportunities in this view. Select a business and its Opportunity section to evaluate stored research.</p>)}
       <ul className="cards">{result.items.map(v=><li key={v.id}>
         <button className="company-card" ref={b=>register(v.company_id,b)} onClick={()=>onOpen(v.company_id)}><OpportunitySummary value={v}/></button>
         <details><summary>Qualification rationale</summary><Details value={v}/></details>

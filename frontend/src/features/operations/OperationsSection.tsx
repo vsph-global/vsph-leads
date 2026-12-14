@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {ProviderSettings} from '../../provider-settings/ProviderSettings';
 import {operationsHealth,operationsBackup,operationsRestore,listSchedules,createSchedule as createScheduleApi,enableSchedule,disableSchedule,runDueSchedules,type Schedule,type HealthView} from './api';
 
 const label = (value:string) => value.replaceAll('_',' ');
@@ -128,6 +129,7 @@ export function OperationsSection() {
 
   return (
     <section aria-label="Local operations" aria-busy={loading||busy}>
+      <ProviderSettings/>
       <h3>Local operations</h3>
       <p>Backup/restore, schedule management, and system health. Local-only; no external actions.</p>
       {loading&&<p role="status">Loading operations status…</p>}

@@ -114,7 +114,7 @@ export function WorkspaceApp() {
       surface==='knowledge'?<KnowledgeSection/>:
       surface==='assistant'?<AssistantSection/>:
       surface==='operations'?<OperationsSection/>:
-      <Discover preview={discoverPreview} compareOpen={compareOpen} setCompareOpen={setCompareOpen} onCampaign={skill=>{
+      <Discover onOperations={()=>navigate('operations')} preview={discoverPreview} compareOpen={compareOpen} setCompareOpen={setCompareOpen} onCampaign={skill=>{
         setCampaignSkill(skill);setCampaignKey(n=>n+1);navigate('campaigns');
       }}/>}
 

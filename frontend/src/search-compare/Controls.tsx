@@ -1,3 +1,5 @@
+import {useState} from 'react';
+import {ToolbarPopover} from '../ui/ToolbarPopover';
 import {defaultFilters, type Facets, type FacetValue, type Filters, type Sort, type WebsiteStatus} from './api';
 
 const sortLabels: Record<Sort, string> = {name: 'Business name', city: 'City', industry: 'Industry', country: 'Country'};
@@ -51,4 +53,25 @@ export function SearchControls({filters, facets, onChange, onClear, compact=fals
     {(!compact||filtered)&&<button className="secondary facet-clear" type="button" disabled={!filtered} onClick={onClear}>Clear filters</button>}
     {compact&&active.length>0&&<div className="discover-active-filters" aria-label="Active filters">{active.map(key=><button key={key} type="button" className="secondary" onClick={()=>onChange({...filters,[key]:null})} aria-label={'Remove '+key+' filter'}>{key==='website'?websiteOptions.find(o=>o.value===filters.website)?.label:filters[key]} <span aria-hidden="true">×</span></button>)}</div>}
   </div>;
+}
+
+export function CompactSearchControls({filters,facets,onChange}:{filters:Filters;facets:Facets|null;onChange:(filters:Filters)=>void}){
+  const [draft,setDraft]=useState(filters);
+  const active=(['industry','city','region','country','website'] as const).filter(key=>filters[key]!==null);
+  return <>
+    <ToolbarPopover label={active.length?'Filters ('+active.length+')':'Filters'} icon="filter" onOpen={()=>setDraft(filters)}>
+      {close=><form className="discover-filter-form" onSubmit={e=>{e.preventDefault();onChange({...draft,sort:filters.sort});close();}}>
+        <div className="section-title"><strong>Filters</strong><button type="button" className="secondary" onClick={()=>setDraft({...defaultFilters,sort:filters.sort})}>Reset</button></div>
+        <Facet id="compact-industry" label="Industry" value={draft.industry} options={facets?.industries??[]} onChange={industry=>setDraft(old=>({...old,industry}))}/>
+        <Facet id="compact-city" label="City" value={draft.city} options={facets?.cities??[]} onChange={city=>setDraft(old=>({...old,city}))}/>
+        <Facet id="compact-region" label="Region" value={draft.region} options={facets?.regions??[]} onChange={region=>setDraft(old=>({...old,region}))}/>
+        <Facet id="compact-country" label="Country" value={draft.country} options={facets?.countries??[]} onChange={country=>setDraft(old=>({...old,country}))}/>
+        <div className="facet"><label htmlFor="compact-website">Website status</label><select id="compact-website" value={draft.website??''} onChange={e=>setDraft(old=>({...old,website:(e.target.value||null) as WebsiteStatus|null}))}><option value="">All</option>{websiteOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
+        <button type="submit">Apply filters</button>
+      </form>}
+    </ToolbarPopover>
+    <ToolbarPopover label="Sort" icon="sort" title={'Sort by '+sortLabels[filters.sort]}>
+      {close=><div className="discover-sort-options" role="group" aria-label="Sort by">{(Object.keys(sortLabels) as Sort[]).map(sort=><button key={sort} type="button" className="secondary" aria-pressed={filters.sort===sort} onClick={()=>{if(sort!==filters.sort)onChange({...filters,sort});close();}}>{sortLabels[sort]}</button>)}</div>}
+    </ToolbarPopover>
+  </>;
 }
