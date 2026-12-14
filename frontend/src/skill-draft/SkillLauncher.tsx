@@ -5,6 +5,7 @@ import {defaultFilters,searchStored,type CompanySummary} from '../search-compare
 import {Icon,type IconName} from '../ui/Icon';
 import {previewSearch,type DiscoverPreview} from '../discovery/previewData';
 import {previewSkills,previewPlan} from './previewData';
+import type {ResearchSkill} from '../company-profile/intelligence';
 
 const display = (v: Value | undefined) => v === null || v === undefined || v === '' ? 'Not specified' : String(v);
 const choiceLabels: Record<string, string> = {synthetic_directory_v1: 'Synthetic directory recording', none: 'No provider selected', ollama: 'Ollama (unavailable)', openai: 'OpenAI (unavailable)', website_modernization: 'Website modernization', homepage: 'Homepage only', public_business_channel: 'Public business channels'};
@@ -85,7 +86,8 @@ function Preview({plan, skill}: {plan: PlanPreview; skill: Skill}) {
     </details>
   </>;
 }
-export function SkillLauncher({companyId,companyName,onCampaign,preview,onRecorded}: {companyId: string | null;companyName?:string;onCampaign?:(skill:DraftRequest)=>void;preview?:DiscoverPreview;onRecorded?:()=>void}) {
+export function SkillLauncher({companyId,companyName,onCampaign,preview,onRecorded,intent}: {intent?:{skill?:ResearchSkill;sequence:number};companyId: string | null;companyName?:string;onCampaign?:(skill:DraftRequest)=>void;preview?:DiscoverPreview;onRecorded?:()=>void}) {
+  const seenIntent=useRef<number>(-1);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [registryError, setRegistryError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -109,7 +111,16 @@ export function SkillLauncher({companyId,companyName,onCampaign,preview,onRecord
     return () => controller.abort();
   }, [retry,preview]);
   useEffect(() => () => {request.current?.abort();}, []);
-  useEffect(() => {if (activeId) heading.current?.focus({preventScroll:true});}, [activeId]);
+  useEffect(() => {if (activeId&&active) heading.current?.focus({preventScroll:true});}, [activeId,active]);
+  useEffect(()=>{
+    if(!intent||!skills.length||seenIntent.current===intent.sequence)return;
+    seenIntent.current=intent.sequence;
+    invalidate();setAdvanced(false);
+    const chosen=skills.find(s=>s.skill_id===intent.skill);
+    if(!chosen){setActiveId(null);return;}
+    setDrafts(old=>({...old,[chosen.skill_id]:{...old[chosen.skill_id],...(companyId&&chosen.fields.some(f=>f.kind==='company')?{company_id:companyId}:{}),...(companyName&&chosen.skill_id==='business_discovery'?{query:companyName}:{})}}));
+    setActiveId(chosen.skill_id);
+  },[intent,skills,companyId,companyName]);
   useEffect(() => {if (plan) {if(active?.fields.some(f=>f.kind==='integer'&&plan.errors[f.key]))setAdvanced(true);previewHeading.current?.focus();}}, [plan]);
   function invalidate() {
     request.current?.abort(); request.current = null;

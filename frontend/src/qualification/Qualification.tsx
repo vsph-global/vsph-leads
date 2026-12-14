@@ -1,10 +1,12 @@
 import {useEffect, useId, useRef, useState} from 'react';
 import {choices, evaluate, page, type Choices, type Opportunity, type Outcome, type Page} from './api';
 import './qualification.css';
+import {ScoreInterval} from './ScoreInterval';
+import {formatObservedAt} from '../company-profile/intelligence';
 
 const human = (value: string) => value.replaceAll('_',' ');
 const score = (v: Opportunity) => v.lower === v.upper ? String(v.lower) : v.lower+'–'+v.upper;
-const time = (v: string) => new Date(v).toISOString();
+const time = formatObservedAt;
 export function OpportunitySummary({value:v}: {value:Opportunity}) {
   return <><strong>{v.business_name ?? 'Unknown business'}</strong>
     <span>{v.service_label} · {human(v.outcome)} · {human(v.priority)}</span>
@@ -36,7 +38,7 @@ function Details({value:v}: {value:Opportunity}) {
   </div>;
 }
 
-export function PreviewOpportunity({value}:{value:Opportunity}){return <section aria-label="Opportunity assessment"><OpportunitySummary value={value}/><Details value={value}/></section>;}
+export function PreviewOpportunity({value}:{value:Opportunity}){return <section aria-label="Opportunity assessment"><OpportunitySummary value={value}/><ScoreInterval value={value}/><Details value={value}/></section>;}
 
 export function RankedOpportunities({refresh,onOpen,register,compact=false,onBrowse,previewItems}: {previewItems?:readonly Opportunity[];refresh:number; onOpen:(id:string)=>void; register:(id:string,button:HTMLButtonElement|null)=>void;compact?:boolean;onBrowse?:()=>void}) {
   const [result,setResult] = useState<Page|null>(null);
@@ -114,7 +116,7 @@ export function QualificationSection({companyId,onChanged}: {companyId:string;on
       <p>Existing public contact records are read automatically. Missing contact or audit data remains unknown.</p>
       <button type="submit" disabled={busy}>{busy?'Evaluating stored evidence…':'Evaluate selected synthetic records'}</button>
     </form>}
-    {current ? <><div className="company-card qualification-summary"><OpportunitySummary value={current}/></div><Details value={current}/></>
+    {current ? <><div className="company-card qualification-summary"><OpportunitySummary value={current}/></div><ScoreInterval value={current}/><Details value={current}/></>
       : loaded&&<p role="status">Never evaluated.</p>}
   </section>;
 }

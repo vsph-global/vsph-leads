@@ -14,6 +14,7 @@ import type {DraftRequest} from '../skill-draft/api';
 import {SkillLauncher} from '../skill-draft/SkillLauncher';
 import {RankedOpportunities} from '../qualification/Qualification';
 import {CompanyProfile, type Section} from '../company-profile/CompanyProfile';
+import {initials, type ResearchSkill} from '../company-profile/intelligence';
 import {readWorkspace} from '../company-profile/profile';
 import {connectWorkspace, type ReturnContext} from '../company-profile/navigation';
 
@@ -22,7 +23,6 @@ const website = (c: CompanySummary) => c.website_resolution === 'ambiguous' ? 'C
 const identity = (c: CompanySummary) => c.identity_resolution === 'ambiguous' ? 'Identity ambiguous' : c.identity_resolution === 'source_linked' ? 'Source-linked aliases · identity unverified' : 'Identity unresolved';
 const location = (c: CompanySummary) => [c.city, c.region, c.country].filter(Boolean).join(', ') || 'Location unknown';
 const asOf = (value: string) => new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
-const initials=(c:CompanySummary)=>name(c).split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0,2).map(word=>Array.from(word)[0]?.toUpperCase()).join('')||'?';
 
 type SearchMode = 'stored' | 'research';
 const templates = ['Startup', 'Software', 'Dental', 'Small business'] as const;
@@ -50,6 +50,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   const {filters, selected: selectedIds} = view;
   const [mode, setMode] = useState<SearchMode>('stored');
   const [researchOpened, setResearchOpened] = useState(false);
+  const [researchIntent,setResearchIntent]=useState<{skill?:ResearchSkill;sequence:number}>({sequence:0});
   const [researchView, setResearchView] = useState<ResearchView>('skills');
   const [recordingOpened, setRecordingOpened] = useState(false);
   const [researchTarget, setResearchTarget] = useState<{id:string;name:string}|null>(null);
@@ -139,12 +140,11 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
     });
     return ()=>cancelAnimationFrame(frame);
   }, [companyId, compareOpen, mode]);
-  function openResearch(view:ResearchView='skills', target?:{id:string;name:string}) {
+  function openResearch(view:ResearchView='skills', target?:{id:string;name:string},skill?:ResearchSkill) {
     researchReturn.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
-    setCompareOpen(false);setResearchOpened(true);setResearchView(view);
+    setCompareOpen(false);setResearchOpened(true);setResearchView(view);setResearchIntent(old=>({skill,sequence:old.sequence+1}));
     if(view==='recording')setRecordingOpened(true);
-    const record=items.find(c=>c.id===context.companyId);
-    setResearchTarget(target??(context.companyId?{id:context.companyId,name:record?name(record):'Selected business'}:null));
+    setResearchTarget(target??null);
     setMode('research');
     requestAnimationFrame(()=>composerHeading.current?.focus({preventScroll:true}));
   }
@@ -188,7 +188,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   const empty = matches && total===0 && !loading && !error;
   const pristine = empty && scope==='All stored businesses';
   const showContext=selected||compareOpen||mode==='research';
-  return <main className="discover-page discover-v3 discover-v5">
+  return <main className="discover-page discover-v3 discover-v5 discover-omega">
     <h1 className="discover-sr-only">Discover</h1>
     <div className="discover-search-area">
       <div className="discover-compact-toolbar" ref={modeArea}>
@@ -233,7 +233,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
             <ul className="cards">{items.map(c=><li key={c.id} className="result-row" data-selected={companyId===c.id}>
               <input type="checkbox" className="compare-select" checked={selectedIds.includes(c.id)} aria-label={`Select ${name(c)} for comparison`} onChange={()=>toggle(c.id)}/>
               <button className="company-card" ref={button=>{if(button)cards.current.set(c.id,button);else cards.current.delete(c.id);}} aria-pressed={companyId===c.id} onClick={()=>openCompany(c.id)}>
-                <span className="discover-initials" aria-hidden="true">{initials(c)}</span><span className="discover-row-content"><strong>{name(c)}</strong><span>{[c.industry,location(c)].filter(Boolean).join(' · ')}</span><span className="discover-row-status"><span className="discover-resolution" data-resolution={c.website_resolution}>{website(c)}</span><span className="discover-observation-count" title={identity(c)}>{c.evidence_count+c.source_observation_count} observations</span>{c.identity_resolution!=='unresolved'&&<span className="discover-identity-note">{identity(c)}</span>}</span></span>
+                <span className="discover-initials" aria-hidden="true">{initials(name(c))}</span><span className="discover-row-content"><strong>{name(c)}</strong><span>{[c.industry,location(c)].filter(Boolean).join(' · ')}</span><span className="discover-row-status"><span className="discover-resolution" data-resolution={c.website_resolution}>{c.website_resolution==='candidate_unverified'?'Unverified website':website(c)}</span><span className="discover-observation-count" title={identity(c)}><Icon name="evidence"/>{c.evidence_count+c.source_observation_count} observations</span>{c.identity_resolution!=='unresolved'&&<span className="discover-identity-note">{identity(c)}</span>}</span></span>
               </button>
             </li>)}</ul>
           </div>
@@ -244,7 +244,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
       <section className="detail discover-detail" aria-label="Business detail" ref={detail}>
         <div hidden={mode==='research'}>
           {compareOpen?<CompareTable preview={preview} ids={selectedIds} onClose={closeCompare} onOpen={id=>openCompany(id)} onRemove={toggle}/>:
-           companyId!==null?<CompanyProfile previewAssessment={rankedPreview?.find(v=>v.company_id===companyId)} summary={!error?items.find(c=>c.id===companyId):undefined} onResearch={target=>openResearch('skills',target)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
+           companyId!==null?<CompanyProfile previewAssessment={rankedPreview?.find(v=>v.company_id===companyId)} summary={!error?items.find(c=>c.id===companyId):undefined} assessmentRevision={qualificationRefresh} onResearch={(target,skill)=>openResearch('skills',target,skill)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
            <div className="discover-summary">
              {resultView==='ranked'?<h2>Select an assessment</h2>:items.length>0?<><Icon name="evidence"/><h2>Select a business</h2>
               <dl className="discover-page-facts"><div><dt>With recorded evidence on this page</dt><dd>{items.filter(c=>c.evidence_count+c.source_observation_count>0).length}</dd></div><div><dt>Missing website on this page</dt><dd>{items.filter(c=>c.website_resolution==='not_discovered').length}</dd></div></dl></>:<h2>{error?'Results unavailable':loading?'Loading businesses…':'Select a business'}</h2>}
@@ -253,7 +253,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
         {researchOpened&&<div className="discover-research" hidden={mode!=='research'} onKeyDown={event=>{if(event.key==='Escape'&&!event.defaultPrevented){event.stopPropagation();changeMode('stored');}}}>
           <div className="section-title discover-composer-heading"><h2 tabIndex={-1} ref={composerHeading}>Research</h2><button type="button" className="secondary discover-icon-action" aria-label="Close research" title="Close research" onClick={()=>changeMode('stored')}><Icon name="close"/></button></div>
           <p className="discover-research-scope">Recorded sources only · live discovery unavailable</p>
-          <div hidden={researchView!=='skills'}><SkillLauncher key={researchTarget?.id??'workspace'} companyId={researchTarget?.id??null} companyName={researchTarget?.name} preview={preview} onCampaign={preview?undefined:onCampaign} onRecorded={()=>changeResearchView('recording')}/></div>
+          <div hidden={researchView!=='skills'}><SkillLauncher key={researchTarget?.id??'workspace'} companyId={researchTarget?.id??null} companyName={researchTarget?.name} intent={researchIntent} preview={preview} onCampaign={preview?undefined:onCampaign} onRecorded={()=>changeResearchView('recording')}/></div>
           {recordingOpened&&<div hidden={researchView!=='recording'}><button className="secondary discover-back-research" onClick={()=>changeResearchView('skills')}>All research tasks</button><RecordedDiscovery preview={Boolean(preview)} onPersisted={()=>setReload(n=>n+1)}/></div>}
 
         </div>}

@@ -9,9 +9,10 @@ export function GlidingControl<T extends string|number|boolean>({value,options,o
     const place=()=>{
       const active=group.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
       if(!active)return;
-      indicator.style.transform='translate3d('+active.offsetLeft+'px,'+active.offsetTop+'px,0)';
-      indicator.style.width=active.offsetWidth+'px';
-      indicator.style.height=active.offsetHeight+'px';
+      const parent=group.getBoundingClientRect(),button=active.getBoundingClientRect();
+      indicator.style.transform='translate3d('+(button.left-parent.left-group.clientLeft+group.scrollLeft)+'px,'+(button.top-parent.top-group.clientTop+group.scrollTop)+'px,0)';
+      indicator.style.width=button.width+'px';
+      indicator.style.height=button.height+'px';
       group.dataset.indicatorReady='true';
     };
     place();
@@ -21,7 +22,7 @@ export function GlidingControl<T extends string|number|boolean>({value,options,o
     observer.observe(group);
     group.querySelectorAll('button').forEach(button=>observer.observe(button));
     return ()=>observer.disconnect();
-  },[value]);
+  },[value,options]);
   return <div className={className+' ov-gliding-filter'} ref={groupRef} role="group" aria-label={label}>
     <span className="ov-filter-indicator" ref={indicatorRef} aria-hidden="true"/>
     {options.map(([option,text])=><button type="button" key={String(option)} aria-pressed={value===option} disabled={disabledOptions.includes(option)} title={disabledOptions.includes(option)?'Unavailable in this context':undefined} onClick={()=>{if(value!==option)onChange(option);}}>{text}</button>)}

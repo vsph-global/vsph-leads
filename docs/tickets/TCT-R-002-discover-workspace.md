@@ -85,3 +85,6 @@ Consolidated seven-reference playbook and owner-approved model selector. Model c
 Follow-up: scoped business identity styling, preserved research drafts between task selection, preview-only opportunity detail using the existing assessment renderer, expanded evidence records, and regression assertions for all four named model entries, local model switching, research plan interaction and ranking. Production Groq/Google integration remains unavailable; no request sent from these choices. Full checkout remains blocked by GitHub DNS; tests not executed.
 
 Model dropdown screenshot follow-up: integrated chevron and neutral rounded button; shared popover placement now uses document client dimensions, border-box sizing and actual anchor origin. Added desktop/mobile bounds, overflow and Escape/focus browser assertions. Rendered verification pending.
+
+### OMEGA implementation
+Decision canvas, grouped navigation, evidence inspector, range display, contextual research, rail refinement and shared indicator placement implemented. Future live providers, automation, value-of-information and commercial feedback deferred. Verification pending; no merge or deployment.

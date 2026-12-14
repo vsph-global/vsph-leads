@@ -131,7 +131,7 @@
 .discover-selection span{font-size:12px;color:var(--ov-muted);margin-right:auto}
 .discover-selection button{min-height:32px;padding:5px 10px}
 .discover-v3 .discover-rail{height:clamp(280px,calc(100dvh - 315px),720px);min-height:280px}
-.discover-v3 .discover-rail .result-row{padding:8px 12px;transition:background-color var(--discover-feedback) ease}
+.discover-v3 .discover-rail .result-row{padding:4px 10px;transition:background-color var(--discover-feedback) ease;min-height:72px;align-items:center}
 .discover-v3 .discover-rail .company-card{padding:6px 4px;gap:3px}
 .discover-v3 .discover-rail .company-card[aria-pressed=true]{border-color:transparent}
 .discover-v3 .discover-rail .company-card:hover{border-color:transparent;background:var(--ov-blue-50)}
@@ -311,7 +311,7 @@
 .discover-v5 .discover-rail .result-row .company-card{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:start;column-gap:8px}
 .discover-v5 .discover-rail .company-card .discover-initials{display:grid;place-items:center;width:32px;height:32px;border-radius:5px;background:var(--ov-blue-100);color:var(--ov-blue-900);font-weight:600;font-size:12px}
 .discover-v5 .discover-row-status{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
-.discover-v5 .discover-rail .company-card .discover-resolution{padding:2px 5px;border-radius:3px;background:#FFF4E4;color:#854A0E;font-size:11px}
+.discover-v5 .discover-rail .company-card .discover-resolution{color:#854A0E;font-size:12px;font-weight:500}
 .discover-v5 .discover-observation-count{font-size:11px!important}
 .discover-v5 .research-task-groups{display:grid;gap:10px}
 .discover-v5 .research-task-groups h3{font-size:12px;color:var(--ov-muted);font-weight:600;margin:4px 0 0}
@@ -346,3 +346,19 @@
 .discover-v5 .model-choice-label>span{overflow-wrap:anywhere}
 .discover-v5 .model-choice>svg{flex:none;width:16px;height:16px}
 .discover-v5 .discover-model-control .toolbar-popover-trigger{gap:8px}
+
+/* OMEGA rail: compact scan hierarchy with independent selection. */
+.discover-omega .discover-rail .result-row[data-selected=true]{box-shadow:inset 3px 0 var(--ov-blue-500)}
+.discover-omega .discover-rail .compare-select{margin:0;flex:none}
+.discover-omega .discover-rail .result-row .company-card{align-items:center;min-height:64px}
+.discover-omega .discover-rail .result-row .company-card strong{font-weight:600;color:var(--ov-ink)}
+.discover-omega .discover-rail .result-row[data-selected=true] .discover-initials{background:#c6dff4}
+.discover-omega .discover-observation-count{display:inline-flex;align-items:center;gap:4px}
+.discover-omega .discover-observation-count svg{width:12px;height:12px;flex:none}
+.discover-omega .discover-result-switch{position:relative;align-items:center}
+.discover-omega .discover-result-switch button{padding:6px 10px}
+.discover-omega .profile-back{color:var(--ov-muted)}
+.discover-omega .profile-source-state{color:#854a0e}
+.discover-omega .profile-identity>button{min-height:40px}
+.discover-omega .profile-decision{padding:12px 0}
+.discover-omega .profile-decision h3{margin:0}

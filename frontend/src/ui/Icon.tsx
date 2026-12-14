@@ -66,6 +66,7 @@ const paths = {
   "chevron": [
     "M9 6l6 6l-6 6"
   ],
+  "arrow-left": ["M19 12H5","M11 18l-6 -6l6 -6"],
   "chevron-down": ["M6 9l6 6l6 -6"],
   "evidence": [
     "M14 3v4a1 1 0 0 0 1 1h4",
