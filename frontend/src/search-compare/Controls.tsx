@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {ToolbarPopover} from '../ui/ToolbarPopover';
 import {Icon,type IconName} from '../ui/Icon';
+import {outcomes,outcomeLabel,type Outcome} from '../qualification/api';
 import {defaultFilters, filterKeys, sorts, websiteStatuses, type Facets, type FacetValue, type Filters, type Sort, type WebsiteStatus} from './api';
 
 const sortOptions={name:['Business name','building'],city:['City','map-pin'],industry:['Industry','layers'],country:['Country','globe']} as const satisfies Record<Sort,readonly [string,IconName]>;
@@ -55,25 +56,26 @@ export function SearchControls({filters, facets, onChange, onClear, compact=fals
   </div>;
 }
 
-export function CompactSearchControls({filters,facets,onChange}:{filters:Filters;facets:Facets|null;onChange:(filters:Filters)=>void}){
-  const [draft,setDraft]=useState(filters);
-  const active=filterKeys.filter(key=>filters[key]!==null);
-  const dirty=filterKeys.some(key=>draft[key]!==filters[key]);
+export function CompactSearchControls({filters,facets,onChange,ranked}:{filters:Filters;facets:Facets|null;onChange:(filters:Filters)=>void;ranked?:{outcome:Outcome|'';onOutcome:(value:Outcome|'')=>void}}){
+  const [draft,setDraft]=useState({...filters,outcome:ranked?.outcome??''});
+  const active=filterKeys.filter(key=>filters[key]!==null).length+Number(Boolean(ranked?.outcome));
+  const dirty=filterKeys.some(key=>draft[key]!==filters[key])||Boolean(ranked&&draft.outcome!==ranked.outcome);
   const field=(key:keyof typeof facetFields)=>{
     const [label,source]=facetFields[key];
     return <Facet key={key} id={'compact-'+key} label={label} value={draft[key]} options={facets?.[source]??[]} unrestricted={'Any '+label.toLowerCase()} onChange={value=>setDraft(old=>({...old,[key]:value}))}/>;
   };
   return <div className="discover-tool-group">
-    <ToolbarPopover className="discover-filter-popover" panelWidth={360} iconOnly badge={active.length} label={active.length?'Filters ('+active.length+')':'Filters'} icon="filter" onOpen={()=>setDraft(filters)}>
-      {close=><form className="discover-filter-form" onSubmit={e=>{e.preventDefault();if(dirty){onChange({...draft,sort:filters.sort});close();}}}>
-        <div className="filter-heading"><strong>Filters</strong><button type="button" className="secondary filter-reset" disabled={!filterKeys.some(key=>draft[key]!==null)} onClick={()=>setDraft({...defaultFilters,sort:filters.sort})}>Reset all</button></div>
+    <ToolbarPopover className="discover-filter-popover" panelWidth={360} iconOnly badge={active} label={active?'Filters ('+active+')':'Filters'} icon="filter" onOpen={()=>setDraft({...filters,outcome:ranked?.outcome??''})}>
+      {close=><form className="discover-filter-form" onSubmit={e=>{e.preventDefault();if(dirty){const {outcome,...next}=draft;onChange({...next,sort:filters.sort});ranked?.onOutcome(outcome);close();}}}>
+        <div className="filter-heading"><strong>Filters</strong><button type="button" className="secondary filter-reset" disabled={!filterKeys.some(key=>draft[key]!==null)&&!draft.outcome} onClick={()=>setDraft({...defaultFilters,sort:filters.sort,outcome:''})}>Reset all</button></div>
+        {ranked&&<div className="facet"><label htmlFor="compact-outcome">Outcome</label><select id="compact-outcome" aria-label="Qualification outcome" value={draft.outcome} onChange={e=>setDraft(old=>({...old,outcome:outcomes.find(o=>o===e.target.value)??''}))}><option value="">All outcomes</option>{outcomes.map(o=><option key={o} value={o}>{outcomeLabel(o)}</option>)}</select></div>}
         {field('industry')}
         <fieldset className="filter-location"><legend>Location</legend>{(['country','region','city'] as const).map(field)}</fieldset>
         <div className="facet"><label htmlFor="compact-website">Website status</label><select id="compact-website" value={draft.website??''} onChange={e=>setDraft(old=>({...old,website:(e.target.value||null) as WebsiteStatus|null}))}><option value="">Any status</option>{websiteOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
         <div className="filter-footer"><span role="status">{dirty?'Unapplied changes':''}</span><button type="submit" disabled={!dirty}>Apply filters</button></div>
       </form>}
     </ToolbarPopover>
-    <ToolbarPopover className="discover-sort-popover" panelWidth={228} initialFocus='button[aria-pressed="true"]' iconOnly label="Sort" icon="sort" title={'Sort by '+sortOptions[filters.sort][0]}>
+    {ranked?<ToolbarPopover iconOnly label="Ranking method" icon="sort" panelWidth={280}>{()=><div className="ranking-copy"><strong>Assessment ordering</strong><p>Qualified assessments first, followed by inconclusive and rejected assessments. Within each group, the conservative score lower bound is ordered highest first. Scores are not conversion probabilities.</p><p>Synthetic qualification only.</p></div>}</ToolbarPopover>:<ToolbarPopover className="discover-sort-popover" panelWidth={228} initialFocus='button[aria-pressed="true"]' iconOnly label="Sort" icon="sort" title={'Sort by '+sortOptions[filters.sort][0]}>
       {close=><div className="discover-sort-options" role="group" aria-label="Sort by" onKeyDown={e=>{
         if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
         e.preventDefault();
@@ -85,6 +87,6 @@ export function CompactSearchControls({filters,facets,onChange}:{filters:Filters
         <span className="sort-heading">Sort by</span>
         {sorts.map(sort=><button key={sort} type="button" className="secondary" aria-pressed={filters.sort===sort} onClick={()=>{if(sort!==filters.sort)onChange({...filters,sort});close();}}><Icon name={sortOptions[sort][1]}/><span>{sortOptions[sort][0]}</span>{filters.sort===sort&&<Icon name="check"/>}</button>)}
       </div>}
-    </ToolbarPopover>
+    </ToolbarPopover>}
   </div>;
 }

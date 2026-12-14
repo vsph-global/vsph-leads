@@ -1,6 +1,6 @@
 import type {Company} from './api';
 import type {Opportunity} from '../qualification/api';
-import {SEARCH_PAGE_SIZE,type CompanySummary,type Comparison,type FacetValue,type Filters,type SummaryPage} from '../search-compare/api';
+import {SEARCH_PAGE_SIZE,filterKeys,type CompanySummary,type Comparison,type FacetValue,type Filters,type SummaryPage} from '../search-compare/api';
 
 export type DiscoverPreviewScenario = 'normal' | 'empty' | 'loading' | 'error' | 'stale' | 'partial' | 'long-names' | 'large' | 'decision-states';
 export interface DiscoverPreview {
@@ -54,6 +54,11 @@ export function makeDiscoverPreview(value: string | null): DiscoverPreview {
   return {scenario,asOf,records,profiles};
 }
 
+export function previewMatches(c:CompanySummary,q:string,filters:Filters){
+  const term=q.trim().toLowerCase();
+  return (!term||[c.business_name,c.website_url,c.industry,c.city,c.region,c.country].some(v=>v?.toLowerCase().includes(term)))
+    &&filterKeys.every(key=>filters[key]===null||(key==='website'?c.website_status===filters.website:c[key]?.toLowerCase()===filters[key]?.trim().toLowerCase()));
+}
 export function previewSearch(preview: DiscoverPreview,q:string,filters:Filters,offset:number): SummaryPage {
   const term=q.trim().toLocaleLowerCase();
   const queried=preview.records.filter(c=>!term || [c.business_name,c.website_url,c.industry,c.city,c.region,c.country].some(v=>v?.toLocaleLowerCase().includes(term)));
@@ -74,7 +79,7 @@ export function previewComparison(preview:DiscoverPreview,ids:string[]):Comparis
 }
 
 export function previewRanked(preview:DiscoverPreview):Opportunity[]{
-  return preview.records.slice(0,3).map((c,i):Opportunity=>({
+  return (preview.scenario==='large'?preview.records:preview.records.slice(0,3)).map((c,i):Opportunity=>({
     schema_version:1,id:'preview-assessment-'+i,assessment_id:'preview-assessment-'+i,company_id:c.id,business_name:c.business_name,
     scope:'synthetic_only',service_id:'website-modernization',service_label:'Website modernization',rubric_version:'preview',policy_version:'preview',mapping_version:'preview',
     outcome:'inconclusive',priority:'inconclusive',lower:0,upper:100,coverage:0,

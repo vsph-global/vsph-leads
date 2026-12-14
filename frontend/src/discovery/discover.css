@@ -132,7 +132,7 @@
 .discover-v3 .is-first-use .discover-detail{display:none}
 .discover-v3 .is-first-use .discover-rail{height:clamp(240px,48vh,540px);display:grid;align-content:center}
 .discover-v3 .is-first-use .discover-empty{text-align:center;padding:24px}
-.discover-v3 .discover-ranked{border:0;margin:0;padding:12px;border-radius:0}
+.discover-v3 .discover-ranked{border:0;margin:0;padding:0;border-radius:0}
 .discover-v3 .discover-ranked .qualification-ranked{margin:0}
 .discover-v3 .discover-research{gap:12px;margin:0;min-width:0}
 .discover-v3 .discover-research-scope{font-size:12px;color:var(--ov-amber);margin:0}
@@ -213,7 +213,6 @@
 .discover-v3 .discover-query .discover-icon-action{min-height:36px;min-width:36px;border-color:transparent}
 .discover-v3 .discover-toolbar-actions{margin-inline-start:auto;min-width:0;flex-wrap:wrap}
 .discover-v3 .discover-new-research{min-height:40px;white-space:nowrap}
-.discover-ranked-scope{font-size:13px;color:var(--ov-muted);min-height:40px;display:flex;align-items:center}
 .toolbar-popover{position:relative;min-width:0;flex:none}
 .discover-v3 .toolbar-popover-trigger{display:flex;align-items:center;gap:6px;min-height:40px;padding:8px 10px;font-weight:500;white-space:nowrap}
 .toolbar-popover-trigger span{max-width:180px;overflow:hidden;text-overflow:ellipsis}
@@ -327,7 +326,6 @@
 .discover-v5 .model-choice{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;width:100%;border:0;background:transparent;font-weight:500}
 .discover-v5 .model-choice[aria-pressed=true]{background:var(--ov-blue-100)}
 .discover-v5 .model-availability{font-size:12px;color:var(--ov-amber);padding:4px 8px;margin:0}
-.discover-v5 .discover-rank-info .toolbar-popover-trigger{padding:6px;min-height:32px;min-width:32px;border:0;background:transparent}
 .discover-v5 .ranking-copy{margin:0;line-height:1.5;font-size:13px}
 .discover-v5 .discover-row-content{min-width:0;display:grid;gap:4px}
 .discover-v5 .discover-rail .result-row .company-card{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:start;column-gap:8px}
@@ -412,3 +410,17 @@
 .discover-omega .discover-row-meta>span{min-width:0;overflow-wrap:anywhere;line-height:1.4}
 .discover-omega .discover-row-meta .discover-identity-note{grid-column:1/-1}
 @container(max-width:239px){.discover-omega .discover-row-meta{grid-template-columns:minmax(0,1fr);gap:2px}.discover-omega .discover-row-meta .discover-identity-note{grid-column:auto}}
+
+/* Ranked shares the row selection and geometry of Businesses, without a checkbox column. */
+.discover-omega .discover-rail .ranked-row{grid-template-columns:minmax(0,1fr);padding:12px}
+.discover-omega .discover-rail .ranked-row .company-card{margin:0;row-gap:8px}
+.discover-omega .ranked-row :is(.rank-meta,.rank-coverage){grid-column:1/-1}
+.discover-omega .ranked-row .rank-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.discover-omega .ranked-row .rank-coverage{display:block;height:4px;border-radius:4px;background:var(--ov-line);overflow:hidden}
+.discover-omega .ranked-row .rank-coverage>span{display:block;height:100%;background:var(--ov-blue-500)}
+.discover-omega .ranked-row .rank-outcome[data-outcome=inconclusive]{color:var(--ov-amber)}
+.discover-omega .ranked-row .rank-outcome[data-outcome=qualified]{color:var(--ov-green)}
+.discover-omega .ranked-row .rank-outcome[data-outcome=rejected]{color:#a34545}
+.discover-omega .ranked-row .rank-outcome svg{width:14px;height:14px}
+.discover-v3 .ranked-empty{padding:16px}
+.ranking-copy p{font-size:12px;line-height:1.5;margin:8px 0 0}

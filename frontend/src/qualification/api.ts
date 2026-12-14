@@ -1,4 +1,7 @@
-export type Outcome = 'qualified' | 'inconclusive' | 'rejected';
+import {filterKeys,type Filters} from '../search-compare/api';
+export const outcomes=['qualified','inconclusive','rejected'] as const;
+export type Outcome=typeof outcomes[number];
+export const outcomeLabel=(outcome:Outcome)=>outcome[0].toUpperCase()+outcome.slice(1);
 export interface Gate {gate: string; status: 'pass' | 'fail' | 'unknown'; reason: string; evidence_ids: string[]}
 export interface Factor {name: string; weight: number; value: number | null; rationale: string; evidence_ids: string[]}
 export interface Evidence {id: string; company_id: string; kind: 'identity' | 'http' | 'browser' | 'contact';
@@ -16,7 +19,7 @@ export interface Opportunity {
   adaptive_run_id: string | null; adaptive_findings: string[]; contact_run_id: string | null;
   contact_run_status: string | null; evidence_recency: string | null; evaluated_at: string; limitations: string[];
 }
-export interface Page {items: Opportunity[]; total: number; limit: number; offset: number}
+export interface Page {items: Opportunity[]; total: number; limit: number; offset: number; company_industries?:Record<string,string|null>}
 const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string');
 const str = (v: unknown): v is string => typeof v === 'string';
@@ -51,14 +54,18 @@ async function read(url: string, signal: AbortSignal): Promise<unknown> {
   if (!r.ok) throw new Error('Local opportunity data unavailable.');
   return r.json();
 }
-export async function page(params: {company_id?: string; outcome?: Outcome; offset?: number; limit?: number}, signal: AbortSignal): Promise<Page> {
+export async function page(params: {company_id?: string; outcome?: Outcome; offset?: number; limit?: number; q?:string; filters?:Filters}, signal: AbortSignal): Promise<Page> {
   const q = new URLSearchParams({limit: String(params.limit ?? 10), offset: String(params.offset ?? 0)});
   if (params.company_id) q.set('company_id',params.company_id);
   if (params.outcome) q.set('outcome',params.outcome);
+  if(params.q)q.set('q',params.q);
+  for(const key of filterKeys){const value=params.filters?.[key];if(value!=null)q.set(key,value);}
   const v = await read('/api/opportunities?'+q,signal);
   if (!record(v) || !Array.isArray(v.items) || !v.items.every(opportunity) || !count(v.total) || !count(v.limit) || !count(v.offset) ||
       (params.company_id && v.items.some(x => x.company_id !== params.company_id))) throw new Error('Invalid opportunity contract.');
-  return {items:v.items,total:v.total,limit:v.limit,offset:v.offset};
+  const industries=v.company_industries;
+  if(industries!==undefined&&(!record(industries)||!Object.values(industries).every(nullable)))throw new Error('Invalid industry metadata.');
+  return {items:v.items,total:v.total,limit:v.limit,offset:v.offset,company_industries:industries as Record<string,string|null>|undefined};
 }
 export interface Choice {id: string; label: string; httpId: string | null}
 export interface Choices {http: Choice[]; browser: Choice[]; adaptive: Choice[]}

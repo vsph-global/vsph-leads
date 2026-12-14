@@ -2,8 +2,8 @@ import {useEffect,useLayoutEffect,useRef,useState,type KeyboardEvent,type RefObj
 import {Icon} from '../ui/Icon';
 import {MAX_QUERY,buildSuggestions,normalizeQuery,readHistory,rememberSearch,saveHistory} from './searchHistory';
 
-type Props={draft:string;onDraft:(value:string)=>void;onSubmit:(value:string)=>void;inputRef:RefObject<HTMLInputElement|null>;preview:boolean;suggestions:readonly string[]};
-export function SearchBox({draft,onDraft,onSubmit,inputRef,preview,suggestions}:Props){
+type Props={draft:string;onDraft:(value:string)=>void;onSubmit:(value:string)=>void;inputRef:RefObject<HTMLInputElement|null>;preview:boolean;ranked?:boolean;suggestions:readonly string[]};
+export function SearchBox({draft,onDraft,onSubmit,inputRef,preview,ranked=false,suggestions}:Props){
   const [open,setOpen]=useState(false);
   const [recent,setRecent]=useState(()=>readHistory(preview));
   const form=useRef<HTMLFormElement>(null),panel=useRef<HTMLDivElement>(null);
@@ -76,7 +76,7 @@ export function SearchBox({draft,onDraft,onSubmit,inputRef,preview,suggestions}:
   }
 
   const choice=(value:string,isRecent=false,label=value)=><button type="button" className="secondary search-choice" data-search-choice onClick={()=>submit(value)}><Icon name={isRecent?'history':'discover'}/><span>{label}</span></button>;
-  return <form className="discover-compact-search" role="search" aria-label="Stored business search" ref={form} autoComplete="off"
+  return <form className="discover-compact-search" role="search" aria-label={ranked?"Assessment search":"Stored business search"} ref={form} autoComplete="off"
     onBlur={event=>{if(event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget))setOpen(false);}}
     onKeyDown={keyDown} onSubmit={event=>{event.preventDefault();if(!composing.current)submit(draft);}}>
     <label htmlFor="query" className="discover-sr-only">Search by business, website, industry or location</label>
@@ -87,7 +87,7 @@ export function SearchBox({draft,onDraft,onSubmit,inputRef,preview,suggestions}:
         role="combobox" aria-haspopup="dialog" aria-expanded={visible} aria-controls={visible?'discover-search-suggestions':undefined} aria-describedby="discover-search-help"
         onFocus={()=>setOpen(true)} onClick={()=>setOpen(true)} onChange={event=>{onDraft(event.target.value);setOpen(true);}}
         onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;}}
-        placeholder="Search stored businesses"/>
+        placeholder={ranked?"Search assessments":"Search stored businesses"}/>
       {draft&&<button type="button" className="secondary discover-icon-action" aria-label="Clear search input" title="Clear search input" onClick={()=>{onDraft('');inputRef.current?.focus({preventScroll:true});setOpen(true);}}><Icon name="close"/></button>}
       <button type="submit" className="secondary discover-icon-action" aria-label="Search" title="Search"><Icon name="arrow"/></button>
     </div>
