@@ -106,12 +106,16 @@ function History({company}: {company: Company}) {
 
 export function CompanyProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}) {
   // Key the request UI by ID to reset section, attempt and focus when the selection changes.
-  return <SelectedProfile previewCompany={previewCompany} key={JSON.stringify([companyId,initialSection,initialRunId])} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged} initialSection={initialSection} initialRunId={initialRunId}/>;
+  return <SelectedProfile previewCompany={previewCompany} key={JSON.stringify([companyId,initialRunId])} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged} initialSection={initialSection} initialRunId={initialRunId}/>;
 }
 function SelectedProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}) {
   const readOnly = previewCompany !== undefined;
   const available = (item:Section) => !readOnly || item==='Overview' || item==='Evidence' || item==='History';
   const [section, setSection] = useState<Section>(initialSection && available(initialSection) ? initialSection : 'Overview');
+  useEffect(()=>{
+    if (initialSection && (!readOnly || initialSection==='Overview' || initialSection==='Evidence' || initialSection==='History')) setSection(initialSection);
+    else setSection('Overview');
+  },[initialSection,readOnly]);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);

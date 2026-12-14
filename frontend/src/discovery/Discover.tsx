@@ -6,7 +6,7 @@ import {previewSearch, type DiscoverPreview} from './previewData';
 import {defaultFilters, searchStored, type CompanySummary, type Facets, type Filters} from '../search-compare/api';
 import {CompareTable} from '../search-compare/CompareTable';
 import {SearchControls} from '../search-compare/Controls';
-import {readView, saveView, type View} from '../search-compare/session';
+import {readView, saveView, readHistoryFilters, saveHistoryFilters, type View} from '../search-compare/session';
 import {RecordedDiscovery} from './RecordedDiscovery';
 import type {DraftRequest} from '../skill-draft/api';
 import {SkillLauncher} from '../skill-draft/SkillLauncher';
@@ -38,7 +38,10 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
   const section = (['Overview','Audit','Evidence','History','Contacts','Investigation','Opportunity','Review','Knowledge'] as const).find(s => s === params.get('section')) satisfies Section | undefined;
   const rawRun = params.get('run');
   const initialRunId = rawRun && /^[A-Za-z0-9_-]{1,80}$/.test(rawRun) ? rawRun : undefined;
-  const [view, setView] = useState<View>(() => preview ? {filters:defaultFilters,selected:[]} : readView());
+  const [view, setView] = useState<View>(() => {
+    const initial = preview ? {filters:defaultFilters,selected:[]} : readView();
+    return {...initial,filters:readHistoryFilters() ?? initial.filters};
+  });
   const {filters, selected: selectedIds} = view;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mode, setMode] = useState<SearchMode>('stored');
@@ -70,7 +73,14 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
   const refreshing = loading && matches;
   useEffect(() => { if (!preview) saveView(view); }, [view, preview]);
   useEffect(() => {
-    const nav = connectWorkspace((next, context) => {setWorkspace(next); setRestore(context);});
+    if (!readHistoryFilters()) saveHistoryFilters(filters);
+    const nav = connectWorkspace((next, context, restoring) => {
+      setWorkspace(next); setRestore(context);
+      if (restoring) {
+        const previousFilters = readHistoryFilters();
+        if (previousFilters) setView(current=>({...current,filters:previousFilters}));
+      }
+    });
     navigation.current = nav;
     return () => {nav.dispose(); navigation.current = null;};
   }, []);
@@ -96,13 +106,23 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
       (ranked ?? card ?? searchInput.current)?.focus({preventScroll: true});
       rankFocus.current = null;
       window.scrollTo(0, restore.scrollY);
-      if (rail.current) rail.current.scrollTop = railScroll.current;
+      if (rail.current) rail.current.scrollTop = restore.railScrollY ?? railScroll.current;
       setRestore(null);
     });
     return () => cancelAnimationFrame(frame);
   }, [restore, selected, loading, matches, error]);
   useLayoutEffect(() => {if (rail.current) rail.current.scrollTop = 0; railScroll.current = 0;}, [key]);
-  useLayoutEffect(() => {if (detail.current) detail.current.scrollTop = 0;}, [companyId, compareOpen]);
+  useLayoutEffect(() => {
+    const panel = detail.current;
+    if (!panel) return;
+    panel.scrollTop = 0;
+    if (!(companyId || compareOpen) || !window.matchMedia('(max-width: 850px)').matches) return;
+    const frame = requestAnimationFrame(()=>{
+      const top=panel.getBoundingClientRect().top;
+      if(top<56 || top>window.innerHeight-120) panel.scrollIntoView({block:'start',behavior:'instant'});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  }, [companyId, compareOpen]);
   function changeMode(next: SearchMode) {
     if (next === 'research') setResearchOpened(true);
     setMode(next);
@@ -111,17 +131,18 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {co
     if (rail.current) railScroll.current = rail.current.scrollTop;
     rankFocus.current = ranked ? id : null;
     setCompareOpen(false);
-    navigation.current?.openCompany(id);
+    navigation.current?.openCompany(id, railScroll.current);
     if (ranked) requestAnimationFrame(() => detail.current?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
   }
-  function navigate(nextQuery: string, nextOffset: number) {
-    navigation.current?.navigateResults(nextQuery, nextOffset);
+  function navigate(nextQuery: string, nextOffset: number, nextFilters?: Filters) {
+    navigation.current?.navigateResults(nextQuery, nextOffset, nextFilters !== undefined);
+    if (nextFilters) saveHistoryFilters(nextFilters);
     setReload(n => n + 1);
   }
   function changeFilters(next: Filters) {
     setView(current => ({...current, filters: next}));
     setCompareOpen(false);
-    navigate(query, 0);
+    navigate(query, 0, next);
   }
   function toggle(id: string) {
     const picked = selectedIds.includes(id);

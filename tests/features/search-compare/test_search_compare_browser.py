@@ -63,6 +63,12 @@ def test_facet_compare_and_context(tmp_path):
 
                 page.get_by_label('City').select_option('Sample City')
                 expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()
+                page.go_back()
+                expect(page.get_by_label('City')).to_have_value('')
+                expect(page.get_by_text('3 stored businesses', exact=True)).to_be_visible()
+                page.go_forward()
+                expect(page.get_by_label('City')).to_have_value('Sample City')
+                expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()
                 aster = page.get_by_role('checkbox', name='Select Aster Forge (fictional) for comparison')
                 bracket = page.get_by_role('checkbox', name='Select Bracket Manufacturing (fictional) for comparison')
                 aster.click()

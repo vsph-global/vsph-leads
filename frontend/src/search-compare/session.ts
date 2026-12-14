@@ -38,3 +38,14 @@ export function saveView(view: View): void {
     // Session persistence is a convenience; unavailability must not block search.
   }
 }
+
+// Filters are session preferences and per-history-entry search context, never URL credentials or query data.
+const HISTORY_KEY = 'vsphDiscoverFilters';
+export function readHistoryFilters(): Filters | null {
+  const state: unknown = window.history.state;
+  if (typeof state !== 'object' || state === null || !(HISTORY_KEY in state)) return null;
+  return parsedFilters((state as Record<string,unknown>)[HISTORY_KEY]);
+}
+export function saveHistoryFilters(filters: Filters): void {
+  window.history.replaceState({...window.history.state,[HISTORY_KEY]:filters},'');
+}

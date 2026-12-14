@@ -91,3 +91,5 @@
 
 .discover-preview-label{display:inline-block;color:var(--ov-amber);background:var(--ov-amber-tint);border-radius:5px;padding:7px 10px;font-size:12px;white-space:normal}
 .discover-page .profile-sections button:disabled{color:var(--ov-muted);opacity:.65}
+
+.discover-detail{scroll-margin-top:64px}
