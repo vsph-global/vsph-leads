@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {compareStored, type CompanySummary, type Comparison} from './api';
+import {previewComparison, type DiscoverPreview} from '../discovery/previewData';
 
 const name = (company: CompanySummary) => company.business_name ?? company.website_url ?? 'Unknown business';
 const known = (value: string | null) => value ?? 'Unknown';
@@ -21,8 +22,8 @@ const eligibilityLabels = {
 type Result = {key: string; attempt: number; comparison: Comparison} |
   {key: string; attempt: number; error: string};
 
-export function CompareTable({ids, onClose, onOpen, onRemove}: {
-  ids: string[]; onClose: () => void; onOpen: (id: string) => void; onRemove: (id: string) => void;
+export function CompareTable({ids, onClose, onOpen, onRemove, preview}: {
+  preview?: DiscoverPreview; ids: string[]; onClose: () => void; onOpen: (id: string) => void; onRemove: (id: string) => void;
 }) {
   const key = ids.join(',');
   const enough = ids.length >= 2;
@@ -36,7 +37,8 @@ export function CompareTable({ids, onClose, onOpen, onRemove}: {
       return;
     }
     const controller = new AbortController();
-    compareStored(ids, controller.signal).then(comparison => {
+    const request=preview ? Promise.resolve(previewComparison(preview,ids)) : compareStored(ids, controller.signal);
+    request.then(comparison => {
       if (!controller.signal.aborted) setResult({key, attempt, comparison});
     }).catch(() => {
       if (!controller.signal.aborted) {
@@ -45,7 +47,7 @@ export function CompareTable({ids, onClose, onOpen, onRemove}: {
     });
     return () => controller.abort();
     // ids is fully represented by key.
-  }, [key, attempt, enough]);
+  }, [key, attempt, enough, preview]);
   const current = result?.key === key && result.attempt === attempt ? result : null;
   const comparison = current && 'comparison' in current ? current.comparison : null;
   const error = current && 'error' in current ? current.error : null;

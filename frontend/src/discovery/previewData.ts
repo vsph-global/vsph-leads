@@ -1,0 +1,63 @@
+import type {Company} from './api';
+import type {CompanySummary, Comparison, FacetValue, Filters, SummaryPage} from '../search-compare/api';
+
+export type DiscoverPreviewScenario = 'normal' | 'empty' | 'loading' | 'error' | 'stale' | 'partial' | 'long-names' | 'large';
+export interface DiscoverPreview {
+  scenario: DiscoverPreviewScenario;
+  asOf: string;
+  records: readonly CompanySummary[];
+  profiles: readonly Company[];
+}
+const scenarios: DiscoverPreviewScenario[] = ['normal','empty','loading','error','stale','partial','long-names','large'];
+const examples = [
+  ['Cedar & Vale Dental','Dental clinic','Sample City'],
+  ['Northstar Fabrication','Manufacturing','Sample City'],
+  ['Juniper Wellness Studio','Wellness','Other City'],
+  ['Harborlight Software','Software','Sample City'],
+  ['Meridian Cycle Works','Retail','Other City'],
+  ['Blue Finch Accounting','Accounting','Sample City'],
+] as const;
+
+export function makeDiscoverPreview(value: string | null): DiscoverPreview {
+  const scenario = scenarios.find(s => s === value) ?? 'normal';
+  const asOf = '2026-12-14T06:00:00Z';
+  const count = scenario === 'empty' ? 0 : scenario === 'large' ? 58 : examples.length;
+  const records: CompanySummary[] = Array.from({length:count},(_,i) => {
+    const example = examples[i % examples.length];
+    const missing = i % 3 === 2 || (scenario === 'partial' && i % 2 === 1);
+    const business_name = scenario === 'long-names' && i === 0 ? 'Cedar & Vale Dental and Community Oral Health Research Partnership with a Long Registered Business Name' : example[0] + (i >= examples.length ? ' ' + (i+1) : '');
+    const website_url = missing ? null : 'https://preview-business-'+(i+1)+'.example.test/';
+    const website_status = missing ? 'not_discovered' : 'candidate_unverified';
+    return {id:'preview-discover-'+(i+1),business_name,website_url,website_status,website_resolution:website_status,
+      identity_resolution:'unresolved',industry:scenario === 'partial' && missing ? null : example[1],
+      city:missing ? null : example[2],region:null,country:missing ? null : 'Fictionland',
+      source_observation_count:0,evidence_count:missing ? 0 : 1,attributions:missing ? [] : ['Fictional preview fixture'],source_attributions:[],
+      eligibility:{status:missing?'missing_website':'candidate_unverified',reason:'Preview only; research cannot execute.'},latest_audit:null};
+  });
+  const profiles: Company[] = records.map(c => ({
+    id:c.id,business_name:c.business_name,website_url:c.website_url,website_status:c.website_status,
+    identity_status:'unresolved',industry:c.industry,city:c.city,region:c.region,country:c.country,
+    evidence:c.evidence_count ? [{id:c.id+'-evidence',company_id:c.id,source_type:'synthetic_seed',
+      source_url:c.website_url,attribution:'Fictional preview fixture',observed_at:asOf,verification_status:'unverified'}] : []
+  }));
+  return {scenario,asOf,records,profiles};
+}
+
+export function previewSearch(preview: DiscoverPreview,q:string,filters:Filters,offset:number): SummaryPage {
+  const term=q.trim().toLocaleLowerCase();
+  const queried=preview.records.filter(c=>!term || [c.business_name,c.website_url,c.industry,c.city,c.region,c.country].some(v=>v?.toLocaleLowerCase().includes(term)));
+  const fields=['industry','city','region','country'] as const;
+  const matches=(c:CompanySummary,except?:typeof fields[number])=>fields.every(f=>f===except||filters[f]===null||filters[f]===c[f])&&(filters.website===null||filters.website===c.website_status);
+  const facet=(field:typeof fields[number]):FacetValue[]=>{
+    const counts=new Map<string,number>();
+    queried.filter(c=>matches(c,field)).forEach(c=>{const value=c[field];if(value!==null)counts.set(value,(counts.get(value)??0)+1);});
+    return Array.from(counts,([value,count])=>({value,count})).sort((a,b)=>a.value.localeCompare(b.value));
+  };
+  const key=filters.sort==='name'?'business_name':filters.sort;
+  const sorted=queried.filter(c=>matches(c)).sort((a,b)=>(a[key]??'').localeCompare(b[key]??'')||a.id.localeCompare(b.id));
+  return {items:sorted.slice(offset,offset+25),total:sorted.length,offset,limit:25,as_of:preview.asOf,scope:{...filters,q},
+    facets:{industries:facet('industry'),cities:facet('city'),regions:facet('region'),countries:facet('country')}};
+}
+export function previewComparison(preview:DiscoverPreview,ids:string[]):Comparison {
+  return {as_of:preview.asOf,items:ids.flatMap(id=>preview.records.filter(c=>c.id===id)),missing:ids.filter(id=>!preview.records.some(c=>c.id===id))};
+}

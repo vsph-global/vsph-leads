@@ -41,8 +41,13 @@ def test_recorded_discovery_browser(tmp_path):
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(base+'/?view=discover')
                 expect(page.get_by_text('No stored businesses yet')).to_be_visible()
+                page.get_by_role('button', name='New research', exact=True).click()
+                preview = page.get_by_role('button', name='Preview recording')
+                preview.focus(); page.keyboard.press('Enter')
+                expect(page.get_by_role('heading', name='Effective recorded plan')).to_be_visible()
+                expect(page.get_by_text('No stored businesses yet')).to_be_visible()
                 run = page.get_by_role('button', name='Replay synthetic source')
-                run.focus(); page.keyboard.press('Enter')
+                run.click()
                 expect(page.get_by_text('Recorded discovery completed', exact=True)).to_be_visible()
                 expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()
                 expect(page.get_by_text('Source-linked aliases · identity unverified', exact=False)).to_be_visible()
@@ -53,10 +58,11 @@ def test_recorded_discovery_browser(tmp_path):
                 for value, outcome in [('blocked', 'Source access blocked'), ('quota', 'Source quota exhausted'),
                                        ('empty', 'No candidates in this recording'), ('error', 'Recorded source error'),
                                        ('unknown', 'Source coverage unknown'), ('partial', 'Partial recorded results')]:
-                    query.fill(value); run.click()
+                    query.fill(value); preview.click(); run.click()
                     expect(page.get_by_text(outcome, exact=True)).to_be_visible()
-                query.fill('forge refresh'); run.click()
+                query.fill('forge refresh'); preview.click(); run.click()
                 expect(page.get_by_text('Conflicting website hints · ambiguous', exact=True)).to_be_visible()
+                page.get_by_role('button', name='Stored intelligence', exact=True).click()
                 page.get_by_label('Search by business, website, industry or location').fill('forge')
                 page.get_by_role('button', name='Search', exact=True).click()
                 expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()
@@ -66,6 +72,21 @@ def test_recorded_discovery_browser(tmp_path):
                 # TCT-006 preserves the active stored-search query across reload.
                 expect(page.get_by_text('2 stored businesses', exact=True)).to_be_visible()
                 expect(page.get_by_label('Search by business, website, industry or location')).to_have_value('forge')
+                # The preview uses actual Discover, profile and comparison components without API traffic.
+                requests = []
+                page.on('request', lambda req: requests.append(req.url) if '/api/' in req.url else None)
+                page.goto(base+'/preview?view=discover&scenario=long-names')
+                expect(page.get_by_text('Fictional preview · read only')).to_be_visible()
+                expect(page.get_by_text('6 stored businesses', exact=True)).to_be_visible()
+                page.get_by_role('button', name='Cedar & Vale Dental and Community', exact=False).click()
+                expect(page.get_by_role('button', name='Audit', exact=True)).to_be_disabled()
+                page.get_by_role('button', name='Evidence', exact=True).click()
+                expect(page.get_by_text('Fictional preview fixture', exact=True).first).to_be_visible()
+                page.get_by_role('button', name='Back to results', exact=True).click()
+                page.get_by_role('button', name='New research', exact=True).click()
+                expect(page.get_by_text('Research actions are disabled in this isolated fictional preview.')).to_be_visible()
+                assert not requests, requests
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 assert not external, external
                 assert not errors, errors
             finally:

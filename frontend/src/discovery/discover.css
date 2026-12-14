@@ -88,3 +88,6 @@
 @media(max-width:850px){.discover-search-area{position:static}.discover-workspace{grid-template-columns:minmax(0,1fr)}.discover-page .discover-results{border-inline-end:0}.discover-workspace:not(.has-selection) .discover-detail,.discover-workspace.has-selection .discover-results{display:none}.discover-page .discover-detail{max-height:none;overflow:visible}.discover-rail{max-height:none;min-height:240px;overflow:visible}}
 @media(max-width:500px){.discover-page{padding:16px}.discover-heading{flex-wrap:wrap}.discover-search .facet{flex-basis:calc(50% - 8px)}.discover-search .search-row input{font-size:16px}.discover-search .facet select{font-size:16px}.discover-modes{width:100%}.discover-modes button{flex:1;min-width:0}.discover-page .profile-sections button{flex:0 1 auto}.discover-page .discover-detail{padding:14px}.discover-page button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){.discover-page .discover-modes button,.discover-page .ov-filter-indicator{transition:none}}
+
+.discover-preview-label{display:inline-block;color:var(--ov-amber);background:var(--ov-amber-tint);border-radius:5px;padding:7px 10px;font-size:12px;white-space:normal}
+.discover-page .profile-sections button:disabled{color:var(--ov-muted);opacity:.65}

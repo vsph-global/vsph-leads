@@ -104,17 +104,23 @@ function History({company}: {company: Company}) {
   </>;
 }
 
-export function CompanyProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string}) {
+export function CompanyProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}) {
   // Key the request UI by ID to reset section, attempt and focus when the selection changes.
-  return <SelectedProfile key={JSON.stringify([companyId,initialSection,initialRunId])} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged} initialSection={initialSection} initialRunId={initialRunId}/>;
+  return <SelectedProfile previewCompany={previewCompany} key={JSON.stringify([companyId,initialSection,initialRunId])} companyId={companyId} onClose={onClose} onQualificationChanged={onQualificationChanged} initialSection={initialSection} initialRunId={initialRunId}/>;
 }
-function SelectedProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string}) {
-  const [section, setSection] = useState<Section>(initialSection ?? 'Overview');
+function SelectedProfile({companyId, onClose, onQualificationChanged, initialSection, initialRunId, previewCompany}: {companyId: string; onClose: () => void; onQualificationChanged?: () => void; initialSection?: Section; initialRunId?: string; previewCompany?: Company | null}) {
+  const readOnly = previewCompany !== undefined;
+  const available = (item:Section) => !readOnly || item==='Overview' || item==='Evidence' || item==='History';
+  const [section, setSection] = useState<Section>(initialSection && available(initialSection) ? initialSection : 'Overview');
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({preventScroll: true}); }, []);
   useEffect(() => {
+    if (previewCompany !== undefined) {
+      setResult(previewCompany?.id === companyId ? {id:companyId,attempt,company:previewCompany} : {id:companyId,attempt,error:messages['not-found']});
+      return;
+    }
     const controller = new AbortController();
     getCompany(companyId, controller.signal).then(company => {
       if (!controller.signal.aborted) setResult({id: companyId, attempt, company});
@@ -122,7 +128,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
       if (!controller.signal.aborted) setResult({id: companyId, attempt, error: error instanceof ProfileError ? messages[error.code] : messages.unavailable});
     });
     return () => controller.abort();
-  }, [companyId, attempt]);
+  }, [companyId, attempt, previewCompany]);
   const current = result?.id === companyId && result.attempt === attempt ? result : null;
   const company = current && 'company' in current ? current.company : null;
   const error = current && 'error' in current ? current.error : null;
@@ -132,7 +138,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
     {!current && <p role="status">Retrieving stored identity and provenance…</p>}
     {error && <><p className="notice" role="alert">{error}</p><button className="secondary" onClick={() => {setAttempt(n=>n+1); heading.current?.focus();}}>Retry</button></>}
     {company && <><p className="profile-status">{identityStatus(company)} · {siteStatus(company)}</p>
-      <nav className="profile-sections" aria-label="Company detail sections">{sections.map(item => <button className="secondary" key={item} aria-pressed={section === item} onClick={() => {
+      <nav className="profile-sections" aria-label="Company detail sections">{sections.map(item => <button className="secondary" key={item} aria-pressed={section === item} disabled={!available(item)} title={available(item)?undefined:"Unavailable in read-only preview"} onClick={() => {
         setSection(item);
         const url = new URL(window.location.href);
         url.searchParams.set('section', item);
@@ -152,7 +158,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
         {section === 'Investigation' && <AdaptiveSection companyId={company.id} initialRunId={initialSection === 'Investigation' ? initialRunId : undefined}/>}
         {section === 'Review' && <><ReviewSection companyId={company.id}/><ExportPanel companyId={company.id}/></>}
         {section === 'Knowledge' && <KnowledgeSection/>}
-      </div><p className="profile-footer">Stored profile · Synthetic audit available only on explicit confirmation; contact research is bounded synthetic replay.</p>
+      </div><p className="profile-footer">{readOnly ? "Fictional read-only profile · research and review actions disabled." : "Stored profile · Synthetic audit available only on explicit confirmation; contact research is bounded synthetic replay."}</p>
     </>}
   </div>;
 }

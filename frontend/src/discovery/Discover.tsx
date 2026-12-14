@@ -2,6 +2,7 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {GlidingControl} from '../ui/GlidingControl';
 import {Icon} from '../ui/Icon';
 import './discover.css';
+import {previewSearch, type DiscoverPreview} from './previewData';
 import {defaultFilters, searchStored, type CompanySummary, type Facets, type Filters} from '../search-compare/api';
 import {CompareTable} from '../search-compare/CompareTable';
 import {SearchControls} from '../search-compare/Controls';
@@ -29,7 +30,7 @@ export type DiscoverContext = {query: string; filters: Filters; offset: number; 
 
 type LoadedPage = {key: string; items: CompanySummary[]; total: number; asOf: string; facets: Facets};
 
-export function Discover({compareOpen, setCompareOpen, onCampaign}: {compareOpen: boolean; setCompareOpen: (open: boolean) => void; onCampaign?: (skill:DraftRequest)=>void}) {
+export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: {compareOpen: boolean; setCompareOpen: (open: boolean) => void; onCampaign?: (skill:DraftRequest)=>void; preview?: DiscoverPreview}) {
   const [workspace, setWorkspace] = useState(() => readWorkspace(new URL(window.location.href)));
   const {query, offset, companyId} = workspace;
   const selected = companyId !== null;
@@ -37,12 +38,13 @@ export function Discover({compareOpen, setCompareOpen, onCampaign}: {compareOpen
   const section = (['Overview','Audit','Evidence','History','Contacts','Investigation','Opportunity','Review','Knowledge'] as const).find(s => s === params.get('section')) satisfies Section | undefined;
   const rawRun = params.get('run');
   const initialRunId = rawRun && /^[A-Za-z0-9_-]{1,80}$/.test(rawRun) ? rawRun : undefined;
-  const [view, setView] = useState<View>(readView);
+  const [view, setView] = useState<View>(() => preview ? {filters:defaultFilters,selected:[]} : readView());
   const {filters, selected: selectedIds} = view;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mode, setMode] = useState<SearchMode>('stored');
   const [researchOpened, setResearchOpened] = useState(false);
   const rail = useRef<HTMLDivElement>(null);
+  const detail = useRef<HTMLElement>(null);
   const railScroll = useRef(0);
   const context: DiscoverContext = {query, filters, offset, companyId, mode};
   const [selectionNotice, setSelectionNotice] = useState('');
@@ -66,7 +68,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign}: {compareOpen
   const facets = page?.facets ?? null;
   const scope = [query && 'Query: '+query, filters.industry, filters.city, filters.region, filters.country, filters.website && filters.website.replaceAll('_',' ')].filter(Boolean).join(' · ') || 'All stored businesses';
   const refreshing = loading && matches;
-  useEffect(() => { saveView(view); }, [view]);
+  useEffect(() => { if (!preview) saveView(view); }, [view, preview]);
   useEffect(() => {
     const nav = connectWorkspace((next, context) => {setWorkspace(next); setRestore(context);});
     navigation.current = nav;
@@ -76,13 +78,16 @@ export function Discover({compareOpen, setCompareOpen, onCampaign}: {compareOpen
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError('');
-    searchStored(query, filters, offset, controller.signal).then(result => {
+    if (preview?.scenario === 'loading') return () => controller.abort();
+    const request = preview ? preview.scenario === 'error' ? Promise.reject(new Error('Preview error')) : Promise.resolve(previewSearch(preview,query,filters,offset)) : searchStored(query, filters, offset, controller.signal);
+    request.then(result => {
       if (controller.signal.aborted) return;
       setPage({key, items: result.items, total: result.total, asOf: result.as_of, facets: result.facets});
+      if (preview?.scenario === 'stale') setError('Example refresh failed. The previous fictional snapshot is retained.');
     }).catch(() => { if (!controller.signal.aborted) setError('Unable to load stored records. Check the local service and retry.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [key, reload]);
+  }, [key, reload, preview]);
   useEffect(() => {
     if (!restore || selected || loading || (!matches && !error)) return;
     const frame = requestAnimationFrame(() => {
@@ -97,6 +102,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign}: {compareOpen
     return () => cancelAnimationFrame(frame);
   }, [restore, selected, loading, matches, error]);
   useLayoutEffect(() => {if (rail.current) rail.current.scrollTop = 0; railScroll.current = 0;}, [key]);
+  useLayoutEffect(() => {if (detail.current) detail.current.scrollTop = 0;}, [companyId, compareOpen]);
   function changeMode(next: SearchMode) {
     if (next === 'research') setResearchOpened(true);
     setMode(next);
@@ -106,6 +112,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign}: {compareOpen
     rankFocus.current = ranked ? id : null;
     setCompareOpen(false);
     navigation.current?.openCompany(id);
+    if (ranked) requestAnimationFrame(() => detail.current?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
   }
   function navigate(nextQuery: string, nextOffset: number) {
     navigation.current?.navigateResults(nextQuery, nextOffset);
@@ -130,9 +137,9 @@ export function Discover({compareOpen, setCompareOpen, onCampaign}: {compareOpen
   return <main className="discover-page">
     <header className="discover-heading">
       <div><h1>Discover</h1><p>Find stored businesses, inspect evidence and configure permitted research.</p></div>
-      <button className="secondary" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(open => !open)}>Provider settings</button>
+      {preview ? <span className="discover-preview-label">Fictional preview · read only</span> : <button className="secondary" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(open => !open)}>Provider settings</button>}
     </header>
-    {settingsOpen && <ProviderSettings/>}
+    {!preview && settingsOpen && <ProviderSettings/>}
     <div className="discover-search-area">
       <div className="discover-mode-row">
         <GlidingControl<SearchMode> value={mode} options={searchModes} onChange={changeMode} label="Discovery mode" className="discover-modes"/>
@@ -153,8 +160,8 @@ export function Discover({compareOpen, setCompareOpen, onCampaign}: {compareOpen
     </div>
     {researchOpened && <div className="discover-research" hidden={mode !== 'research'}>
       <div className="discover-research-intro"><h2>Configure research</h2><p>Live category or location discovery is unavailable. Use the existing typed skills to preview a plan, or explicitly replay an available fictional recording.</p></div>
-      <SkillLauncher companyId={context.companyId} onCampaign={onCampaign}/>
-      <RecordedDiscovery onPersisted={() => {setReload(n => n + 1);}}/>
+      {preview ? <p className="notice">Research actions are disabled in this isolated fictional preview.</p> : <><SkillLauncher companyId={context.companyId} onCampaign={onCampaign}/>
+      <RecordedDiscovery onPersisted={() => {setReload(n => n + 1);}}/></>}
     </div>}
     <div className={'workspace discover-workspace' + (selected || compareOpen ? ' has-selection' : '')}>
       <section className="results discover-results" aria-label="Business results" aria-busy={loading || (!matches && !error)}>
@@ -183,9 +190,9 @@ export function Discover({compareOpen, setCompareOpen, onCampaign}: {compareOpen
         </div>
         {matches && total > 25 && <div className="pagination"><button className="secondary" disabled={offset === 0 || loading} onClick={() => navigate(query, offset - 25)}>Previous</button><span>{offset + 1}–{Math.min(offset + 25, total)} of {total}</span><button className="secondary" disabled={offset + 25 >= total || offset >= 10000 || loading} onClick={() => navigate(query, offset + 25)}>Next</button></div>}
       </section>
-      <section className="detail discover-detail" aria-label="Business detail">
-        {compareOpen ? <CompareTable ids={selectedIds} onClose={() => setCompareOpen(false)} onOpen={id => openCompany(id)} onRemove={toggle}/> :
-         companyId !== null ? <CompanyProfile companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={() => navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/> :
+      <section className="detail discover-detail" aria-label="Business detail" ref={detail}>
+        {compareOpen ? <CompareTable preview={preview} ids={selectedIds} onClose={() => setCompareOpen(false)} onOpen={id => openCompany(id)} onRemove={toggle}/> :
+         companyId !== null ? <CompanyProfile previewCompany={preview ? preview.profiles.find(c=>c.id===companyId) ?? null : undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={() => navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/> :
          <div className="discover-summary">
            <div className="discover-summary-header"><h2>Stored intelligence</h2><p>{scope}</p></div>
            {matches ? <><div className="discover-summary-total"><strong>{total}</strong><span>businesses in this scope{error ? ' · stale snapshot' : ''}</span></div>
@@ -194,8 +201,8 @@ export function Discover({compareOpen, setCompareOpen, onCampaign}: {compareOpen
          </div>}
       </section>
     </div>
-    <details className="discover-ranked"><summary>Workspace-wide ranked opportunities</summary>
+    {!preview && <details className="discover-ranked"><summary>Workspace-wide ranked opportunities</summary>
       <RankedOpportunities refresh={qualificationRefresh} register={(id,b)=>{if(b)rankCards.current.set(id,b);else rankCards.current.delete(id);}} onOpen={id=>openCompany(id,true)}/>
-    </details>
+    </details>}
   </main>;
 }
