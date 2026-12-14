@@ -2,9 +2,10 @@ import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {GlidingControl} from '../ui/GlidingControl';
 import {Icon} from '../ui/Icon';
 import {SearchBox} from './SearchBox';
+import {facetSuggestions} from './searchHistory';
 import './discover.css';
 import {previewSearch, previewRanked, type DiscoverPreview} from './previewData';
-import {defaultFilters, searchStored, type CompanySummary, type Facets, type Filters} from '../search-compare/api';
+import {defaultFilters, searchStored, SEARCH_PAGE_SIZE, MAX_SEARCH_OFFSET, MAX_COMPARE_SELECTION, filterKeys, type CompanySummary, type Facets, type Filters} from '../search-compare/api';
 import {CompareTable} from '../search-compare/CompareTable';
 import {CompactSearchControls} from '../search-compare/Controls';
 import {ModelControl} from '../provider-settings/ModelControl';
@@ -14,7 +15,7 @@ import {RecordedDiscovery} from './RecordedDiscovery';
 import type {DraftRequest} from '../skill-draft/api';
 import {SkillLauncher} from '../skill-draft/SkillLauncher';
 import {RankedOpportunities} from '../qualification/Qualification';
-import {CompanyProfile, type Section} from '../company-profile/CompanyProfile';
+import {CompanyProfile, profileSections} from '../company-profile/CompanyProfile';
 import {initials, type ResearchSkill} from '../company-profile/intelligence';
 import {readWorkspace} from '../company-profile/profile';
 import {connectWorkspace, type ReturnContext} from '../company-profile/navigation';
@@ -38,7 +39,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   const {query, offset, companyId} = workspace;
   const selected = companyId !== null;
   const params = new URL(window.location.href).searchParams;
-  const section = (['Overview','Audit','Evidence','History','Contacts','Investigation','Opportunity','Review','Knowledge'] as const).find(s => s === params.get('section')) satisfies Section | undefined;
+  const section = profileSections.find(s => s === params.get('section'));
   const rawRun = params.get('run');
   const initialRunId = rawRun && /^[A-Za-z0-9_-]{1,80}$/.test(rawRun) ? rawRun : undefined;
   const [view, setView] = useState<View>(() => {
@@ -79,7 +80,8 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   const items = matches ? page.items : [];
   const total = matches ? page.total : 0;
   const facets = matches ? page.facets : null;
-  const scope = [query && 'Query: '+query, filters.industry, filters.city, filters.region, filters.country, filters.website && filters.website.replaceAll('_',' ')].filter(Boolean).join(' · ') || 'All stored businesses';
+  const activeFilterKeys=filterKeys.filter(key=>filters[key]!==null);
+  const suggestions=useMemo(()=>facetSuggestions(facets?{...facets}:null),[facets]);
   useEffect(() => { if (!preview) saveView(view); }, [view, preview]);
   useEffect(() => {
     if (!readHistoryFilters()) saveHistoryFilters(filters);
@@ -169,8 +171,8 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   }
   function toggle(id: string) {
     const picked = selectedIds.includes(id);
-    if (!picked && selectedIds.length >= 5) {
-      setSelectionNotice('Compare up to 5 stored businesses at a time.');
+    if (!picked && selectedIds.length >= MAX_COMPARE_SELECTION) {
+      setSelectionNotice(`Compare up to ${MAX_COMPARE_SELECTION} stored businesses at a time.`);
       return;
     }
     setSelectionNotice('');
@@ -179,14 +181,14 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   }
   const compareReady = selectedIds.length >= 2;
   const empty = matches && total===0 && !loading && !error;
-  const pristine = empty && scope==='All stored businesses';
+  const pristine = empty && !query && activeFilterKeys.length===0;
   const showContext=selected||compareOpen||mode==='research';
   return <main className="discover-page discover-v3 discover-v5 discover-omega">
     <h1 className="discover-sr-only">Discover</h1>
     <div className="discover-search-area">
       <div className="discover-compact-toolbar" ref={modeArea}>
         {resultView==='businesses'?<>
-          <SearchBox draft={draft} onDraft={setDraft} inputRef={searchInput} preview={Boolean(preview)} onSubmit={value=>{setCompareOpen(false);navigate(value,0);}}/>
+          <SearchBox draft={draft} onDraft={setDraft} inputRef={searchInput} preview={Boolean(preview)} suggestions={suggestions} onSubmit={value=>{setCompareOpen(false);navigate(value,0);}}/>
           <CompactSearchControls filters={filters} facets={facets} onChange={changeFilters}/>
         </>:<span className="discover-ranked-scope">Workspace-wide assessments</span>}
         <div className="discover-toolbar-actions">
@@ -194,7 +196,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
           <button type="button" className="discover-new-research" aria-label="New research" aria-expanded={mode==='research'} onClick={()=>{if(mode!=='research')openResearch();else composerHeading.current?.focus({preventScroll:true});}}>+ Research</button>
         </div>
       </div>
-      {resultView==='businesses'&&(['industry','city','region','country','website'] as const).some(key=>filters[key]!==null)&&<div className="discover-active-filters" aria-label="Active filters">{(['industry','city','region','country','website'] as const).filter(key=>filters[key]!==null).map(key=><button key={key} type="button" className="secondary" onClick={()=>changeFilters({...filters,[key]:null})} aria-label={'Remove '+key+' filter'}>{key==='website'?(filters.website==='not_discovered'?'Missing website':'Candidate website'):filters[key]} <Icon name="close"/></button>)}<button type="button" className="secondary" onClick={()=>changeFilters({...defaultFilters,sort:filters.sort})}>Clear filters</button></div>}
+      {resultView==='businesses'&&activeFilterKeys.length>0&&<div className="discover-active-filters" aria-label="Active filters">{activeFilterKeys.map(key=><button key={key} type="button" className="secondary" onClick={()=>changeFilters({...filters,[key]:null})} aria-label={'Remove '+key+' filter'}>{key==='website'?(filters.website==='not_discovered'?'Missing website':'Candidate website'):filters[key]} <Icon name="close"/></button>)}<button type="button" className="secondary" onClick={()=>changeFilters({...defaultFilters,sort:filters.sort})}>Clear filters</button></div>}
     </div>
     <div className={'workspace discover-workspace'+(showContext?' has-selection':'')+(pristine&&!showContext&&resultView==='businesses'?' is-first-use':'')}>
       <section className="results discover-results" aria-label="Business results" aria-busy={resultView==='businesses'&&(loading||(!matches&&!error))}>
@@ -227,7 +229,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
           </div>
           {rankedOpened&&<div hidden={resultView!=='ranked'} className="discover-ranked"><RankedOpportunities previewItems={rankedPreview} compact onBrowse={()=>changeResultView('businesses')} refresh={qualificationRefresh} register={(id,b)=>{if(b)rankCards.current.set(id,b);else rankCards.current.delete(id);}} onOpen={id=>openCompany(id,true)}/></div>}
         </div>
-        {resultView==='businesses'&&matches&&total>25&&<div className="pagination"><button className="secondary" disabled={offset===0||loading} onClick={()=>navigate(query,offset-25)}>Previous</button><span>{offset+1}–{Math.min(offset+25,total)} of {total}</span><button className="secondary" disabled={offset+25>=total||offset>=10000||loading} onClick={()=>navigate(query,offset+25)}>Next</button></div>}
+        {resultView==='businesses'&&matches&&total>SEARCH_PAGE_SIZE&&<div className="pagination"><button className="secondary" disabled={offset===0||loading} onClick={()=>navigate(query,offset-SEARCH_PAGE_SIZE)}>Previous</button><span>{offset+1}–{Math.min(offset+SEARCH_PAGE_SIZE,total)} of {total}</span><button className="secondary" disabled={offset+SEARCH_PAGE_SIZE>=total||offset>=MAX_SEARCH_OFFSET||loading} onClick={()=>navigate(query,offset+SEARCH_PAGE_SIZE)}>Next</button></div>}
       </section>
       <section className={`detail discover-detail${mode!=='research'&&!compareOpen&&companyId===null?' is-unselected':''}`} aria-label="Business detail" ref={detail}>
         <div hidden={mode==='research'}>

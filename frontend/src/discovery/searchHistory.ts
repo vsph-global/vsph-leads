@@ -1,7 +1,6 @@
 // Session-only, bounded history. Preview has its own namespace.
 export const MAX_QUERY=200;
 const LIMIT=5;
-const IDEAS=['Startup','Software','Dental','Small business'] as const;
 const key=(preview:boolean)=>preview?'vsphDiscoverPreviewRecentV1':'vsphDiscoverRecentV1';
 export const normalizeQuery=(value:string)=>value.trim().slice(0,MAX_QUERY);
 const folded=(value:string)=>value.toLowerCase();
@@ -35,11 +34,20 @@ export function rememberSearch(recent:string[],value:string):string[]{
   const query=normalizeQuery(value);
   return query?validateHistory([query,...recent]):recent;
 }
-export function buildSuggestions(draft:string,recent:string[]){
+// Suggestions are grounded in the current result scope, not guessed industries.
+export function facetSuggestions(facets:Record<string,readonly {value:string;count:number}[]>|null):string[]{
+  const candidates=new Map<string,{value:string;count:number}>();
+  for(const entries of Object.values(facets??{}))for(const entry of entries){
+    const value=normalizeQuery(entry.value),id=folded(value);
+    if(value&&entry.count>0&&entry.count>(candidates.get(id)?.count??0))candidates.set(id,{value,count:entry.count});
+  }
+  return [...candidates.values()].sort((a,b)=>b.count-a.count||a.value.localeCompare(b.value)).map(entry=>entry.value);
+}
+export function buildSuggestions(draft:string,recent:string[],candidates:readonly string[]=[]){
   const query=normalizeQuery(draft),needle=folded(query);
   const matches=(value:string)=>folded(value).includes(needle);
   const history=recent.filter(matches);
-  const ideas=IDEAS.filter(value=>matches(value)&&!recent.some(r=>folded(r)===folded(value)));
+  const ideas=candidates.filter(value=>matches(value)&&!recent.some(r=>folded(r)===folded(value))).slice(0,LIMIT);
   const custom=query&&![...history,...ideas].some(value=>folded(value)===needle)?query:null;
   return {history,ideas,custom};
 }

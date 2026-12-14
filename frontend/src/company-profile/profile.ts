@@ -1,4 +1,6 @@
 import type {Company, Evidence, SourceDetails} from '../discovery/api';
+import {SEARCH_PAGE_SIZE,MAX_SEARCH_OFFSET} from '../search-compare/api';
+import {MAX_QUERY} from '../discovery/searchHistory';
 
 export class ProfileError extends Error {
   constructor(readonly code: 'invalid-id' | 'not-found' | 'unavailable' | 'invalid-response') {
@@ -81,10 +83,10 @@ export async function getCompany(id: string, signal: AbortSignal, request: typeo
 
 export interface WorkspaceLocation {query: string; offset: number; companyId: string | null}
 export function readWorkspace(url: URL): WorkspaceLocation {
-  const query = (url.searchParams.get('q') ?? '').slice(0, 200);
+  const query = (url.searchParams.get('q') ?? '').slice(0, MAX_QUERY);
   const raw = url.searchParams.get('offset') ?? '0';
   const offset = /^\d+$/.test(raw) ? Number(raw) : 0;
-  return {query, offset: Number.isInteger(offset) && offset <= 10000 && offset % 25 === 0 ? offset : 0,
+  return {query, offset: Number.isInteger(offset) && offset <= MAX_SEARCH_OFFSET && offset % SEARCH_PAGE_SIZE === 0 ? offset : 0,
     companyId: url.searchParams.get('company')};
 }
 export function workspaceUrl(base: URL, state: WorkspaceLocation): URL {

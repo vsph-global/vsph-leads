@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeQuery,validateHistory,rememberSearch,buildSuggestions,readHistory,saveHistory} from './src/discovery/searchHistory.ts';
+import {normalizeQuery,validateHistory,rememberSearch,buildSuggestions,facetSuggestions,readHistory,saveHistory} from './src/discovery/searchHistory.ts';
 
 test('query normalization trims and caps length',()=>{
   assert.equal(normalizeQuery('  Dental  '),'Dental');
@@ -18,11 +18,19 @@ test('history is capped at five in most-recent order',()=>{
   assert.deepEqual(rememberSearch(['a'],' '),['a']);
 });
 test('suggestions filter, deduplicate, and retain custom queries',()=>{
-  assert.deepEqual(buildSuggestions('den',['Dental','Software']),{history:['Dental'],ideas:[],custom:'den'});
-  assert.deepEqual(buildSuggestions('Dental',['dental']),{history:['dental'],ideas:[],custom:null});
-  assert.deepEqual(buildSuggestions('Startup',[]),{history:[],ideas:['Startup'],custom:null});
-  assert.deepEqual(buildSuggestions('unknown',[]),{history:[],ideas:[],custom:'unknown'});
-  assert.deepEqual(buildSuggestions('', ['Dental']).ideas,['Startup','Software','Small business']);
+  const candidates=['Dental','Software','Retail'];
+  assert.deepEqual(buildSuggestions('den',['Dental','Software'],candidates),{history:['Dental'],ideas:[],custom:'den'});
+  assert.deepEqual(buildSuggestions('Dental',['dental'],candidates),{history:['dental'],ideas:[],custom:null});
+  assert.deepEqual(buildSuggestions('Retail',[],candidates),{history:[],ideas:['Retail'],custom:null});
+  assert.deepEqual(buildSuggestions('unknown',[],candidates),{history:[],ideas:[],custom:'unknown'});
+  assert.deepEqual(buildSuggestions('', ['Dental'],candidates).ideas,['Software','Retail']);
+  assert.deepEqual(buildSuggestions('', []).ideas,[]);
+  assert.equal(buildSuggestions('', [],['a','b','c','d','e','f']).ideas.length,5);
+});
+test('facet suggestions use only real positive-count values, deduplicated by case',()=>{
+  assert.deepEqual(facetSuggestions(null),[]);
+  assert.deepEqual(facetSuggestions({industries:[{value:'Robotics',count:4},{value:'Retail',count:1},{value:'Unused',count:0}],cities:[{value:' robotics ',count:3},{value:'Pune',count:8}]}),['Pune','Robotics','Retail']);
+  assert.deepEqual(facetSuggestions({industries:[],cities:[]}),[]);
 });
 test('session keys are isolated, clearable and tolerant of malformed or blocked storage',()=>{
   const data=new Map();

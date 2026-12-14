@@ -2,13 +2,13 @@ import {useEffect,useLayoutEffect,useRef,useState,type KeyboardEvent,type RefObj
 import {Icon} from '../ui/Icon';
 import {MAX_QUERY,buildSuggestions,normalizeQuery,readHistory,rememberSearch,saveHistory} from './searchHistory';
 
-type Props={draft:string;onDraft:(value:string)=>void;onSubmit:(value:string)=>void;inputRef:RefObject<HTMLInputElement|null>;preview:boolean};
-export function SearchBox({draft,onDraft,onSubmit,inputRef,preview}:Props){
+type Props={draft:string;onDraft:(value:string)=>void;onSubmit:(value:string)=>void;inputRef:RefObject<HTMLInputElement|null>;preview:boolean;suggestions:readonly string[]};
+export function SearchBox({draft,onDraft,onSubmit,inputRef,preview,suggestions}:Props){
   const [open,setOpen]=useState(false);
   const [recent,setRecent]=useState(()=>readHistory(preview));
   const form=useRef<HTMLFormElement>(null),panel=useRef<HTMLDivElement>(null);
   const composing=useRef(false);
-  const {history,ideas,custom}=buildSuggestions(draft,recent);
+  const {history,ideas,custom}=buildSuggestions(draft,recent,suggestions);
   const visible=open&&Boolean(history.length||ideas.length||custom);
 
   function updateRecent(values:string[]){

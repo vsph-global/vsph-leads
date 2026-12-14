@@ -18,12 +18,13 @@ import {ReviewSection} from '../review-collections/ReviewSection';
 import {ExportPanel} from '../review-export/ExportPanel';
 import {KnowledgeSection} from '../knowledge-versioning/KnowledgeSection';
 
-export type Section = 'Overview' | 'Audit' | 'Evidence' | 'History' | 'Contacts' | 'Investigation' | 'Opportunity' | 'Review' | 'Knowledge';
+const domainSections={Intelligence:['Overview','Knowledge'],Evidence:['Evidence','History'],Research:['Audit','Contacts','Investigation'],Opportunity:['Opportunity','Review']} as const;
+export type Section=typeof domainSections[keyof typeof domainSections][number];
+export const profileSections:readonly Section[]=Object.values(domainSections).flat();
 type Result = {id: string; attempt: number; company: Company} | {id: string; attempt: number; error: string};
 type Domain='Intelligence'|'Evidence'|'Research'|'Opportunity';
 const domains:readonly (readonly [Domain,string])[]=[['Intelligence','Intelligence'],['Evidence','Evidence'],['Research','Research'],['Opportunity','Opportunity']];
-const domainSections:Record<Domain,readonly Section[]>={Intelligence:['Overview','Knowledge'],Evidence:['Evidence','History'],Research:['Audit','Contacts','Investigation'],Opportunity:['Opportunity','Review']};
-const domainFor=(s:Section):Domain=>domains.find(([d])=>domainSections[d].includes(s))?.[0]??'Intelligence';
+const domainFor=(s:Section):Domain=>domains.find(([d])=>(domainSections[d] as readonly Section[]).includes(s))?.[0]??'Intelligence';
 type ProfileContext={summary?:CompanySummary;previewAssessment?:Opportunity;onResearch?:(target:{id:string;name:string},skill?:ResearchSkill)=>void;assessmentRevision?:number};
 const messages = {
   'invalid-id': 'The company link is missing or invalid.',

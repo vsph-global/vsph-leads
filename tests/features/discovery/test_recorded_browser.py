@@ -28,7 +28,7 @@ def assert_unified_search(page, base):
     expect(panel).to_be_visible()
     expect(panel.get_by_role('button', name='Dental Clinics', exact=True)).to_be_visible()
     expect(panel.get_by_text('Production only', exact=True)).to_have_count(0)
-    expect(panel.get_by_role('button', name='Dental', exact=True)).to_be_visible()
+    expect(panel.get_by_role('button', name='Dental clinic', exact=True)).to_be_visible()
     expect(panel).to_have_css('animation-name', 'none')
     page.keyboard.press('ArrowDown')
     expect(panel.get_by_role('button', name='Dental Clinics', exact=True)).to_be_focused()
@@ -77,7 +77,8 @@ def assert_unified_search(page, base):
     page.evaluate("sessionStorage.setItem('vsphDiscoverPreviewRecentV1','{broken')")
     page.goto(preview_url)
     search.click()
-    expect(panel.get_by_role('button',name='Startup',exact=True)).to_be_visible()
+    expect(panel.get_by_role('button',name='Software',exact=True)).to_be_visible()
+    expect(panel.get_by_role('button',name='Startup',exact=True)).to_have_count(0)
     page.evaluate("""() => {
         for(const method of ['getItem','setItem','removeItem']){
             const original=Storage.prototype[method];

@@ -6,6 +6,11 @@ export interface Filters {
   industry: string | null; city: string | null; region: string | null; country: string | null;
   website: WebsiteStatus | null; sort: Sort;
 }
+// Client policy mirrors the validated search/compare API bounds.
+export const SEARCH_PAGE_SIZE=25;
+export const MAX_SEARCH_OFFSET=10000;
+export const MAX_COMPARE_SELECTION=5;
+export const filterKeys=['industry','city','region','country','website'] as const;
 export const defaultFilters: Filters = {industry: null, city: null, region: null, country: null, website: null, sort: 'name'};
 export interface FacetValue {value: string; count: number}
 export interface Facets {industries: FacetValue[]; cities: FacetValue[]; regions: FacetValue[]; countries: FacetValue[]}
@@ -31,9 +36,9 @@ export interface SummaryPage {
 }
 export interface Comparison {as_of: string; items: CompanySummary[]; missing: string[]}
 export const sorts: Sort[] = ['name', 'city', 'industry', 'country'];
-const websiteStatuses: WebsiteStatus[] = ['candidate_unverified', 'not_discovered'];
+export const websiteStatuses: WebsiteStatus[] = ['candidate_unverified', 'not_discovered'];
 const identities: IdentityResolution[] = ['unresolved', 'source_linked', 'ambiguous'];
-const websiteResolutions: WebsiteResolution[] = ['candidate_unverified', 'not_discovered', 'ambiguous'];
+const websiteResolutions: WebsiteResolution[] = [...websiteStatuses, 'ambiguous'];
 const auditStatuses: LatestAudit['status'][] = ['completed', 'partial', 'blocked', 'error'];
 const eligibilityStatuses: Eligibility['status'][] = ['supported_fixture', 'candidate_unverified',
   'conflicting_website', 'missing_website', 'ambiguous_identity', 'policy_denied'];
@@ -85,8 +90,8 @@ function summary(value: unknown): value is CompanySummary {
 
 export async function searchStored(q: string, filters: Filters, offset: number,
                                    signal: AbortSignal): Promise<SummaryPage> {
-  const params = new URLSearchParams({q, offset: String(offset), limit: '25', sort: filters.sort});
-  for (const key of ['industry', 'city', 'region', 'country', 'website'] as const) {
+  const params = new URLSearchParams({q, offset: String(offset), limit: String(SEARCH_PAGE_SIZE), sort: filters.sort});
+  for (const key of filterKeys) {
     const value = filters[key];
     if (value !== null) params.set(key, value);
   }

@@ -1,6 +1,6 @@
 import type {Company} from './api';
 import type {Opportunity} from '../qualification/api';
-import type {CompanySummary, Comparison, FacetValue, Filters, SummaryPage} from '../search-compare/api';
+import {SEARCH_PAGE_SIZE,type CompanySummary,type Comparison,type FacetValue,type Filters,type SummaryPage} from '../search-compare/api';
 
 export type DiscoverPreviewScenario = 'normal' | 'empty' | 'loading' | 'error' | 'stale' | 'partial' | 'long-names' | 'large' | 'decision-states';
 export interface DiscoverPreview {
@@ -66,7 +66,7 @@ export function previewSearch(preview: DiscoverPreview,q:string,filters:Filters,
   };
   const key=filters.sort==='name'?'business_name':filters.sort;
   const sorted=queried.filter(c=>matches(c)).sort((a,b)=>(a[key]??'').localeCompare(b[key]??'')||a.id.localeCompare(b.id));
-  return {items:sorted.slice(offset,offset+25),total:sorted.length,offset,limit:25,as_of:preview.asOf,scope:{...filters,q},
+  return {items:sorted.slice(offset,offset+SEARCH_PAGE_SIZE),total:sorted.length,offset,limit:SEARCH_PAGE_SIZE,as_of:preview.asOf,scope:{...filters,q},
     facets:{industries:facet('industry'),cities:facet('city'),regions:facet('region'),countries:facet('country')}};
 }
 export function previewComparison(preview:DiscoverPreview,ids:string[]):Comparison {
