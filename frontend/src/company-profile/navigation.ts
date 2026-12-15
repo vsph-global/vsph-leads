@@ -22,7 +22,7 @@ export function connectWorkspace(onChange: (location: WorkspaceLocation, restore
   let previous = current();
   const originalRestoration = history.scrollRestoration;
   history.scrollRestoration = 'manual';
-  const sameScope = (a: WorkspaceLocation, b: WorkspaceLocation) => a.query === b.query && a.offset === b.offset;
+  const sameScope = (a: WorkspaceLocation, b: WorkspaceLocation) => a.query === b.query && a.offset === b.offset && Boolean(a.submitted) === Boolean(b.submitted);
   function write(mode: 'push' | 'replace', next: WorkspaceLocation, marker: Entry | null) {
     const url = workspaceUrl(new URL(browser.location.href), next);
     const state = {...history.state,[entryKey]: marker};
@@ -67,9 +67,9 @@ export function connectWorkspace(onChange: (location: WorkspaceLocation, restore
         notify(true);
       }
     },
-    navigateResults(query: string, offset: number, force = false) {
+    navigateResults(query: string, offset: number, force = false, submitted = true) {
       const location = current();
-      const next = {query, offset, companyId: null};
+      const next = {query, offset, companyId: null, submitted};
       if (!force && sameScope(location, next) && location.companyId === null) return;
       // Search/page changes are real navigation, not a side effect of fetching a profile.
       write('push', next, null);

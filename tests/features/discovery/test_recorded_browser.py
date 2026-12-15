@@ -11,7 +11,7 @@ from vsph_leads.db import ROOT
 
 
 def assert_unified_search(page, base):
-    preview_url = base + '/preview?view=discover'
+    preview_url = base + '/preview?view=discover&q='
     page.goto(preview_url)
     page.emulate_media(reduced_motion='reduce')
     page.evaluate("""() => {
@@ -129,24 +129,25 @@ def test_recorded_discovery_browser(tmp_path):
                 page.on('request', lambda r: external.append(r.url) if not r.url.startswith(base + '/') else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(base+'/?view=discover')
-                expect(page.get_by_text('No stored businesses yet')).to_be_visible()
+                expect(page.get_by_role('heading', name='Find your next opportunity.')).to_be_visible()
                 rail = page.get_by_role('region', name='Business results')
-                initial_top = rail.bounding_box()['y']
+                expect(rail).not_to_be_visible()
+                toolbar = page.locator('.discover-compact-toolbar')
+                initial_top = toolbar.bounding_box()['y']
                 page.get_by_role('button', name='New research', exact=True).click()
                 page.get_by_role('button', name='Recorded discovery', exact=True).click()
-                assert abs(rail.bounding_box()['y'] - initial_top) <= 2
+                assert abs(toolbar.bounding_box()['y'] - initial_top) <= 2
                 preview = page.get_by_role('button', name='Preview recording')
                 preview.focus(); page.keyboard.press('Enter')
                 expect(page.get_by_role('heading', name='Effective recorded plan')).to_be_visible()
-                expect(page.get_by_text('No stored businesses yet')).to_be_visible()
+                expect(rail).not_to_be_visible()
                 run = page.get_by_role('button', name='Replay synthetic source')
                 run.click()
                 expect(page.get_by_text('Recorded discovery completed', exact=True)).to_be_visible()
-                expect(page.locator('.discover-rail .result-row')).to_have_count(2)
-                expect(page.get_by_text('Source-linked aliases · identity unverified', exact=False)).to_be_visible()
+                expect(page.locator('.discover-rail .result-row')).to_have_count(0)
                 run.click()
                 expect(page.get_by_text('Recorded discovery completed', exact=True)).to_be_visible()
-                expect(page.locator('.discover-rail .result-row')).to_have_count(2)
+                expect(page.locator('.discover-rail .result-row')).to_have_count(0)
                 query = page.get_by_label('Recorded query', exact=True)
                 for value, outcome in [('blocked', 'Source access blocked'), ('quota', 'Source quota exhausted'),
                                        ('empty', 'No candidates in this recording'), ('error', 'Recorded source error'),
@@ -154,11 +155,13 @@ def test_recorded_discovery_browser(tmp_path):
                     query.select_option(value); preview.click(); run.click()
                     expect(page.get_by_text(outcome, exact=True)).to_be_visible()
                 query.select_option('forge refresh'); preview.click(); run.click()
-                expect(page.get_by_text('Conflicting website hints · ambiguous', exact=True)).to_be_visible()
+                expect(rail).not_to_be_visible()
                 page.get_by_role('button', name='Close research', exact=True).click()
                 page.get_by_label('Search by business, website, industry or location').fill('forge')
                 page.get_by_role('button', name='Search', exact=True).click()
                 expect(page.locator('.discover-rail .result-row')).to_have_count(2)
+                expect(page.get_by_text('Conflicting website hints · ambiguous', exact=True)).to_be_visible()
+                expect(page.get_by_text('Source-linked aliases · identity unverified', exact=False)).to_be_visible()
                 page.set_viewport_size({'width': 390, 'height': 844})
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 page.reload()
@@ -168,7 +171,7 @@ def test_recorded_discovery_browser(tmp_path):
                 # The preview uses actual Discover, profile and comparison components without API traffic.
                 requests = []
                 page.on('request', lambda req: requests.append(req.url) if '/api/' in req.url else None)
-                page.goto(base+'/preview?view=discover&scenario=long-names')
+                page.goto(base+'/preview?view=discover&scenario=long-names&q=')
                 expect(page.get_by_label('Preview environment')).to_be_visible()
                 expect(page.locator('.discover-rail .result-row')).to_have_count(6)
                 header = page.locator('.discover-results-head')
@@ -177,18 +180,10 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(header.get_by_role('button', name='Refresh', exact=True)).to_have_count(0)
                 expect(header.get_by_role('button', name='Last updated', exact=True)).to_have_count(0)
                 expect(header.get_by_text('6 stored businesses', exact=True)).to_have_count(0)
-                empty_detail = page.locator('.discover-summary')
-                expect(empty_detail.get_by_role('heading', name='Select a business', exact=True)).to_be_visible()
-                expect(empty_detail.locator('svg')).to_have_count(1)
-                expect(empty_detail.locator('dl')).to_have_count(0)
-                assert empty_detail.evaluate("""el => {
-                    const pane = el.closest('.discover-detail').getBoundingClientRect();
-                    const icon = el.querySelector('svg').getBoundingClientRect();
-                    const title = el.querySelector('h2').getBoundingClientRect();
-                    return pane.height>=300
-                        && Math.abs((title.left+title.right)/2-(icon.left+icon.right)/2)<1.5
-                        && Math.abs((title.left+title.right)/2-(pane.left+pane.right)/2)<2
-                        && Math.abs((icon.top+title.bottom)/2-(pane.top+pane.bottom)/2)<2;
+                expect(page.get_by_role('region', name='Business detail')).not_to_be_visible()
+                assert rail.evaluate("""el => {
+                    const r=el.getBoundingClientRect(), pane=el.closest('.discover-workspace').getBoundingClientRect();
+                    return Math.abs(r.width-pane.width)<3;
                 }""")
                 # Industry avatars use local SVGs, not remote or invented logos.
                 for label, icon in [('Blue Finch Accounting','accounting'),('Cedar & Vale Dental','health'),('Harborlight Software','software'),('Juniper Wellness Studio','wellness'),('Meridian Cycle Works','retail'),('Northstar Fabrication','manufacturing')]:
@@ -325,7 +320,7 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(ranked.locator('.ranked-row')).to_have_count(3)
                 expect(ranked.locator('details')).to_have_count(0)
                 expect(ranked.locator('.rank-coverage')).to_have_count(3)
-                expect(page.get_by_role('heading',name='Select an assessment')).to_be_visible()
+                expect(page.get_by_role('region', name='Business detail')).not_to_be_visible()
                 first_ranked=ranked.locator('.ranked-row').first.get_by_role('button')
                 first_ranked.click()
                 expect(first_ranked).to_have_attribute('aria-pressed','true')
@@ -346,7 +341,7 @@ def test_recorded_discovery_browser(tmp_path):
                 page.get_by_role('button',name='Businesses',exact=True).click()
                 expect(search).to_have_value('Northstar')
                 expect(page.locator('.discover-rail .result-row')).to_have_count(1)
-                page.goto(base+'/preview?view=discover&scenario=large')
+                page.goto(base+'/preview?view=discover&scenario=large&q=')
                 page.get_by_role('button',name='Ranked',exact=True).click()
                 expect(ranked.locator('.ranked-row')).to_have_count(10)
                 search.fill('Harborlight Software 58')
@@ -354,8 +349,8 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(ranked.locator('.ranked-row')).to_have_count(1)
                 expect(ranked.locator('.ranked-row').first).to_contain_text('Harborlight Software 58')
                 assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
-                page.goto(base+'/preview?view=discover&scenario=decision-states&company=preview-discover-1')
-                expect(page.get_by_role('heading', name='Select a business', exact=True)).to_be_visible()
+                page.goto(base+'/preview?view=discover&scenario=decision-states&q=&company=preview-discover-1')
+                expect(page.get_by_role('region', name='Business detail')).not_to_be_visible()
                 assert 'company=' not in page.url
                 first = page.get_by_role('button', name='Cedar & Vale Dental', exact=False)
                 first.focus()
@@ -365,7 +360,7 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(heading).to_have_css('outline-style', 'none')
                 expect(page.get_by_role('heading', name='Resolve conflicting evidence')).to_be_visible()
                 page.reload()
-                expect(page.get_by_role('heading', name='Select a business', exact=True)).to_be_visible()
+                expect(page.get_by_role('region', name='Business detail')).not_to_be_visible()
                 assert 'company=' not in page.url
                 page.get_by_role('button', name='Northstar Fabrication', exact=False).click()
                 expect(page.get_by_role('heading', name='Review measured findings')).to_be_visible()
@@ -377,7 +372,9 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(page.get_by_label('Research query (required)')).to_have_value('Juniper Wellness Studio')
                 page.goto(base+'/preview')
                 page.get_by_role('button', name='Workspace Discover').click()
-                expect(page.get_by_role('heading', name='Select a business', exact=True)).to_be_visible()
+                expect(page.get_by_role('heading', name='Find your next opportunity.')).to_be_visible()
+                expect(page.locator('.discover-rail .result-row')).to_have_count(0)
+                expect(page.get_by_role('region', name='Business detail')).not_to_be_visible()
                 assert 'company=' not in page.url
                 assert not requests, requests
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

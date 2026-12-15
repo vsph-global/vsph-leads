@@ -112,7 +112,7 @@ export function WorkspaceApp() {
       </nav>
     </aside>
     <div className="workspace-body">
-      {surface!=='overview'&&<header className="workspace-topbar"><strong>{destinations.find(item=>item.id===surface)?.label}</strong></header>}
+      {surface!=='overview'&&surface!=='discover'&&<header className="workspace-topbar"><strong>{destinations.find(item=>item.id===surface)?.label}</strong></header>}
       <div id="workspace-content" className="workspace-content" tabIndex={-1}>
     {surface==='overview'?<Overview {...callbacks} previewData={previewData} previewScenario={scenario}/>:surface==='campaigns'?
       <Campaigns key={campaignKey} initialSkill={campaignSkill} initialRunId={campaignSkill?undefined:selectedCampaign()}
