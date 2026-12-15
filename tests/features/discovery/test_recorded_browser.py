@@ -237,9 +237,10 @@ def test_recorded_discovery_browser(tmp_path):
                 }""")
                 page.set_viewport_size({'width': 1536, 'height': 864})
                 assert rail.evaluate("""el => {
-                    const r=el.getBoundingClientRect(), pane=el.closest('.discover-workspace').getBoundingClientRect();
+                    const workspace=el.closest('.discover-workspace');
+                    const r=el.getBoundingClientRect(), pane=workspace.getBoundingClientRect();
                     return r.width>=340 && r.width<=441 && r.width<pane.width*.5
-                        && getComputedStyle(pane).backgroundColor==='rgba(0, 0, 0, 0)';
+                        && getComputedStyle(workspace).backgroundColor==='rgba(0, 0, 0, 0)';
                 }""")
                 # Fixed column axes are independent of the lengths of the industry and status labels.
                 assert rows.evaluate_all("""els => {
