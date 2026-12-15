@@ -64,8 +64,15 @@ def assert_unified_search(page, base):
     expect(search).to_be_focused()
     search.click()
     expect(panel).to_be_visible()
-    page.get_by_role('button', name='Businesses', exact=True).click()
+    # The autocomplete intentionally overlays the left rail. Click the exposed canvas,
+    # not a covered button; this exercises genuine pointer dismissal.
+    canvas = page.locator('.discover-workspace').bounding_box()
+    assert canvas is not None
+    point = {'x': canvas['x'] + canvas['width'] - 12, 'y': canvas['y'] + 12}
+    assert page.evaluate("""p => !document.elementFromPoint(p.x,p.y)?.closest('.discover-suggestions')""", point)
+    page.mouse.click(point['x'], point['y'])
     expect(panel).to_have_count(0)
+    page.get_by_role('button', name='Businesses', exact=True).click()
     for viewport in [{'width':390,'height':844},{'width':1280,'height':480},{'width':1536,'height':864}]:
         page.set_viewport_size(viewport)
         search.fill('x' * 200)
@@ -210,7 +217,6 @@ def test_recorded_discovery_browser(tmp_path):
                     const xs = els.map(el => el.querySelector('.discover-row-content').getBoundingClientRect().left);
                     return Math.max(...xs) - Math.min(...xs) < 1.5;
                 }""")
-                previous_viewport = page.viewport_size
                 page.set_viewport_size({'width': 1536, 'height': 864})
                 assert rail.evaluate("""el => {
                     const r=el.getBoundingClientRect(), pane=el.closest('.discover-workspace').getBoundingClientRect();
@@ -262,8 +268,7 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(shape).to_have_css('border-radius', '50%')
                 check.uncheck()
                 page.emulate_media(reduced_motion='no-preference')
-                if previous_viewport:
-                    page.set_viewport_size(previous_viewport)
+                # The side-by-side selected-row hover assertion requires desktop.
                 page.get_by_role('button', name='Cedar & Vale Dental and Community', exact=False).click()
                 expect(page.get_by_role('region', name='Intelligence snapshot')).to_be_visible()
                 expect(page.locator('.profile-identity .business-avatar svg[data-icon="health"]')).to_be_visible()

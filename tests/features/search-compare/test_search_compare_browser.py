@@ -88,6 +88,7 @@ def test_facet_compare_and_context(tmp_path):
                 expect(apply).to_be_disabled()
                 expect(page.get_by_label('City')).to_have_value('')
                 page.get_by_label('City').select_option('Sample City')
+                # Exercise Escape even when a previously focused control became disabled.
                 page.keyboard.press('Escape')
                 expect(panel).to_have_count(0)
                 expect(trigger).to_be_focused()

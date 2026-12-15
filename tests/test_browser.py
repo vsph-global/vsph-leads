@@ -153,7 +153,7 @@ def test_discover_browser(tmp_path):
                 page.get_by_label('Search by business, website, industry or location').fill('absent')
                 page.get_by_role('button', name='Search', exact=True).click()
                 expect(page.get_by_text('No matching businesses')).to_be_visible()
-                page.get_by_role('button', name='Clear search').click()
+                page.get_by_role('button', name='Clear search', exact=True).click()
                 expect(card).to_have_count(0)
                 expect(page.get_by_role('heading', name='What are you looking for?')).to_be_visible()
                 page.get_by_label('Search by business, website, industry or location').fill('Aster')

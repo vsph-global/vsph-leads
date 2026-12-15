@@ -57,7 +57,8 @@ export function WorkspaceApp() {
     return () => window.removeEventListener('popstate', pop);
   }, [previewData,discoverPreview]);
   function navigate(next: Surface, target?: {id: string; section: string; runId?: string}) {
-    if((previewData||discoverPreview)&&(next==='discover'||next==='overview')&&surface!==next){
+    // Preview record inspection must stay in its own fictional dataset.
+    if(!target&&(previewData||discoverPreview)&&(next==='discover'||next==='overview')&&surface!==next){
       const url=new URL(window.location.href);url.search='';url.searchParams.set('view',next);
       window.location.assign(url.href);return;
     }

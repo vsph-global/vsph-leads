@@ -114,7 +114,7 @@ def test_company_profile_journey(tmp_path):
                 page.goto(base + '/?company=' + recorded_id)
                 expect(detail.get_by_role('heading', name=recorded['business_name'])).to_be_visible()
                 expect(detail.locator('.profile-status')).to_contain_text('Conflicting website hints · ambiguous')
-                expect(detail.get_by_text('Identity ambiguous', exact=True)).to_be_visible()
+                expect(detail.locator('.profile-status').get_by_text('Identity ambiguous', exact=True)).to_be_visible()
                 detail.get_by_role('button', name='Evidence', exact=True).click()
                 obs = recorded['source_details']['observations']
                 for source in detail.locator('.profile-source').all():

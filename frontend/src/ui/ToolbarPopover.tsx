@@ -45,10 +45,14 @@ export function ToolbarPopover({label,icon,title,className='',onOpen,iconOnly=fa
     const target=initialFocus?panel.current?.querySelector<HTMLElement>(initialFocus):null;
     (target??panel.current)?.focus({preventScroll:true});
     const outside=(e:PointerEvent)=>{if(e.target instanceof Node&&!root.current?.contains(e.target))setOpen(false);};
+    // Native controls can leave focus on the body (for example when Reset disables itself).
+    // Escape must still dismiss the open popover and restore its trigger.
+    const escape=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();close();}};
     document.addEventListener('pointerdown',outside);
-    return ()=>document.removeEventListener('pointerdown',outside);
+    document.addEventListener('keydown',escape,true);
+    return ()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape,true);};
   },[open,initialFocus]);
-  return <div ref={root} className={'toolbar-popover '+className} onKeyDown={e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();close();}}} onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setOpen(false);}}>
+  return <div ref={root} className={'toolbar-popover '+className} onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setOpen(false);}}>
     <button ref={trigger} type="button" className="secondary toolbar-popover-trigger" aria-expanded={open} aria-controls={open?id:undefined} aria-label={label} title={title??label} onClick={()=>{if(open)close();else{onOpen?.();setOpen(true);}}}>{leading??(icon&&<Icon name={icon}/>)}<span className={iconOnly?'discover-sr-only':undefined}>{label}</span>{badge!==undefined&&badge>0&&<span className="toolbar-count" aria-hidden="true">{badge}</span>}{chevron&&<Icon name="chevron-down"/>}</button>
     {open&&<div id={id} ref={panel} tabIndex={-1} className="toolbar-popover-panel" role="group" aria-label={label}>{children(close)}</div>}
   </div>;
