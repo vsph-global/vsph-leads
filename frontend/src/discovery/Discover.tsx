@@ -1,4 +1,4 @@
-import {useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties} from 'react';
+import {useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from 'react';
 import {GlidingControl} from '../ui/GlidingControl';
 import {Icon} from '../ui/Icon';
 import {SearchBox} from './SearchBox';
@@ -41,6 +41,24 @@ const PANEL_GUTTER = 12;
 const maxRail = (width:number) => Math.max(MIN_RAIL,Math.min(MAX_RAIL,width-MIN_DOSSIER-PANEL_GUTTER));
 const defaultRail = (width:number) => Math.min(440,Math.max(340,width*.36));
 const clampRail = (value:number,width:number) => Math.round(Math.min(maxRail(width),Math.max(MIN_RAIL,value)));
+
+// Keep the last committed content only while the native exit transition runs.
+function DossierViewport({open,animate,children}:{open:boolean;animate:boolean;children:ReactNode}){
+  const last=useRef<ReactNode>(null);
+  const [retained,setRetained]=useState(open);
+  useLayoutEffect(()=>{if(open)last.current=children;},[open,children]);
+  useLayoutEffect(()=>{
+    if(open){setRetained(true);return;}
+    if(!animate||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      last.current=null;setRetained(false);return;
+    }
+    const timer=window.setTimeout(()=>{last.current=null;setRetained(false);},260);
+    return ()=>window.clearTimeout(timer);
+  },[open,animate]);
+  return <div className="discover-dossier-viewport" data-open={open} inert={!open} aria-hidden={!open}>
+    {!open&&animate&&retained&&last.current!==null?last.current:children}
+  </div>;
+}
 
 export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { compareOpen: boolean; setCompareOpen: (open: boolean) => void; onCampaign?: (skill:DraftRequest)=>void; preview?: DiscoverPreview}) {
   const rankedPreview=useMemo(()=>preview?previewRanked(preview):undefined,[preview]);
@@ -164,6 +182,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
     const panel = detail.current;
     if (!panel) return;
     panel.scrollTop = 0;
+    if(companyId&&!compareOpen&&mode==='stored')panel.querySelector<HTMLHeadingElement>('.profile-identity h2')?.focus({preventScroll:true});
     if (!(companyId || compareOpen || mode==='research') || getComputedStyle(rail.current?.closest('.discover-results') ?? panel).display !== 'none') return;
     const frame = requestAnimationFrame(()=>{
       const top=panel.getBoundingClientRect().top;
@@ -299,10 +318,10 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
         </div>
         {resultView==='businesses'&&matches&&total>SEARCH_PAGE_SIZE&&<div className="pagination"><button className="secondary" disabled={offset===0||loading} onClick={()=>navigate(query,offset-SEARCH_PAGE_SIZE)}>Previous</button><span>{offset+1}–{Math.min(offset+SEARCH_PAGE_SIZE,total)} of {total}</span><button className="secondary" disabled={offset+SEARCH_PAGE_SIZE>=total||offset>=MAX_SEARCH_OFFSET||loading} onClick={()=>navigate(query,offset+SEARCH_PAGE_SIZE)}>Next</button></div>}
       </section>
-      {split&&<div className="discover-splitter" role="separator" tabIndex={0} aria-label="Resize results and business detail" aria-orientation="vertical" aria-controls="discover-results-panel discover-detail-panel"
+      {hasSearch&&<div className="discover-splitter" role="separator" tabIndex={split?0:-1} aria-hidden={!split} data-open={split} aria-label="Resize results and business detail" aria-orientation="vertical" aria-controls="discover-results-panel discover-detail-panel"
         aria-valuemin={MIN_RAIL} aria-valuemax={maxRail(layoutWidth)} aria-valuenow={railWidth} aria-valuetext={railWidth+' pixels'} title="Drag to resize · double-click to reset"
         onPointerDown={event=>{
-          if(!event.isPrimary||event.button!==0)return;
+          if(!split||!event.isPrimary||event.button!==0)return;
           const width=rail.current?.closest('.discover-results')?.getBoundingClientRect().width??railWidth;
           drag.current={pointerId:event.pointerId,x:event.clientX,width};
           event.currentTarget.focus({preventScroll:true});
@@ -316,7 +335,8 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
           const next=event.key==='ArrowLeft'?railWidth-step:event.key==='ArrowRight'?railWidth+step:event.key==='Home'?MIN_RAIL:event.key==='End'?maxRail(layoutWidth):null;
           if(next!==null){event.preventDefault();resizeRail(next);}
         }}><span aria-hidden="true"/></div>}
-      <section id="discover-detail-panel" className={`detail discover-detail${mode!=='research'&&!compareOpen&&companyId===null?' is-unselected':''}`} aria-label="Business detail" hidden={!showContext} ref={detail}>
+      <DossierViewport open={showContext} animate={hasSearch&&layoutWidth>850}>
+      <section id="discover-detail-panel" className={`detail discover-detail${mode!=='research'&&!compareOpen&&companyId===null?' is-unselected':''}`} aria-label="Business detail" ref={detail}>
         <div hidden={mode==='research'}>
           {compareOpen?<CompareTable preview={preview} ids={selectedIds} onClose={closeCompare} onOpen={id=>openCompany(id)} onRemove={toggle}/>:
            companyId!==null?<CompanyProfile previewAssessment={rankedPreview?.find(v=>v.company_id===companyId)} summary={preview?preview.records.find(c=>c.id===companyId):!error?items.find(c=>c.id===companyId):undefined} assessmentRevision={qualificationRefresh} onResearch={(target,skill)=>openResearch('skills',target,skill)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
@@ -330,6 +350,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
 
         </div>}
       </section>
+      </DossierViewport>
     </div>
   </main>;
 }

@@ -455,24 +455,29 @@
 .discover-intent .discover-workspace.has-search{grid-template-columns:minmax(0,clamp(300px,var(--discover-preferred-rail,clamp(340px,36%,440px)),min(640px,calc(100% - 452px)))) 12px minmax(0,1fr);gap:0}
 .discover-intent .discover-results,.discover-intent .discover-detail{min-width:0;min-height:0;background:#fff;border:1px solid var(--ov-line);border-radius:16px}
 .discover-intent .discover-results{align-self:start;max-height:100%;overflow:hidden;position:relative;z-index:2}
-.discover-intent .discover-detail{grid-column:3;min-height:0}
+.discover-intent .discover-dossier-viewport{grid-column:3;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);overflow:clip}
+.discover-intent .discover-detail{min-height:0}
 .discover-intent .discover-splitter{grid-column:2;grid-row:1;align-self:stretch;position:relative;z-index:3;display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;outline-offset:-2px;min-height:48px}
 .discover-intent .discover-splitter>span{width:3px;height:40px;border-radius:999px;background:var(--border);transition:background-color 120ms ease,height 120ms ease}
 .discover-intent .discover-splitter:is(:hover,:focus-visible)>span,.discover-intent .is-resizing .discover-splitter>span{background:var(--ov-blue-500);height:56px}
 .discover-intent .is-resizing{cursor:col-resize;user-select:none}
+/* The viewport is stationary; only the complete surface moves.
+   Keeping the closed shell in the desktop grid makes transitions reversible. */
+.discover-intent .discover-splitter[data-open=false]{visibility:hidden;pointer-events:none;opacity:0}
+.discover-intent .discover-splitter{opacity:1;transition:opacity 100ms ease 220ms}
+.discover-intent .discover-splitter:focus-visible{transition-delay:0s}
+.discover-intent .discover-dossier-viewport[data-open=false]{display:none}
 @container(min-width:851px){
-  .discover-intent .has-search .discover-detail:not([hidden]){animation:discover-dossier-reveal 280ms cubic-bezier(.16,1,.3,1)}
-}
-@keyframes discover-dossier-reveal{
-  from{transform:translateX(-32px);clip-path:inset(0 100% 0 0 round 16px)}
-  to{transform:translateX(0);clip-path:inset(0 0 0 0 round 16px)}
+  .discover-intent .has-search .discover-dossier-viewport{display:grid;visibility:hidden;pointer-events:none;transition:visibility 0s linear 240ms}
+  .discover-intent .has-search .discover-dossier-viewport .discover-detail{display:block;transform:translateX(-64px);opacity:0;transition:transform 240ms cubic-bezier(.4,0,.7,.2),opacity 160ms ease-in}
+  .discover-intent .has-search .discover-dossier-viewport[data-open=true]{visibility:visible;pointer-events:auto;transition-delay:0s}
+  .discover-intent .has-search .discover-dossier-viewport[data-open=true] .discover-detail{transform:translateX(0);opacity:1;transition:transform 320ms cubic-bezier(.2,.75,.25,1),opacity 180ms ease-out}
 }
 @media(prefers-reduced-motion:reduce){
-  .discover-intent .has-search .discover-detail:not([hidden]){animation:none}
-  .discover-intent .discover-splitter>span{transition:none}
+  .discover-intent .has-search .discover-dossier-viewport,.discover-intent .has-search .discover-dossier-viewport .discover-detail,.discover-intent .discover-splitter,.discover-intent .discover-splitter>span{transition:none!important}
 }
-.discover-intent .discover-workspace:not(.has-search) .discover-detail{grid-column:1/-1}
-.discover-intent .discover-workspace[hidden],.discover-intent .discover-results[hidden],.discover-intent .discover-detail[hidden]{display:none}
+.discover-intent .discover-workspace:not(.has-search) .discover-dossier-viewport{grid-column:1/-1}
+.discover-intent .discover-workspace[hidden],.discover-intent .discover-results[hidden]{display:none}
 .discover-intent .discover-rail .result-row:last-child{border-bottom:0}
 .discover-intent .discover-results-head{padding:12px 16px;display:grid;gap:6px;flex:none}
 .discover-intent .discover-results-head .section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -494,7 +499,7 @@
 }
 @container(max-width:850px){
   .discover-intent .discover-workspace.has-search{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
-  .discover-intent .discover-detail{grid-column:1/-1}
+  .discover-intent .discover-dossier-viewport{grid-column:1/-1;overflow:visible}
   .discover-intent .discover-splitter{display:none}
   .discover-intent .discover-results{max-height:none}
   .discover-intent .discover-compact-search{flex:1 1 100%;max-width:none}

@@ -175,10 +175,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({preventScroll: true}); }, []);
   useEffect(() => {
-    if (previewCompany !== undefined) {
-      setResult(previewCompany?.id === companyId ? {id:companyId,attempt,company:previewCompany} : {id:companyId,attempt,error:messages['not-found']});
-      return;
-    }
+    if (previewCompany !== undefined) return;
     const controller = new AbortController();
     getCompany(companyId, controller.signal).then(company => {
       if (!controller.signal.aborted) setResult({id: companyId, attempt, company});
@@ -187,7 +184,9 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
     });
     return () => controller.abort();
   }, [companyId, attempt, previewCompany]);
-  const current = result?.id === companyId && result.attempt === attempt ? result : null;
+  const current:Result|null = previewCompany!==undefined
+    ? previewCompany?.id===companyId?{id:companyId,attempt,company:previewCompany}:{id:companyId,attempt,error:messages['not-found']}
+    : result?.id===companyId&&result.attempt===attempt?result:null;
   const company = current && 'company' in current ? current.company : null;
   const error = current && 'error' in current ? current.error : null;
   function chooseSection(item:Section){
@@ -200,10 +199,13 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
   }
   const domain=domainFor(section);
   const target=company?{id:company.id,name:company.business_name??company.website_url??'Selected business'}:null;
+  // The search summary is already available; it is not a verified full profile.
+  const headerRecord=company??(!current&&summary?.id===companyId?summary:null);
+  const headerName=headerRecord?(headerRecord.business_name??headerRecord.website_url??'Selected business'):(error?'Company unavailable':'Loading company…');
   const openDomain=(next:Domain)=>{const first=domainSections[next].find(available);if(first)chooseSection(first);};
   return <div className="company-profile omega-profile" aria-busy={!current}>
     <div className="profile-top"><button className="secondary profile-back" onClick={onClose} aria-label="Back to results"><Icon name="arrow-left"/><span>Back to results</span></button></div>
-    <div className="profile-identity">{company&&target&&<BusinessAvatar id={target.id} name={target.name} industry={company.industry} large/>}<div className="profile-identity-copy"><h2 tabIndex={-1} ref={heading}>{target?.name??(error?'Company unavailable':'Loading company…')}</h2>{company&&<p className="profile-identity-meta">{company.industry&&<span>{company.industry}</span>}<span className="profile-location"><Icon name="map-pin"/><span>{[company.city,company.region,company.country].filter(Boolean).join(', ')||'Location unknown'}</span></span></p>}</div>{target&&onResearch&&<button type="button" onClick={()=>onResearch(target)}>Research business</button>}</div>
+    <div className="profile-identity">{headerRecord&&<BusinessAvatar id={companyId} name={headerName} industry={headerRecord.industry} large/>}<div className="profile-identity-copy"><h2 tabIndex={-1} ref={heading}>{headerName}</h2>{headerRecord&&<p className="profile-identity-meta">{headerRecord.industry&&<span>{headerRecord.industry}</span>}<span className="profile-location"><Icon name="map-pin"/><span>{[headerRecord.city,headerRecord.region,headerRecord.country].filter(Boolean).join(', ')||'Location unknown'}</span></span></p>}</div>{target&&onResearch&&<button type="button" onClick={()=>onResearch(target)}>Research business</button>}</div>
     {!current && <p role="status">Retrieving stored identity and provenance…</p>}
     {error && <><p className="notice" role="alert">{error}</p><button className="secondary" onClick={() => {setAttempt(n=>n+1); heading.current?.focus();}}>Retry</button></>}
     {company && <><p className="profile-status"><span>{identityStatus(company)}</span><span>{siteStatus(company)}</span></p>

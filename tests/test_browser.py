@@ -88,8 +88,13 @@ def test_discover_browser(tmp_path):
                 card.focus(); page.keyboard.press('Enter')
                 expect(page.get_by_role('heading', name='Aster Forge (fictional)')).to_be_focused()
                 detail_panel = page.get_by_role('region', name='Business detail')
-                expect(detail_panel).to_have_css('animation-name', 'discover-dossier-reveal')
-                expect(detail_panel).to_have_css('transform', 'none')
+                viewport = page.locator('.discover-dossier-viewport')
+                expect(viewport).to_have_attribute('data-open', 'true')
+                expect(detail_panel).to_have_css('clip-path', 'none')
+                page.wait_for_function("""() => {
+                    const s=getComputedStyle(document.querySelector('#discover-detail-panel'));
+                    return s.opacity==='1' && new DOMMatrixReadOnly(s.transform).m41===0;
+                }""")
                 expect(detail_panel).to_have_css('border-radius', '16px')
                 opened_panel = results_panel.bounding_box()
                 assert abs(opened_panel['width'] - initial_panel['width']) <= 1
@@ -110,12 +115,41 @@ def test_discover_browser(tmp_path):
                 assert abs(results_panel.bounding_box()['width'] - 380) <= 2
                 splitter.dblclick()
                 assert abs(results_panel.bounding_box()['width'] - initial_panel['width']) <= 1
-                page.emulate_media(reduced_motion='reduce')
-                expect(detail_panel).to_have_css('animation-name', 'none')
                 expect(page.get_by_text('Synthetic operator fixture', exact=True)).to_be_visible()
+                # Close and reopen within one transition; the shell must not snap or remount.
+                assert page.evaluate("""async () => {
+                    const panel=document.querySelector('#discover-detail-panel');
+                    const rail=document.querySelector('#discover-results-panel');
+                    const before=rail.getBoundingClientRect();
+                    const viewport=panel.parentElement;
+                    const waitOpen=value=>new Promise((resolve,reject)=>{
+                        if(viewport.dataset.open===value){resolve();return;}
+                        const observer=new MutationObserver(()=>{
+                            if(viewport.dataset.open===value){observer.disconnect();clearTimeout(timer);resolve();}
+                        });
+                        const timer=setTimeout(()=>{observer.disconnect();reject(new Error('Dossier did not change state'));},1000);
+                        observer.observe(viewport,{attributes:true,attributeFilter:['data-open']});
+                    });
+                    panel.querySelector('.profile-back').click();
+                    await waitOpen('false');
+                    const retained=panel.textContent.includes('Aster Forge (fictional)');
+                    const inert=viewport.inert;
+                    rail.querySelector('.company-card').click();
+                    await waitOpen('true');
+                    const after=rail.getBoundingClientRect();
+                    return retained && inert && panel===document.querySelector('#discover-detail-panel')
+                      && Math.abs(before.x-after.x)<1 && Math.abs(before.width-after.width)<1;
+                }""")
+                expect(viewport).to_have_attribute('data-open','true')
+                expect(detail_panel.get_by_role('heading', name='Aster Forge (fictional)')).to_be_focused()
+                page.emulate_media(reduced_motion='reduce')
+                expect(detail_panel).to_have_css('transition-duration', '0s')
                 page.get_by_role('button', name='Back to results').click()
                 expect(card).to_be_focused()
                 expect(splitter).to_have_count(0)
+                expect(viewport).to_have_attribute('data-open','false')
+                expect(viewport).to_have_attribute('inert','')
+                expect(detail_panel).not_to_be_visible()
                 page.get_by_label('Search by business, website, industry or location').fill('absent')
                 page.get_by_role('button', name='Search', exact=True).click()
                 expect(page.get_by_text('No matching businesses')).to_be_visible()
