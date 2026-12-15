@@ -60,7 +60,8 @@ def test_facet_compare_and_context(tmp_path):
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(BASE+'/?view=discover')
                 expect(page.locator('.discover-rail .result-row')).to_have_count(0)
-                page.get_by_role('button', name='Search all stored records').click()
+                page.get_by_label('Search by business, website, industry or location').click()
+                page.get_by_role('button', name='Browse all stored businesses').click()
                 expect(page.locator('.discover-rail .result-row')).to_have_count(3)
                 expect(page.get_by_role('button', name='Compare selected (0)', exact=True)).to_have_count(0)
 

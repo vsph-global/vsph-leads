@@ -436,17 +436,17 @@
 .discover-intent .discover-query{padding-block:0}
 .discover-intent .discover-query input{min-height:0}
 .discover-intent .discover-preview-label{padding-inline:4px}
-.discover-intent .discover-arrival{flex:1;display:grid;place-items:center;padding:48px 20px;min-height:320px}
-.discover-intent .discover-arrival-inner{display:grid;justify-items:center;text-align:center;gap:12px;max-width:460px}
-.discover-intent .discover-arrival-icon{display:grid;place-items:center;width:60px;height:60px;border:1px solid var(--ov-blue-300);border-radius:16px;background:var(--ov-blue-100);color:var(--ov-blue-700);margin-bottom:8px}
-.discover-intent .discover-arrival-icon svg{width:30px;height:30px}
-.discover-intent .discover-arrival h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.025em;font-weight:600;line-height:1.2}
-.discover-intent .discover-arrival p{margin:0;max-width:44ch;line-height:1.65}
-.discover-arrival-ideas{display:grid;gap:8px;margin-top:12px;color:var(--ov-muted);font-size:12px}
-.discover-arrival-ideas>div{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-.discover-intent .discover-arrival-ideas button,.discover-intent .discover-browse-all{display:flex;align-items:center;gap:8px;font-weight:500}
-.discover-intent .discover-browse-all{border-color:transparent;background:transparent;color:var(--ov-blue-700)}
-.discover-intent .discover-arrival small{color:var(--ov-muted);font-size:12px}
+.discover-intent .discover-arrival{flex:1;display:grid;place-items:center;padding:32px 20px clamp(64px,12vh,112px);min-height:320px}
+.discover-intent .discover-arrival-inner{display:grid;justify-items:center;text-align:center;gap:24px;max-width:540px}
+.discover-intent .discover-arrival h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.025em;font-weight:500;line-height:1.25;color:var(--ov-ink)}
+.discover-arrival-ideas{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+.discover-intent .discover-arrival-ideas button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:6px 14px;border:1px solid var(--ov-line);border-radius:999px;background:transparent;color:var(--ov-muted);font-size:13px;font-weight:500;box-shadow:none;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease,transform 120ms ease}
+.discover-intent .discover-arrival-ideas button svg{width:15px;height:15px;flex:none}
+.discover-intent .discover-arrival-ideas button:hover:not(:disabled){background:var(--ov-blue-50);border-color:var(--ov-blue-300);color:var(--ov-blue-900)}
+.discover-intent .discover-arrival-ideas button:active:not(:disabled){transform:scale(.97);box-shadow:none}
+.discover-intent .discover-search-scope{font-size:11px;color:var(--ov-muted);margin:2px 8px 6px;line-height:1.45}
+@media(max-width:500px),(pointer:coarse){.discover-intent .discover-arrival-ideas button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.discover-intent .discover-arrival-ideas button{transition:none}.discover-intent .discover-arrival-ideas button:active:not(:disabled){transform:none}}
 .discover-intent .discover-workspace{flex:1;margin-top:16px;min-height:0;grid-template-columns:minmax(0,1fr);height:auto;overflow:visible}
 .discover-intent .discover-search-area:has(.discover-active-filters)+.discover-workspace{height:auto}
 .discover-intent .discover-results{border-inline-end:0;min-height:0}
@@ -480,6 +480,6 @@
   .discover-intent .discover-compact-search{flex:1 1 100%;max-width:none}
 }
 @media(max-width:1000px),(max-height:600px){.discover-intent{height:auto}.discover-intent .discover-workspace{min-height:320px}.discover-intent .discover-rail{overflow:visible}.discover-intent .discover-detail{max-height:none;overflow:visible}}
-@media(max-width:850px){.discover-intent{padding:0 16px 16px}.discover-intent .discover-search-area{margin-inline:-16px;padding:10px 16px}.discover-intent .discover-arrival{padding:32px 8px}}
+@media(max-width:850px){.discover-intent{padding:0 16px 16px}.discover-intent .discover-search-area{margin-inline:-16px;padding:10px 16px}.discover-intent .discover-arrival{padding:24px 8px 64px}}
 @media(max-width:500px){.discover-intent{padding:0 12px 12px}.discover-intent .discover-search-area{margin-inline:-12px;padding:8px 12px}.discover-intent .discover-compact-search{min-width:0}.discover-intent .discover-toolbar-actions{width:auto;flex:1;justify-content:flex-end}.discover-intent .discover-preview-label{font-size:11px}.discover-intent .discover-result-caption{flex-wrap:wrap}.discover-intent .discover-workspace:not(.has-selection) .discover-row-meta{grid-template-columns:minmax(0,1fr)}.discover-intent .discover-results-head{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.discover-intent .discover-workspace.has-search.has-selection{animation:none}}

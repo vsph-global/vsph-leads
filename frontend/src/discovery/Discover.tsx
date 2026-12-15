@@ -190,6 +190,9 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
     if(!value.trim()){clearSearch();return;}
     setCompareOpen(false);setMode('stored');navigate(value.trim(),0);
   }
+  function browseAll(){
+    setCompareOpen(false);setMode('stored');setResultView('businesses');setOutcome('');setDraft('');navigate('',0);
+  }
   function toggle(id: string) {
     const picked = selectedIds.includes(id);
     if (!picked && selectedIds.length >= MAX_COMPARE_SELECTION) {
@@ -208,7 +211,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
     <h1 className="discover-sr-only">Discover</h1>
     <div className="discover-search-area">
       <div className="discover-compact-toolbar" ref={modeArea}>
-        <SearchBox draft={draft} onDraft={setDraft} inputRef={searchInput} preview={Boolean(preview)} ranked={resultView==='ranked'} suggestions={suggestions} onSubmit={submitSearch}/>
+        <SearchBox draft={draft} onDraft={setDraft} inputRef={searchInput} preview={Boolean(preview)} ranked={resultView==='ranked'} suggestions={suggestions} onSubmit={submitSearch} onBrowseAll={browseAll}/>
         <CompactSearchControls key={resultView} filters={filters} facets={facets} onChange={changeFilters} ranked={resultView==='ranked'?{outcome,onOutcome:changeOutcome}:undefined}/>
         <div className="discover-toolbar-actions">
           {preview&&<span className="discover-preview-label" aria-label="Preview environment">Preview</span>}<ModelControl preview={Boolean(preview)}/>
@@ -219,12 +222,11 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
     </div>
     {pristine&&!showContext&&<section className="discover-arrival" aria-label="Start discovery">
       <div className="discover-arrival-inner">
-        <div className="discover-arrival-icon"><Icon name="discover"/></div>
-        <h2>Find your next opportunity.</h2>
-        <p>Search stored intelligence by business name, industry, website or location. Start research to collect new permitted records.</p>
-        <div className="discover-arrival-ideas" aria-label="Example searches"><span>Try a search</span><div>{['Dental clinic','Software','Accounting'].map(value=><button key={value} type="button" className="secondary" onClick={()=>{setDraft(value);submitSearch(value);}}>{value}<Icon name="arrow"/></button>)}</div></div>
-        <button type="button" className="secondary discover-browse-all" onClick={()=>{setMode('stored');setDraft('');navigate('',0);}}>Search all stored records <Icon name="arrow"/></button>
-        <small>Stored search does not perform live discovery.</small>
+        <h2>What are you looking for?</h2>
+        <div className="discover-arrival-ideas" aria-label="Example searches">
+          {([{label:'Dental clinics',query:'Dental clinic',icon:'health'},{label:'Software',query:'Software',icon:'software'},{label:'Accounting',query:'Accounting',icon:'accounting'}] as const).map(({label,query,icon})=>
+            <button key={query} type="button" className="secondary" onClick={()=>{setDraft(query);submitSearch(query);requestAnimationFrame(()=>rail.current?.focus({preventScroll:true}));}}><Icon name={icon}/>{label}</button>)}
+        </div>
       </div>
     </section>}
     <div className={'workspace discover-workspace'+(showContext?' has-selection':'')+(hasSearch?' has-search':'')} hidden={pristine&&!showContext}>

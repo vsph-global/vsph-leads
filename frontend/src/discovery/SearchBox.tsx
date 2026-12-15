@@ -2,14 +2,15 @@ import {useEffect,useLayoutEffect,useRef,useState,type KeyboardEvent,type RefObj
 import {Icon} from '../ui/Icon';
 import {MAX_QUERY,buildSuggestions,normalizeQuery,readHistory,rememberSearch,saveHistory} from './searchHistory';
 
-type Props={draft:string;onDraft:(value:string)=>void;onSubmit:(value:string)=>void;inputRef:RefObject<HTMLInputElement|null>;preview:boolean;ranked?:boolean;suggestions:readonly string[]};
-export function SearchBox({draft,onDraft,onSubmit,inputRef,preview,ranked=false,suggestions}:Props){
+type Props={draft:string;onDraft:(value:string)=>void;onSubmit:(value:string)=>void;onBrowseAll:()=>void;inputRef:RefObject<HTMLInputElement|null>;preview:boolean;ranked?:boolean;suggestions:readonly string[]};
+export function SearchBox({draft,onDraft,onSubmit,onBrowseAll,inputRef,preview,ranked=false,suggestions}:Props){
   const [open,setOpen]=useState(false);
   const [recent,setRecent]=useState(()=>readHistory(preview));
   const form=useRef<HTMLFormElement>(null),panel=useRef<HTMLDivElement>(null);
   const composing=useRef(false);
   const {history,ideas,custom}=buildSuggestions(draft,recent,suggestions);
-  const visible=open&&Boolean(history.length||ideas.length||custom);
+  const canBrowse=!normalizeQuery(draft);
+  const visible=open&&Boolean(history.length||ideas.length||custom||canBrowse);
 
   function updateRecent(values:string[]){
     setRecent(values);saveHistory(preview,values);
@@ -21,6 +22,9 @@ export function SearchBox({draft,onDraft,onSubmit,inputRef,preview,ranked=false,
     inputRef.current?.focus({preventScroll:true});
     setOpen(false);
     onSubmit(query);
+  }
+  function browseAll(){
+    onDraft('');inputRef.current?.focus({preventScroll:true});setOpen(false);onBrowseAll();
   }
   function remove(value?:string){
     // Restore focus before removing the currently focused control.
@@ -98,6 +102,7 @@ export function SearchBox({draft,onDraft,onSubmit,inputRef,preview,ranked=false,
       </section>}
       {ideas.length>0&&<section aria-label="Suggested searches"><div className="search-group-heading"><span>Suggested searches</span></div>{ideas.map(value=><div key={value}>{choice(value)}</div>)}</section>}
       {custom&&<section aria-label="Search query">{choice(custom,false,'Search for “'+custom+'”')}</section>}
+      {canBrowse&&<section aria-label="Stored records"><button type="button" className="secondary search-choice" data-search-choice onClick={browseAll}><Icon name="layers"/><span>Browse all stored businesses</span></button><p className="discover-search-scope">Stored search does not perform live discovery.</p></section>}
     </div>}
   </form>;
 }
