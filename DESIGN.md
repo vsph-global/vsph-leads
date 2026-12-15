@@ -246,3 +246,7 @@ True circles, intentionally capsule-shaped suggestion chips, and rounded quantit
 ## Discover — Seamless Toolbar
 
 The persistent Discover toolbar uses the same opaque `--ov-surface` background as the surrounding workspace, with no container border, shadow or blur. This eliminates the appearance of a separate header without exposing scrolling content behind its controls. Preserve existing toolbar insets, responsive wrapping, individual control surfaces, focus states and continuous corner geometry. Other workspace headers are unchanged.
+
+## Discover — Floating result panels
+
+Replace the full-width white result table with a compact left card (340–440 CSS px, responsive to workspace width), with a 16px continuous corner radius and a quiet border. The surrounding workspace remains canvas-colored. Opening a business reveals a separate adjacent dossier card with a 12px gutter; the results rail retains its width and position. The results panel fits its contents up to the available desktop height, then scrolls independently. Use one column at narrow workspace widths and preserve existing keyboard/return navigation, ranking and comparison behavior. No geographic map or new data source is introduced.

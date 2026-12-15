@@ -187,6 +187,7 @@ def test_recorded_discovery_browser(tmp_path):
                     const r=el.getBoundingClientRect(), pane=el.closest('.discover-workspace').getBoundingClientRect();
                     return Math.abs(r.width-pane.width)<3;
                 }""")
+                expect(rail).to_have_css('border-radius', '16px')
                 # Industry avatars use local SVGs, not remote or invented logos.
                 for label, icon in [('Blue Finch Accounting','accounting'),('Cedar & Vale Dental','health'),('Harborlight Software','software'),('Juniper Wellness Studio','wellness'),('Meridian Cycle Works','retail'),('Northstar Fabrication','manufacturing')]:
                     avatar = page.get_by_role('button', name=label, exact=False).locator('.business-avatar')
@@ -211,6 +212,11 @@ def test_recorded_discovery_browser(tmp_path):
                 }""")
                 previous_viewport = page.viewport_size
                 page.set_viewport_size({'width': 1536, 'height': 864})
+                assert rail.evaluate("""el => {
+                    const r=el.getBoundingClientRect(), pane=el.closest('.discover-workspace').getBoundingClientRect();
+                    return r.width>=340 && r.width<=441 && r.width<pane.width*.5
+                        && getComputedStyle(pane).backgroundColor==='rgba(0, 0, 0, 0)';
+                }""")
                 # Fixed column axes are independent of the lengths of the industry and status labels.
                 assert rows.evaluate_all("""els => {
                     const loc = els.map(el => el.querySelector('.discover-location').getBoundingClientRect().left);

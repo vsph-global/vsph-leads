@@ -81,8 +81,18 @@ def test_discover_browser(tmp_path):
                     expect(shape).to_have_css('border-radius', '50%')
                     checkbox.uncheck()
                     expect(shape).to_have_css('corner-shape', 'squircle')
+                results_panel = page.get_by_role('region', name='Business results')
+                expect(results_panel).to_have_css('border-radius', '16px')
+                initial_panel = results_panel.bounding_box()
+                assert 340 <= initial_panel['width'] <= 441
                 card.focus(); page.keyboard.press('Enter')
                 expect(page.get_by_role('heading', name='Aster Forge (fictional)')).to_be_focused()
+                detail_panel = page.get_by_role('region', name='Business detail')
+                expect(detail_panel).to_have_css('border-radius', '16px')
+                opened_panel = results_panel.bounding_box()
+                assert abs(opened_panel['width'] - initial_panel['width']) <= 1
+                assert abs(opened_panel['x'] - initial_panel['x']) <= 1
+                assert detail_panel.bounding_box()['x'] >= opened_panel['x'] + opened_panel['width'] + 11
                 expect(page.get_by_text('Synthetic operator fixture', exact=True)).to_be_visible()
                 page.get_by_role('button', name='Back to results').click()
                 expect(card).to_be_focused()
