@@ -54,9 +54,25 @@ def test_discover_browser(tmp_path):
                 expect(canvas.locator('svg[data-icon="arrow"]')).to_have_count(0)
                 expect(canvas.get_by_text('Stored search does not perform live discovery.')).to_have_count(0)
                 expect(page.locator('.workspace-topbar')).to_have_count(0)
+                smooth_corners = page.evaluate("CSS.supports('corner-shape', 'squircle')")
+                if smooth_corners:
+                    expect(page.locator('.discover-query')).to_have_css('corner-shape', 'squircle')
+                    expect(page.get_by_role('button', name='New research')).to_have_css('corner-shape', 'squircle')
+                    expect(canvas.get_by_role('button', name='Dental clinics')).to_have_css('corner-shape', 'round')
                 page.get_by_label('Search by business, website, industry or location').click()
                 page.get_by_role('button', name='Browse all stored businesses').click()
                 expect(card).to_be_visible()
+                if smooth_corners:
+                    expect(page.locator('.discover-workspace')).to_have_css('corner-shape', 'squircle')
+                    expect(card.locator('.business-avatar')).to_have_css('corner-shape', 'squircle')
+                    shape = page.locator('.discover-check-shape').first
+                    expect(shape).to_have_css('corner-shape', 'squircle')
+                    checkbox = page.locator('.compare-select').first
+                    checkbox.check()
+                    expect(shape).to_have_css('corner-shape', 'round')
+                    expect(shape).to_have_css('border-radius', '50%')
+                    checkbox.uncheck()
+                    expect(shape).to_have_css('corner-shape', 'squircle')
                 card.focus(); page.keyboard.press('Enter')
                 expect(page.get_by_role('heading', name='Aster Forge (fictional)')).to_be_focused()
                 expect(page.get_by_text('Synthetic operator fixture', exact=True)).to_be_visible()

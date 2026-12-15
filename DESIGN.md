@@ -236,3 +236,9 @@ Model dropdown follow-up: one neutral rounded trigger with an integrated downwar
 
 ## Discover 6.0 — Project OMEGA
 Decision-first profile with explicit service relevance, recorded observations, website identity, deterministic next actions, business facts and unresolved questions. Four dossier domains map to existing section IDs; individual history, review and knowledge remain reachable. Source evidence is expandable with human-readable local dates and exact source timestamps retained. Score intervals visualize existing bounds, not conversion probabilities. Contextual actions open typed skill configurations with selected target, no new execution permission. Four-model selector and local assets retained. Compact result rail and shared indicator geometry refined. Production build and rendered acceptance remain required.
+
+## Continuous corner geometry — shared workspace
+
+Rounded rectangular surfaces use native CSS `corner-shape: squircle` as a progressive enhancement across the workspace shell and all feature surfaces. Preserve the existing radius scale, borders, sizing, interaction states and square edges. Browsers without support retain their original circular border-radius rendering. Do not emulate the effect with clipping masks, extra DOM, external assets or new dependencies.
+
+True circles, intentionally capsule-shaped suggestion chips, and rounded quantitative tracks retain `corner-shape: round`. Future semantically circular or capsule controls may opt out using `data-corner-shape="round"`. Pseudo-elements retain their original geometry unless explicitly styled. This is an Apple-inspired superellipse treatment, not an assertion of pixel-identical Apple/Figma curvature; no glass, gradient or shadow redesign is implied.
