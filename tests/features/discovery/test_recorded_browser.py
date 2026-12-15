@@ -75,6 +75,8 @@ def assert_unified_search(page, base):
     page.get_by_role('button', name='Businesses', exact=True).click()
     for viewport in [{'width':390,'height':844},{'width':1280,'height':480},{'width':1536,'height':864}]:
         page.set_viewport_size(viewport)
+        # Reopen explicitly: filling the identical value need not dispatch an input event.
+        search.click()
         search.fill('x' * 200)
         expect(panel).to_be_visible()
         assert panel.evaluate("""el => {

@@ -95,7 +95,7 @@ def test_facet_compare_and_context(tmp_path):
                 trigger.click()
                 expect(page.get_by_label('City')).to_have_value('')
                 page.get_by_label('City').select_option('Sample City')
-                page.get_by_label('Industry').select_option('Manufacturing')
+                panel.get_by_label('Industry', exact=True).select_option('Manufacturing')
                 apply.click()
                 expect(page.locator('.discover-rail .result-row')).to_have_count(1)
                 page.get_by_role('button', name='Remove industry filter').click()
