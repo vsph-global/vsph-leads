@@ -429,7 +429,8 @@
 
 /* Intent-first workspace: a single persistent toolbar and progressive panels. */
 .discover-intent{display:flex;flex-direction:column;min-height:100dvh;padding:0 24px 24px;gap:0;--discover-reveal:220ms}
-.discover-intent .discover-search-area{position:sticky;top:0;z-index:8;margin-inline:-24px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--ov-line);flex:none}
+/* Match the canvas with an opaque surface so scrolling content cannot bleed through. */
+.discover-intent .discover-search-area{position:sticky;top:0;z-index:8;margin-inline:-24px;padding:12px 24px;background:var(--ov-surface);flex:none}
 .discover-intent .discover-compact-toolbar{min-height:40px;gap:8px}
 .discover-intent .discover-compact-search{flex:1 1 320px;max-width:480px}
 .discover-intent .discover-query,.discover-intent .toolbar-popover-trigger,.discover-intent .discover-new-research{min-height:40px;box-sizing:border-box}

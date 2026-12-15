@@ -242,3 +242,7 @@ Decision-first profile with explicit service relevance, recorded observations, w
 Rounded rectangular surfaces use native CSS `corner-shape: squircle` as a progressive enhancement across the workspace shell and all feature surfaces. Preserve the existing radius scale, borders, sizing, interaction states and square edges. Browsers without support retain their original circular border-radius rendering. Do not emulate the effect with clipping masks, extra DOM, external assets or new dependencies.
 
 True circles, intentionally capsule-shaped suggestion chips, and rounded quantitative tracks retain `corner-shape: round`. Future semantically circular or capsule controls may opt out using `data-corner-shape="round"`. Pseudo-elements retain their original geometry unless explicitly styled. This is an Apple-inspired superellipse treatment, not an assertion of pixel-identical Apple/Figma curvature; no glass, gradient or shadow redesign is implied.
+
+## Discover — Seamless Toolbar
+
+The persistent Discover toolbar uses the same opaque `--ov-surface` background as the surrounding workspace, with no container border, shadow or blur. This eliminates the appearance of a separate header without exposing scrolling content behind its controls. Preserve existing toolbar insets, responsive wrapping, individual control surfaces, focus states and continuous corner geometry. Other workspace headers are unchanged.
