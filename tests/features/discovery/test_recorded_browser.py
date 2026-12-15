@@ -161,7 +161,7 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(page.locator('.discover-rail .result-row')).to_have_count(0)
                 # Before refresh, the recorded alias group is source-linked but unverified.
                 # Inspect it in a separate read-only page without interrupting the research form.
-                linked_page = page.context.new_page()
+                linked_page = browser.new_page(viewport={'width': 1280, 'height': 900})
                 try:
                     linked_page.on('request', lambda r: external.append(r.url) if not r.url.startswith(base + '/') else None)
                     linked_page.on('pageerror', lambda e: errors.append(str(e)))
