@@ -159,6 +159,19 @@ def test_recorded_discovery_browser(tmp_path):
                 run.click()
                 expect(page.get_by_text('Recorded discovery completed', exact=True)).to_be_visible()
                 expect(page.locator('.discover-rail .result-row')).to_have_count(0)
+                # Before refresh, the recorded alias group is source-linked but unverified.
+                # Inspect it in a separate read-only page without interrupting the research form.
+                linked_page = page.context.new_page()
+                try:
+                    linked_page.on('request', lambda r: external.append(r.url) if not r.url.startswith(base + '/') else None)
+                    linked_page.on('pageerror', lambda e: errors.append(str(e)))
+                    linked_page.goto(base + '/?view=discover&q=forge')
+                    linked_rows = linked_page.locator('.discover-rail .result-row')
+                    expect(linked_rows).to_have_count(2)
+                    expect(linked_rows.locator('.discover-identity-note').get_by_text(
+                        'Source-linked aliases · identity unverified', exact=True)).to_be_visible()
+                finally:
+                    linked_page.close()
                 query = page.get_by_label('Recorded query', exact=True)
                 for value, outcome in [('blocked', 'Source access blocked'), ('quota', 'Source quota exhausted'),
                                        ('empty', 'No candidates in this recording'), ('error', 'Recorded source error'),
@@ -171,8 +184,11 @@ def test_recorded_discovery_browser(tmp_path):
                 page.get_by_label('Search by business, website, industry or location').fill('forge')
                 page.get_by_role('button', name='Search', exact=True).click()
                 expect(page.locator('.discover-rail .result-row')).to_have_count(2)
-                expect(page.get_by_text('Conflicting website hints · ambiguous', exact=True)).to_be_visible()
-                expect(page.get_by_text('Source-linked aliases · identity unverified', exact=False)).to_be_visible()
+                conflict_row = rail.locator('.result-row').filter(has_text='Conflicting website hints · ambiguous')
+                expect(conflict_row).to_have_count(1)
+                expect(conflict_row.get_by_text('Conflicting website hints · ambiguous', exact=True)).to_be_visible()
+                expect(conflict_row.locator('.discover-identity-note')).to_have_text('Identity ambiguous')
+                expect(conflict_row.get_by_text('Source-linked aliases · identity unverified', exact=True)).to_have_count(0)
                 page.set_viewport_size({'width': 390, 'height': 844})
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 page.reload()
