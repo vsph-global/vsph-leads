@@ -123,15 +123,6 @@
 .discover-v3 .discover-rail .company-card{padding:6px 4px;gap:3px}
 .discover-v3 .discover-detail{padding:20px;max-height:calc(clamp(280px,calc(100dvh - 315px),720px) + 140px);overflow:auto;overscroll-behavior:contain}
 .discover-v3 .discover-detail.is-unselected{position:relative;scrollbar-gutter:auto}
-.discover-v3 .discover-detail.is-unselected .discover-summary{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:16px}
-.discover-v3 .discover-summary h2{margin:0;font-size:18px;font-weight:600;color:var(--ov-ink)}
-.discover-v3 .discover-summary>svg{color:var(--ov-blue-700);width:24px;height:24px}
-.discover-v3 .discover-summary p{margin:0}
-.discover-v3 .is-first-use{grid-template-columns:minmax(0,1fr)}
-.discover-v3 .is-first-use .discover-results{border-inline-end:0}
-.discover-v3 .is-first-use .discover-detail{display:none}
-.discover-v3 .is-first-use .discover-rail{height:clamp(240px,48vh,540px);display:grid;align-content:center}
-.discover-v3 .is-first-use .discover-empty{text-align:center;padding:24px}
 .discover-v3 .discover-ranked{border:0;margin:0;padding:0;border-radius:0}
 .discover-v3 .discover-ranked .qualification-ranked{margin:0}
 .discover-v3 .discover-research{gap:12px;margin:0;min-width:0}
@@ -275,13 +266,12 @@
 .discover-v3 .discover-results{min-height:0}
 .discover-v3 .discover-rail{flex:1 1 auto;height:auto;min-height:0;max-height:none}
 .discover-v3 .discover-detail{min-height:0;max-height:100%}
-.discover-v3 .is-first-use .discover-rail{height:auto;min-height:0}
 .discover-v3 .discover-query input:focus,.discover-v3 .discover-query input:focus-visible{outline:none;box-shadow:none}
 @media(forced-colors:active){.discover-v3 .discover-query:focus-within{outline:2px solid Highlight;outline-offset:1px}}
 .discover-v3 .discover-model-panel button{white-space:normal}
 @container(max-width:850px){
   .discover-v3 .discover-workspace,.discover-v3 .discover-search-area:has(.discover-active-filters)+.discover-workspace{height:auto;min-height:320px}
-  .discover-v3 .discover-rail,.discover-v3 .is-first-use .discover-rail{height:auto;min-height:240px;flex:none}
+  .discover-v3 .discover-rail{height:auto;min-height:240px;flex:none}
   .discover-v3 .discover-detail{max-height:none}
 }
 @media(max-width:1000px),(max-height:600px){
@@ -431,7 +421,7 @@
 .discover-intent{display:flex;flex-direction:column;min-height:100dvh;padding:0 24px 24px;gap:0;--discover-reveal:220ms}
 /* Match the canvas with an opaque surface so scrolling content cannot bleed through. */
 .discover-intent .discover-search-area{position:sticky;top:0;z-index:8;margin-inline:-24px;padding:12px 24px;background:var(--ov-surface);flex:none}
-.discover-intent .discover-compact-toolbar{min-height:40px;gap:8px}
+.discover-intent .discover-compact-toolbar{min-height:40px}
 .discover-intent .discover-compact-search{flex:1 1 320px;max-width:480px}
 .discover-intent .discover-query,.discover-intent .toolbar-popover-trigger,.discover-intent .discover-new-research{min-height:40px;box-sizing:border-box}
 .discover-intent .discover-query{padding-block:0}
@@ -456,7 +446,6 @@
 .discover-intent .discover-results,.discover-intent .discover-detail{min-width:0;min-height:0;background:#fff;border:1px solid var(--ov-line);border-radius:16px}
 .discover-intent .discover-results{align-self:start;max-height:100%;overflow:hidden;position:relative;z-index:2}
 .discover-intent .discover-dossier-viewport{grid-column:3;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);overflow:clip}
-.discover-intent .discover-detail{min-height:0}
 .discover-intent .discover-splitter{grid-column:2;grid-row:1;align-self:stretch;position:relative;z-index:3;display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;outline-offset:-2px;min-height:48px}
 .discover-intent .discover-splitter>span{width:3px;height:40px;border-radius:999px;background:var(--border);transition:background-color 120ms ease,height 120ms ease}
 .discover-intent .discover-splitter:is(:hover,:focus-visible)>span,.discover-intent .is-resizing .discover-splitter>span{background:var(--ov-blue-500);height:56px}
@@ -488,14 +477,13 @@
 .discover-intent .discover-no-results>svg{width:28px;height:28px;color:var(--ov-muted)}
 .discover-intent .discover-no-results p{margin:0;max-width:46ch}
 .discover-intent .discover-rail .result-row{padding:12px 14px}
-.discover-intent .discover-rail .ranked-row{padding:12px 14px}
 .discover-intent .discover-result-caption>span:first-child{min-width:0}
 .discover-intent .discover-result-caption>span:last-child:not(:first-child){flex:none}
 @media(min-width:1001px) and (min-height:601px){
   .discover-intent{height:100dvh;box-sizing:border-box}
   .discover-intent .discover-workspace{grid-template-rows:minmax(0,1fr)}
   .discover-intent .discover-rail{min-height:0;overflow:auto}
-  .discover-intent .discover-detail{min-height:0;max-height:100%;overflow:auto}
+  .discover-intent .discover-detail{max-height:100%;overflow:auto}
 }
 @container(max-width:850px){
   .discover-intent .discover-workspace.has-search{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}

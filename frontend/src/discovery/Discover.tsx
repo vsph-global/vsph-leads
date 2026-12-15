@@ -129,10 +129,11 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   const searchInput = useRef<HTMLInputElement>(null);
   const cards = useRef(new Map<string, HTMLButtonElement>());
   const key = JSON.stringify([hasSearch, query, offset, filters]);
-  const matches = hasSearch && page?.key === key;
-  const items = matches && page ? page.items : [];
-  const total = matches && page ? page.total : 0;
-  const facets = matches && page ? page.facets : null;
+  const matchedPage = hasSearch && page?.key === key ? page : null;
+  const matches = matchedPage !== null;
+  const items = matchedPage?.items ?? [];
+  const total = matchedPage?.total ?? 0;
+  const facets = matchedPage?.facets ?? null;
   const activeFilterKeys=filterKeys.filter(key=>filters[key]!==null);
   const suggestions=useMemo(()=>facetSuggestions(facets?{...facets}:null),[facets]);
   useEffect(() => { if (!preview) saveView(view); }, [view, preview]);
@@ -231,17 +232,16 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
     if(hasSearch) navigate(query, 0, next);
     else saveHistoryFilters(next);
   }
-  function clearSearch(){
-    setDraft('');setCompareOpen(false);setMode('stored');setResultView('businesses');setOutcome('');setSelectionNotice('');
-    navigate('',0,undefined,false);
-    requestAnimationFrame(()=>searchInput.current?.focus({preventScroll:true}));
+  function resetSearch(submitted:boolean){
+    setDraft('');setCompareOpen(false);setMode('stored');setResultView('businesses');setOutcome('');
+    if(!submitted)setSelectionNotice('');
+    navigate('',0,undefined,submitted);
+    if(!submitted)requestAnimationFrame(()=>searchInput.current?.focus({preventScroll:true}));
   }
   function submitSearch(value:string){
-    if(!value.trim()){clearSearch();return;}
-    setCompareOpen(false);setMode('stored');navigate(value.trim(),0);
-  }
-  function browseAll(){
-    setCompareOpen(false);setMode('stored');setResultView('businesses');setOutcome('');setDraft('');navigate('',0);
+    const trimmed=value.trim();
+    if(!trimmed){resetSearch(false);return;}
+    setCompareOpen(false);setMode('stored');navigate(trimmed,0);
   }
   function toggle(id: string) {
     const picked = selectedIds.includes(id);
@@ -255,7 +255,6 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   }
   const compareReady = selectedIds.length >= 2;
   const empty = matches && total===0 && !loading && !error;
-  const pristine = !hasSearch;
   const showContext=selected||compareOpen||mode==='research';
   const split=hasSearch&&showContext;
   useEffect(()=>{
@@ -265,7 +264,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
     <h1 className="discover-sr-only">Discover</h1>
     <div className="discover-search-area">
       <div className="discover-compact-toolbar" ref={modeArea}>
-        <SearchBox draft={draft} onDraft={setDraft} inputRef={searchInput} preview={Boolean(preview)} ranked={resultView==='ranked'} suggestions={suggestions} onSubmit={submitSearch} onBrowseAll={browseAll}/>
+        <SearchBox draft={draft} onDraft={setDraft} inputRef={searchInput} preview={Boolean(preview)} ranked={resultView==='ranked'} suggestions={suggestions} onSubmit={submitSearch} onBrowseAll={()=>resetSearch(true)}/>
         <CompactSearchControls key={resultView} filters={filters} facets={facets} onChange={changeFilters} ranked={resultView==='ranked'?{outcome,onOutcome:changeOutcome}:undefined}/>
         <div className="discover-toolbar-actions">
           {preview&&<span className="discover-preview-label" aria-label="Preview environment">Preview</span>}<ModelControl preview={Boolean(preview)}/>
@@ -274,7 +273,7 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
       </div>
       {(activeFilterKeys.length>0||resultView==='ranked'&&outcome)&&<div className="discover-active-filters" aria-label="Active filters">{activeFilterKeys.map(key=><button key={key} type="button" className="secondary" onClick={()=>changeFilters({...filters,[key]:null})} aria-label={'Remove '+key+' filter'}>{key==='website'?(filters.website==='not_discovered'?'Missing website':'Candidate website'):filters[key]} <Icon name="close"/></button>)}{resultView==='ranked'&&outcome&&<button type="button" className="secondary" aria-label="Remove outcome filter" onClick={()=>changeOutcome('')}>{outcomeLabel(outcome)} <Icon name="close"/></button>}<button type="button" className="secondary" onClick={()=>{if(resultView==='ranked')changeOutcome('');changeFilters({...defaultFilters,sort:filters.sort});}}>Clear filters</button></div>}
     </div>
-    {pristine&&!showContext&&<section className="discover-arrival" aria-label="Start discovery">
+    {!hasSearch&&!showContext&&<section className="discover-arrival" aria-label="Start discovery">
       <div className="discover-arrival-inner">
         <h2>What are you looking for?</h2>
         <div className="discover-arrival-ideas" aria-label="Example searches">
@@ -283,12 +282,12 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
         </div>
       </div>
     </section>}
-    <div ref={panelLayout} className={'workspace discover-workspace'+(showContext?' has-selection':'')+(hasSearch?' has-search':'')+(resizing?' is-resizing':'')} style={preferredRail===null?undefined:{'--discover-preferred-rail':preferredRail+'px'} as CSSProperties} hidden={pristine&&!showContext}>
+    <div ref={panelLayout} className={'workspace discover-workspace'+(showContext?' has-selection':'')+(hasSearch?' has-search':'')+(resizing?' is-resizing':'')} style={preferredRail===null?undefined:{'--discover-preferred-rail':preferredRail+'px'} as CSSProperties} hidden={!hasSearch&&!showContext}>
       <section id="discover-results-panel" className="results discover-results" aria-label="Business results" hidden={!hasSearch} aria-busy={resultView==='businesses'&&(loading||(!matches&&!error))}>
         <div className="discover-results-head">
           <div className="section-title">
             <GlidingControl<ResultView> value={resultView} options={resultViews} onChange={changeResultView} label="Result view" className="discover-result-switch"/>
-            <button type="button" className="secondary discover-clear-session" onClick={clearSearch} aria-label="Clear search"><Icon name="close"/><span>Clear search</span></button>
+            <button type="button" className="secondary discover-clear-session" onClick={()=>resetSearch(false)} aria-label="Clear search"><Icon name="close"/><span>Clear search</span></button>
           </div>
           {resultView==='businesses'?<>
             <span className="discover-sr-only" role="status">{loading?'Loading businesses':error?'Results unavailable':matches?`${total} matching businesses`:''}</span>
