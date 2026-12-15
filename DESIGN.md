@@ -250,3 +250,7 @@ The persistent Discover toolbar uses the same opaque `--ov-surface` background a
 ## Discover — Floating result panels
 
 Replace the full-width white result table with a compact left card (340–440 CSS px, responsive to workspace width), with a 16px continuous corner radius and a quiet border. The surrounding workspace remains canvas-colored. Opening a business reveals a separate adjacent dossier card with a 12px gutter; the results rail retains its width and position. The results panel fits its contents up to the available desktop height, then scrolls independently. Use one column at narrow workspace widths and preserve existing keyboard/return navigation, ranking and comparison behavior. No geographic map or new data source is introduced.
+
+## Discover — Dossier reveal and adjustable split
+
+On wide workspaces, the dossier reveals from behind the stationary results card using a 280ms left-to-right clipped slide with ease-out motion. The 12px gutter contains a keyboard-focusable vertical splitter with a quiet grip. Drag or use Left/Right arrows (Shift for larger steps), Home/End for bounds, or double-click to restore automatic width. Results are constrained to 300–640 CSS px with at least 440px reserved for the dossier; the preferred width is retained within the mounted workspace, not persisted across reloads. Narrow layouts hide the splitter and keep the existing stacked navigation. Reduced motion disables the reveal. No search or data mutations are performed by resizing.

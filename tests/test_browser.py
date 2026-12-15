@@ -88,14 +88,34 @@ def test_discover_browser(tmp_path):
                 card.focus(); page.keyboard.press('Enter')
                 expect(page.get_by_role('heading', name='Aster Forge (fictional)')).to_be_focused()
                 detail_panel = page.get_by_role('region', name='Business detail')
+                expect(detail_panel).to_have_css('animation-name', 'discover-dossier-reveal')
+                expect(detail_panel).to_have_css('transform', 'none')
                 expect(detail_panel).to_have_css('border-radius', '16px')
                 opened_panel = results_panel.bounding_box()
                 assert abs(opened_panel['width'] - initial_panel['width']) <= 1
                 assert abs(opened_panel['x'] - initial_panel['x']) <= 1
                 assert detail_panel.bounding_box()['x'] >= opened_panel['x'] + opened_panel['width'] + 11
+                splitter = page.get_by_role('separator', name='Resize results and business detail')
+                expect(splitter).to_be_visible()
+                splitter.focus()
+                splitter.press('ArrowRight')
+                assert abs(results_panel.bounding_box()['width'] - opened_panel['width'] - 16) <= 2
+                splitter.press('Home')
+                assert abs(results_panel.bounding_box()['width'] - 300) <= 1
+                grip = splitter.bounding_box()
+                page.mouse.move(grip['x'] + grip['width']/2, grip['y'] + grip['height']/2)
+                page.mouse.down()
+                page.mouse.move(grip['x'] + grip['width']/2 + 80, grip['y'] + grip['height']/2, steps=5)
+                page.mouse.up()
+                assert abs(results_panel.bounding_box()['width'] - 380) <= 2
+                splitter.dblclick()
+                assert abs(results_panel.bounding_box()['width'] - initial_panel['width']) <= 1
+                page.emulate_media(reduced_motion='reduce')
+                expect(detail_panel).to_have_css('animation-name', 'none')
                 expect(page.get_by_text('Synthetic operator fixture', exact=True)).to_be_visible()
                 page.get_by_role('button', name='Back to results').click()
                 expect(card).to_be_focused()
+                expect(splitter).to_have_count(0)
                 page.get_by_label('Search by business, website, industry or location').fill('absent')
                 page.get_by_role('button', name='Search', exact=True).click()
                 expect(page.get_by_text('No matching businesses')).to_be_visible()
@@ -110,6 +130,7 @@ def test_discover_browser(tmp_path):
                 expect(toolbar).to_have_css('border-bottom-width', '0px')
                 expect(toolbar).to_have_css('position', 'sticky')
                 card.click()
+                expect(splitter).not_to_be_visible()
                 expect(page.get_by_role('region', name='Business results')).not_to_be_visible()
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 page.get_by_role('button', name='Back to results').click()

@@ -1,4 +1,4 @@
-import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties} from 'react';
 import {GlidingControl} from '../ui/GlidingControl';
 import {Icon} from '../ui/Icon';
 import {SearchBox} from './SearchBox';
@@ -34,6 +34,14 @@ export type DiscoverContext = {query: string; filters: Filters; offset: number; 
 
 type LoadedPage = {key: string; items: CompanySummary[]; total: number; facets: Facets};
 
+const MIN_RAIL = 300;
+const MAX_RAIL = 640;
+const MIN_DOSSIER = 440;
+const PANEL_GUTTER = 12;
+const maxRail = (width:number) => Math.max(MIN_RAIL,Math.min(MAX_RAIL,width-MIN_DOSSIER-PANEL_GUTTER));
+const defaultRail = (width:number) => Math.min(440,Math.max(340,width*.36));
+const clampRail = (value:number,width:number) => Math.round(Math.min(maxRail(width),Math.max(MIN_RAIL,value)));
+
 export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { compareOpen: boolean; setCompareOpen: (open: boolean) => void; onCampaign?: (skill:DraftRequest)=>void; preview?: DiscoverPreview}) {
   const rankedPreview=useMemo(()=>preview?previewRanked(preview):undefined,[preview]);
   const [workspace, setWorkspace] = useState(() => readWorkspace(new URL(window.location.href)));
@@ -64,6 +72,29 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   const compareTrigger = useRef<HTMLButtonElement>(null);
   const researchReturn = useRef<HTMLElement|null>(null);
   const rail = useRef<HTMLDivElement>(null);
+  const panelLayout = useRef<HTMLDivElement>(null);
+  const [layoutWidth,setLayoutWidth] = useState(0);
+  const [preferredRail,setPreferredRail] = useState<number|null>(null);
+  const [resizing,setResizing] = useState(false);
+  const drag = useRef<{pointerId:number;x:number;width:number}|null>(null);
+  useLayoutEffect(()=>{
+    const node=panelLayout.current;
+    if(!node)return;
+    const measure=()=>setLayoutWidth(node.clientWidth);
+    measure();
+    const observer=new ResizeObserver(measure);
+    observer.observe(node);
+    return ()=>observer.disconnect();
+  },[]);
+  const railWidth=clampRail(preferredRail??defaultRail(layoutWidth),layoutWidth);
+  function resizeRail(value:number){
+    const width=panelLayout.current?.clientWidth??layoutWidth;
+    if(width>850)setPreferredRail(clampRail(value,width));
+  }
+  function finishResize(pointerId:number){
+    if(drag.current?.pointerId!==pointerId)return;
+    drag.current=null;setResizing(false);
+  }
   const detail = useRef<HTMLElement>(null);
   const railScroll = useRef(0);
   const [selectionNotice, setSelectionNotice] = useState('');
@@ -207,6 +238,10 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
   const empty = matches && total===0 && !loading && !error;
   const pristine = !hasSearch;
   const showContext=selected||compareOpen||mode==='research';
+  const split=hasSearch&&showContext;
+  useEffect(()=>{
+    if(!split||layoutWidth<=850){drag.current=null;setResizing(false);}
+  },[split,layoutWidth]);
   return <main className="discover-page discover-v3 discover-v5 discover-omega discover-intent">
     <h1 className="discover-sr-only">Discover</h1>
     <div className="discover-search-area">
@@ -229,8 +264,8 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
         </div>
       </div>
     </section>}
-    <div className={'workspace discover-workspace'+(showContext?' has-selection':'')+(hasSearch?' has-search':'')} hidden={pristine&&!showContext}>
-      <section className="results discover-results" aria-label="Business results" hidden={!hasSearch} aria-busy={resultView==='businesses'&&(loading||(!matches&&!error))}>
+    <div ref={panelLayout} className={'workspace discover-workspace'+(showContext?' has-selection':'')+(hasSearch?' has-search':'')+(resizing?' is-resizing':'')} style={preferredRail===null?undefined:{'--discover-preferred-rail':preferredRail+'px'} as CSSProperties} hidden={pristine&&!showContext}>
+      <section id="discover-results-panel" className="results discover-results" aria-label="Business results" hidden={!hasSearch} aria-busy={resultView==='businesses'&&(loading||(!matches&&!error))}>
         <div className="discover-results-head">
           <div className="section-title">
             <GlidingControl<ResultView> value={resultView} options={resultViews} onChange={changeResultView} label="Result view" className="discover-result-switch"/>
@@ -264,7 +299,24 @@ export function Discover({compareOpen, setCompareOpen, onCampaign, preview}: { c
         </div>
         {resultView==='businesses'&&matches&&total>SEARCH_PAGE_SIZE&&<div className="pagination"><button className="secondary" disabled={offset===0||loading} onClick={()=>navigate(query,offset-SEARCH_PAGE_SIZE)}>Previous</button><span>{offset+1}–{Math.min(offset+SEARCH_PAGE_SIZE,total)} of {total}</span><button className="secondary" disabled={offset+SEARCH_PAGE_SIZE>=total||offset>=MAX_SEARCH_OFFSET||loading} onClick={()=>navigate(query,offset+SEARCH_PAGE_SIZE)}>Next</button></div>}
       </section>
-      <section className={`detail discover-detail${mode!=='research'&&!compareOpen&&companyId===null?' is-unselected':''}`} aria-label="Business detail" hidden={!showContext} ref={detail}>
+      {split&&<div className="discover-splitter" role="separator" tabIndex={0} aria-label="Resize results and business detail" aria-orientation="vertical" aria-controls="discover-results-panel discover-detail-panel"
+        aria-valuemin={MIN_RAIL} aria-valuemax={maxRail(layoutWidth)} aria-valuenow={railWidth} aria-valuetext={railWidth+' pixels'} title="Drag to resize · double-click to reset"
+        onPointerDown={event=>{
+          if(!event.isPrimary||event.button!==0)return;
+          const width=rail.current?.closest('.discover-results')?.getBoundingClientRect().width??railWidth;
+          drag.current={pointerId:event.pointerId,x:event.clientX,width};
+          event.currentTarget.focus({preventScroll:true});
+          event.currentTarget.setPointerCapture(event.pointerId);setResizing(true);event.preventDefault();
+        }}
+        onPointerMove={event=>{const active=drag.current;if(active?.pointerId===event.pointerId)resizeRail(active.width+event.clientX-active.x);}}
+        onPointerUp={event=>finishResize(event.pointerId)} onPointerCancel={event=>finishResize(event.pointerId)} onLostPointerCapture={event=>finishResize(event.pointerId)}
+        onDoubleClick={()=>setPreferredRail(null)}
+        onKeyDown={event=>{
+          const step=event.shiftKey?48:16;
+          const next=event.key==='ArrowLeft'?railWidth-step:event.key==='ArrowRight'?railWidth+step:event.key==='Home'?MIN_RAIL:event.key==='End'?maxRail(layoutWidth):null;
+          if(next!==null){event.preventDefault();resizeRail(next);}
+        }}><span aria-hidden="true"/></div>}
+      <section id="discover-detail-panel" className={`detail discover-detail${mode!=='research'&&!compareOpen&&companyId===null?' is-unselected':''}`} aria-label="Business detail" hidden={!showContext} ref={detail}>
         <div hidden={mode==='research'}>
           {compareOpen?<CompareTable preview={preview} ids={selectedIds} onClose={closeCompare} onOpen={id=>openCompany(id)} onRemove={toggle}/>:
            companyId!==null?<CompanyProfile previewAssessment={rankedPreview?.find(v=>v.company_id===companyId)} summary={preview?preview.records.find(c=>c.id===companyId):!error?items.find(c=>c.id===companyId):undefined} assessmentRevision={qualificationRefresh} onResearch={(target,skill)=>openResearch('skills',target,skill)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
