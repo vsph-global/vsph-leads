@@ -15,7 +15,7 @@ select{font:inherit;font-size:15px;height:48px;padding:0 15px;border:1px solid #
 button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:0 32px;height:48px;background:#00255a;color:white;cursor:pointer;box-shadow:0 2px 4px rgba(0,37,90,0.15)}button:hover{background:#0069c8}button:active{background:#001a46}button:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
 input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #0069c8;outline-offset:3px}
 a{color:#0069c8;text-decoration:none}a:hover{text-decoration:underline}
-#status{color:#667085;min-height:24px;margin:12px 0 20px}#status.error{color:#b42318}.results{border:1px solid #e4e7ec;border-radius:8px;overflow:auto}table{border-collapse:collapse;width:100%;min-width:920px;text-align:left}th{font-size:12px;font-weight:600;color:#667085;background:#f7f8fa;padding:12px 16px;white-space:nowrap}td{border-top:1px solid #e4e7ec;padding:17px 16px;vertical-align:top;line-height:1.5;overflow-wrap:anywhere}td:first-child{width:25%}td:nth-child(2){width:22%}td:nth-child(3){width:21%}td:nth-child(4){width:16%}.name{display:block;font-weight:650;color:#182230}.muted{font-size:12px;color:#667085;display:block;margin-top:4px}.contact{display:block;margin-bottom:5px}.empty{color:#98a2b3}details{max-width:220px}summary{cursor:pointer;color:#0069c8;font-size:12px}details p{font-size:12px;margin:8px 0;color:#667085}details a{display:block;font-size:12px}
+#status{color:#667085;min-height:24px;margin:12px 0 20px;font-weight:600;font-size:15px;}#status.error{color:#b42318}.results{border:1px solid #e4e7ec;border-radius:8px;overflow:auto}table{border-collapse:collapse;width:100%;min-width:920px;text-align:left}th{font-size:12px;font-weight:600;color:#667085;background:#f7f8fa;padding:12px 16px;white-space:nowrap}td{border-top:1px solid #e4e7ec;padding:17px 16px;vertical-align:top;line-height:1.5;overflow-wrap:anywhere}td:first-child{width:25%}td:nth-child(2){width:22%}td:nth-child(3){width:21%}td:nth-child(4){width:16%}.name{display:block;font-weight:650;color:#182230}.muted{font-size:12px;color:#667085;display:block;margin-top:4px}.contact{display:block;margin-bottom:5px}.empty{color:#98a2b3}details{max-width:220px}summary{cursor:pointer;color:#0069c8;font-size:12px}details p{font-size:12px;margin:8px 0;color:#667085}details a{display:block;font-size:12px}
 #empty{border:1px dashed #e4e7ec;border-radius:8px;min-height:260px;display:grid;place-items:center;color:#667085}#empty[hidden],.results[hidden]{display:none}
 .provider-hint{font-size:12px;color:#667085;margin-top:4px}
 @media(max-width:600px){header{padding:16px}main{padding:30px 16px}h1{font-size:24px}button{padding:0 15px}form{flex-direction:column}}
@@ -37,10 +37,10 @@ a{color:#0069c8;text-decoration:none}a:hover{text-decoration:underline}
   </select>
   <button id="submit" type="submit">Search</button>
 </form>
-<div id="status" role="status" aria-live="polite" style="margin-top:8px;font-weight:600;">Live web research</div>
-<div id="empty" style="margin-top:8px;color:#667085;">Search for a business type and location.</div>
+<div id="status" role="status" aria-live="polite" style="margin-top:8px;font-weight:600;font-size:15px;">Live web research</div>
+<div id="empty" style="margin-top:8px;color:#667085;padding:12px;border:1px dashed #e4e7ec;border-radius:6px;background:#fafafa;">Search for a business type and location.</div>
 <div class="results" id="results" hidden><table><thead><tr><th>Business</th><th>Business contacts</th><th>Relevant people</th><th>Profiles</th><th>Sources</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="provider-hint" id="provider-hint">Groq uses hosted browser search. NVIDIA, Gemini, and Kilo Code use chat completion — candidates are model-reported, not independently verified.</p>
+<p class="provider-hint" id="provider-hint">Groq uses hosted browser search. NVIDIA, Gemini, Kilo Code, FreeAI, and OpenRouter use chat completion — candidates are model-reported, not independently verified.</p>
 <p class="muted">Candidates are not independently verified; inspect evidence before using contacts.</p>
 </main>
 <script>
@@ -74,32 +74,46 @@ function show(data){
   }
   results.hidden=!data.businesses.length;empty.hidden=!!data.businesses.length;
   if(!data.businesses.length)empty.textContent='No candidates reported by the provider. Try a different search.';
-  status.textContent=data.businesses.length+' candidates · '+data.inspected+' websites inspected · '+data.skipped+' skipped'+data.note;
+  status.style.color='#00255a';
+  status.textContent=data.businesses.length+' candidate(s) found'+(data.note||'');
 }
 provider.addEventListener('change',()=>{providerHint.textContent=providerLabels[provider.value];});
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   const q=query.value.trim();
-  if(!q){status.className='error';status.textContent='Enter a search term.';return;}
+  if(!q){status.style.color='#b42318';status.textContent='Enter a search term.';return;}
   if(button.disabled)return;
   button.disabled=true;
   button.textContent='Searching…';
-  status.className='';
+  status.style.color='#00255a';
   status.textContent='Searching…';
   rows.replaceChildren();
   results.hidden=true;
   empty.hidden=true;
+  empty.textContent='';
   try{
     const res=await fetch('/experiment/api/search',{method:'POST',headers:{'Content-Type':'application/json','X-Demo-Token':token},body:JSON.stringify({query:q,provider:provider.value})});
     const data=await res.json();
     if(!res.ok){const error=new Error(data.error||'Search failed.');error.status=res.status;throw error;}
     show(data);
+    if(data.businesses.length===0){
+      status.style.color='#667085';
+      status.textContent='No results found. Try a different search.';
+    } else {
+      status.style.color='#00255a';
+      status.textContent=data.businesses.length+' candidate(s) found'+(data.note||'');
+    }
   }catch(error){
-    status.className='error';
+    status.style.color='#b42318';
     status.textContent=error.message||'Search failed.';
     empty.hidden=false;
-    empty.textContent=error.status===429?'Rate limit reached. Try again later.':error.status===422?'Adjust your search and try again.':'Search unavailable. Try again.';
-    empty.hidden=false;
+    empty.style.border='2px solid #b42318';
+    empty.style.background='#fdecea';
+    empty.style.color='#b42318';
+    empty.style.fontWeight='600';
+    empty.style.padding='12px';
+    empty.style.borderRadius='6px';
+    empty.textContent=error.status===429?'Rate limit reached. Wait 30 seconds and try again.':error.status===422?'Invalid search. Try a simpler query.':'Search unavailable. Try again.';
   }
   finally{
     button.disabled=false;
