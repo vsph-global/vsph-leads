@@ -1,0 +1,190 @@
+{
+  "status": 200,
+  "data": {
+    "businesses": [
+      {
+        "name": {
+          "value": "World Dental Specialities",
+          "url": "https://www.world-dent.com/",
+          "quote": "Best Dental Clinic in Mumbai \u2013 World Dental Specialities",
+          "origin": "Search reported; not independently verified"
+        },
+        "location": {
+          "value": "Mumbai, India",
+          "url": "https://www.world-dent.com/",
+          "quote": "507-509 & 501-503, Om Chambers, 123, August Kranti Marg, Kemps Corner, Mumbai 400 036.",
+          "origin": "Search reported; not independently verified"
+        },
+        "website": {
+          "value": "https://www.world-dent.com/",
+          "url": "https://www.world-dent.com/",
+          "quote": "Best Dental Clinic in Mumbai \u2013 World Dental Specialities",
+          "origin": "Search reported; not independently verified"
+        },
+        "phone": {
+          "value": "+91-9820335764",
+          "url": "https://www.world-dent.com/",
+          "quote": "+91-9820335764",
+          "origin": "Search reported; not independently verified"
+        },
+        "email": {
+          "value": "contact@world-dent.com",
+          "url": "https://www.world-dent.com/",
+          "quote": "contact@world-dent.com",
+          "origin": "Search reported; not independently verified"
+        },
+        "person": null,
+        "role": null,
+        "linkedin": null,
+        "instagram": null,
+        "size": null
+      },
+      {
+        "name": {
+          "value": "OPUS Dental Specialities",
+          "url": "https://www.opusdentalspecialities.com/",
+          "quote": "Specialist Dental Care in Mumbai \u2013 OPUS Dental Specialities",
+          "origin": "Search reported; not independently verified"
+        },
+        "location": {
+          "value": "Mumbai, India",
+          "url": "https://www.opusdentalspecialities.com/",
+          "quote": "Bandra Clinic, 203, Roha Orion, 16th Road, Near Mini Punjab Restaurant, Bandra West, Mumbai-400050.",
+          "origin": "Search reported; not independently verified"
+        },
+        "website": {
+          "value": "https://www.opusdentalspecialities.com/",
+          "url": "https://www.opusdentalspecialities.com/",
+          "quote": "Specialist Dental Care in Mumbai \u2013 OPUS Dental Specialities",
+          "origin": "Search reported; not independently verified"
+        },
+        "phone": {
+          "value": "+91 9930675559",
+          "url": "https://www.opusdentalspecialities.com/",
+          "quote": "+91 9930675559",
+          "origin": "Search reported; not independently verified"
+        },
+        "email": null,
+        "person": null,
+        "role": null,
+        "linkedin": null,
+        "instagram": null,
+        "size": null
+      },
+      {
+        "name": {
+          "value": "Roots Dental Clinic",
+          "url": "https://rootsdentalclinic.com/",
+          "quote": "World-Class Dentistry, Right in the Heart of Mumbai!",
+          "origin": "Search reported; not independently verified"
+        },
+        "location": {
+          "value": "Mumbai, India",
+          "url": "https://rootsdentalclinic.com/",
+          "quote": "Located in Mumbai, we bring world\u2011class smiles closer to home!",
+          "origin": "Search reported; not independently verified"
+        },
+        "website": {
+          "value": "https://rootsdentalclinic.com/",
+          "url": "https://rootsdentalclinic.com/",
+          "quote": "World-Class Dentistry, Right in the Heart of Mumbai!",
+          "origin": "Search reported; not independently verified"
+        },
+        "phone": {
+          "value": "+91 9819147774",
+          "url": "https://rootsdentalclinic.com/",
+          "quote": "+91 9819147774",
+          "origin": "Search reported; not independently verified"
+        },
+        "email": {
+          "value": "info@rootsdentalclinic.com",
+          "url": "https://rootsdentalclinic.com/",
+          "quote": "info@rootsdentalclinic.com",
+          "origin": "Search reported; not independently verified"
+        },
+        "person": null,
+        "role": null,
+        "linkedin": null,
+        "instagram": null,
+        "size": null
+      },
+      {
+        "name": {
+          "value": "Dazzle Dental Clinic",
+          "url": "https://www.dazzle.dental/",
+          "quote": "Dazzle Dental Clinic",
+          "origin": "Search reported; not independently verified"
+        },
+        "location": {
+          "value": "Mumbai, India",
+          "url": "https://www.dazzle.dental/",
+          "quote": "Bandra West and Kemps Corner, Mumbai",
+          "origin": "Search reported; not independently verified"
+        },
+        "website": {
+          "value": "https://www.dazzle.dental/",
+          "url": "https://www.dazzle.dental/",
+          "quote": "Dazzle Dental Clinic",
+          "origin": "Search reported; not independently verified"
+        },
+        "phone": {
+          "value": "+91 22 4149 8949",
+          "url": "https://www.dazzle.dental/",
+          "quote": "+91 22 4149 8949",
+          "origin": "Search reported; not independently verified"
+        },
+        "email": null,
+        "person": null,
+        "role": null,
+        "linkedin": null,
+        "instagram": null,
+        "size": {
+          "value": "15+ dentists",
+          "url": "https://www.dazzle.dental/",
+          "quote": "15+ dentists in seven specialties",
+          "origin": "Search reported; not independently verified"
+        }
+      },
+      {
+        "name": {
+          "value": "Fort Dental Clinic",
+          "url": "https://www.fortdentalclinic.com/",
+          "quote": "Smile Is The Prettiest Thing You Can Wear",
+          "origin": "Search reported; not independently verified"
+        },
+        "location": {
+          "value": "Mumbai, India",
+          "url": "https://www.fortdentalclinic.com/",
+          "quote": "2nd Floor, Sambhava Chambers, 20, Sir P.M. Road, Opp. The Bombay Store, Fort, Mumbai - 400 001",
+          "origin": "Search reported; not independently verified"
+        },
+        "website": {
+          "value": "https://www.fortdentalclinic.com/",
+          "url": "https://www.fortdentalclinic.com/",
+          "quote": "Smile Is The Prettiest Thing You Can Wear",
+          "origin": "Search reported; not independently verified"
+        },
+        "phone": {
+          "value": "+91-22-2261 8444",
+          "url": "https://www.fortdentalclinic.com/",
+          "quote": "+91-22-2261 8444",
+          "origin": "Search reported; not independently verified"
+        },
+        "email": null,
+        "person": null,
+        "role": null,
+        "linkedin": null,
+        "instagram": null,
+        "size": null
+      }
+    ],
+    "inspected": 0,
+    "skipped": 0,
+    "note": " \u00b7 Search-reported candidates; review source evidence. Website inspection unavailable.",
+    "usage": {
+      "prompt_tokens": 188954,
+      "completion_tokens": 4103,
+      "total_tokens": 193057
+    }
+  }
+}

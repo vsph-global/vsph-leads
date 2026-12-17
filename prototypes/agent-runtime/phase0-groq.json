@@ -1,0 +1,18 @@
+{
+  "groq": {
+    "model": "openai/gpt-oss-20b",
+    "note": "",
+    "tool": {
+      "status": "tool_call_valid",
+      "http": 200,
+      "seconds": 0.94,
+      "detail": "[{\"name\": \"get_weather\", \"args\": {\"city\": \"Mumbai\"}}]"
+    },
+    "action": {
+      "status": "action_valid",
+      "http": 200,
+      "seconds": 0.52,
+      "detail": "{\"tool\": \"search_public\", \"args\": {\"query\": \"dental clinics in Mumbai\"}}"
+    }
+  }
+}

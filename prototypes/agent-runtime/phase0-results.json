@@ -1,0 +1,98 @@
+{
+  "groq": {
+    "model": "openai/gpt-oss-20b",
+    "note": "",
+    "tool": {
+      "status": "error",
+      "http": 429,
+      "seconds": 0.36,
+      "detail": "HTTP 429: Too Many Requests {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m6bj6f1me938j735cact2t72` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199"
+    },
+    "action": {
+      "status": "error",
+      "http": 429,
+      "seconds": 0.27,
+      "detail": "HTTP 429: Too Many Requests {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m6bj6f1me938j735cact2t72` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199"
+    }
+  },
+  "gemini": {
+    "model": "gemini-3.5-flash-lite",
+    "note": "",
+    "tool": {
+      "status": "tool_call_valid",
+      "http": 200,
+      "seconds": 0.74,
+      "detail": "[{\"name\": \"get_weather\", \"args\": {\"city\": \"Mumbai\"}}]"
+    },
+    "action": {
+      "status": "action_valid",
+      "http": 200,
+      "seconds": 1.1,
+      "detail": "{\"tool\": \"search_public\", \"args\": {\"query\": \"dental clinics in Mumbai\"}}"
+    }
+  },
+  "nvidia": {
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "note": "33 models; picked nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "tool": {
+      "status": "tool_call_valid",
+      "http": 200,
+      "seconds": 1.15,
+      "detail": "[{\"name\": \"get_weather\", \"args\": {\"city\": \"Mumbai\"}}]"
+    },
+    "action": {
+      "status": "action_valid",
+      "http": 200,
+      "seconds": 2.11,
+      "detail": "{\"tool\": \"search_public\", \"args\": {\"query\": \"dental clinics in Mumbai\"}}"
+    }
+  },
+  "openrouter": {
+    "model": "z-ai/glm-5.3:free",
+    "note": "",
+    "tool": {
+      "status": "error",
+      "http": 401,
+      "seconds": 0.27,
+      "detail": "HTTP 401: Unauthorized {\"error\":{\"message\":\"Missing Authentication header\",\"code\":401}}"
+    },
+    "action": {
+      "status": "error",
+      "http": 401,
+      "seconds": 0.21,
+      "detail": "HTTP 401: Unauthorized {\"error\":{\"message\":\"Missing Authentication header\",\"code\":401}}"
+    }
+  },
+  "freeai": {
+    "model": "auto/chat:free",
+    "note": "",
+    "tool": {
+      "status": "tool_call_valid",
+      "http": 200,
+      "seconds": 3.32,
+      "detail": "[{\"name\": \"get_weather\", \"args\": {\"city\": \"Mumbai\"}}]"
+    },
+    "action": {
+      "status": "action_valid",
+      "http": 200,
+      "seconds": 3.34,
+      "detail": "{\"tool\": \"search_public\", \"args\": {\"query\": \"dental clinics in Mumbai\"}}"
+    }
+  },
+  "kilo": {
+    "model": "kilo-code",
+    "note": "",
+    "tool": {
+      "status": "error",
+      "http": 402,
+      "seconds": 0.36,
+      "detail": "HTTP 402: Payment Required {\"error\":{\"title\":\"Paid Model - Credits Required\",\"message\":\"Add credits to continue, or switch to a free model\",\"balance\":0,\"buyCreditsUrl\":\"https://app.kilo.ai/profile\"},\"error_type\":\"usage_l"
+    },
+    "action": {
+      "status": "error",
+      "http": 402,
+      "seconds": 0.3,
+      "detail": "HTTP 402: Payment Required {\"error\":{\"title\":\"Paid Model - Credits Required\",\"message\":\"Add credits to continue, or switch to a free model\",\"balance\":0,\"buyCreditsUrl\":\"https://app.kilo.ai/profile\"},\"error_type\":\"usage_l"
+    }
+  }
+}
