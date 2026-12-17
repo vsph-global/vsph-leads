@@ -13,12 +13,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 from starlette.staticfiles import StaticFiles
 
+from .db import ROOT, default_db, engine_for, require_initialized
+
 sys.path.insert(0, str(ROOT / 'prototypes' / 'live-leads-demo'))
 import groq_search  # noqa: E402
 import provider_search  # noqa: E402
 import research_agent  # noqa: E402
-
-from .db import ROOT, default_db, engine_for, require_initialized
 from .discovery.router import router
 from .discovery.service import DiscoveryService
 from .http_audit.router import router as audit_router
@@ -118,7 +118,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
         response.headers['Cache-Control'] = 'no-store'
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['Referrer-Policy'] = 'no-referrer'
-        response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
+        response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
         return response
 
     @app.exception_handler(SQLAlchemyError)
