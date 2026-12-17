@@ -6,12 +6,12 @@ const providerLabels = {
   freeai: 'FreeAI chat completion — candidates are model-reported, not independently verified.',
   openrouter: 'OpenRouter chat completion — candidates are model-reported, not independently verified.',
 };
-const token='demo';
 const form=document.querySelector('#search'),query=document.querySelector('#query'),provider=document.querySelector('#provider'),button=document.querySelector('#submit'),status=document.querySelector('#status'),empty=document.querySelector('#empty'),results=document.querySelector('#results'),rows=document.querySelector('#rows'),providerHint=document.querySelector('#provider-hint');
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function link(label,url){const a=el('a',label,'contact');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
 function none(cell){cell.append(el('span','Not found','empty'))}
 function safeLink(cell,label,field){if(field)cell.append(link(label,field.value))}
+function setStatus(text,cls){status.className=cls||'';status.textContent=text}
 function show(data){
   rows.replaceChildren();
   for(const b of data.businesses){
@@ -28,46 +28,38 @@ function show(data){
   }
   results.hidden=!data.businesses.length;empty.hidden=!!data.businesses.length;
   if(!data.businesses.length)empty.textContent='No candidates reported by the provider. Try a different search.';
-  status.style.color='#00255a';
-  status.textContent=data.businesses.length+' candidate(s) found'+(data.note||'');
+  if(data.businesses.length){
+    empty.className='';
+    setStatus(data.businesses.length+' candidate(s) found'+(data.note||''),'busy');
+  }
 }
 provider.addEventListener('change',()=>{providerHint.textContent=providerLabels[provider.value];});
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   const q=query.value.trim();
-  if(!q){status.style.color='#b42318';status.textContent='Enter a search term.';return;}
+  if(!q){setStatus('Enter a search term.','error');return;}
   if(button.disabled)return;
   button.disabled=true;
   button.textContent='Searching…';
-  status.style.color='#00255a';
-  status.textContent='Searching…';
+  setStatus('Searching…','busy');
   rows.replaceChildren();
   results.hidden=true;
   empty.hidden=true;
+  empty.className='';
   empty.textContent='';
   try{
-    const res=await fetch('/experiment/api/search',{method:'POST',headers:{'Content-Type':'application/json','X-Demo-Token':token},body:JSON.stringify({query:q,provider:provider.value})});
+    const session=await fetch('/api/session');
+    const csrf=(await session.json()).csrf_token;
+    const res=await fetch('/experiment/api/search',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({query:q,provider:provider.value})});
     const data=await res.json();
     if(!res.ok){const error=new Error(data.error?.message||'Search failed.');error.status=res.status;throw error;}
     show(data);
-    if(data.businesses.length===0){
-      status.style.color='#667085';
-      status.textContent='No results found. Try a different search.';
-    } else {
-      status.style.color='#00255a';
-      status.textContent=data.businesses.length+' candidate(s) found'+(data.note||'');
-    }
+    if(data.businesses.length===0)setStatus('No results found. Try a different search.','muted');
   }catch(error){
-    status.style.color='#b42318';
-    status.textContent=error.message||'Search failed.';
+    setStatus(error.message||'Search failed.','error');
     empty.hidden=false;
-    empty.style.border='2px solid #b42318';
-    empty.style.background='#fdecea';
-    empty.style.color='#b42318';
-    empty.style.fontWeight='600';
-    empty.style.padding='12px';
-    empty.style.borderRadius='6px';
-    empty.textContent=error.status===429?'Rate limit reached. Wait 30 seconds and try again.':error.status===422?'Invalid search. Try a simpler query.':'Search unavailable. Try again.';
+    empty.className='error';
+    empty.textContent=error.status===429?'Rate limit reached. Wait 30 seconds and try again.':error.status===422?'Invalid search. Try a simpler query.':error.status===403?'Session expired. Refresh the page and try again.':'Search unavailable. Try again.';
   }
   finally{
     button.disabled=false;

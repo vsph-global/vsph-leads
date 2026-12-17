@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
+import importlib
 import sys
 import os
 import json
@@ -15,10 +16,6 @@ from starlette.staticfiles import StaticFiles
 
 from .db import ROOT, default_db, engine_for, require_initialized
 
-sys.path.insert(0, str(ROOT / 'prototypes' / 'live-leads-demo'))
-import groq_search  # noqa: E402
-import provider_search  # noqa: E402
-import research_agent  # noqa: E402
 from .discovery.router import router
 from .discovery.service import DiscoveryService
 from .http_audit.router import router as audit_router
@@ -101,12 +98,10 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
     @app.middleware('http')
     async def local_only(request: Request, call_next):
         headers = request.headers
-        is_experiment = request.url.path.startswith('/experiment/')
-        if not is_experiment and (
-                headers.getlist('host') != [host] or headers.getlist('origin') not in ([], [origin])
+        if (headers.getlist('host') != [host] or headers.getlist('origin') not in ([], [origin])
                 or headers.get('sec-fetch-site') in ('cross-site', 'same-site')):
             return error(403, 'local_origin_required', 'Local Host and Origin required')
-        if request.method not in ('GET', 'HEAD') and not is_experiment:
+        if request.method not in ('GET', 'HEAD'):
             provided = headers.getlist('x-csrf-token')
             if (headers.getlist('origin') != [origin] or len(provided) != 1
                     or not secrets.compare_digest(provided[0].encode('utf-8'), token.encode('ascii'))):
@@ -120,7 +115,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
         response.headers['Cache-Control'] = 'no-store'
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['Referrer-Policy'] = 'no-referrer'
-        response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
+        response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
         return response
 
     @app.exception_handler(SQLAlchemyError)
@@ -159,6 +154,12 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
     # Experiment: standalone discovery page (no integration with existing features)
     EXPERIMENT_DIR = ROOT / 'prototypes' / 'live-leads-demo'
 
+    def experiment_module(name):
+        path = str(EXPERIMENT_DIR)
+        if path not in sys.path:
+            sys.path.insert(0, path)
+        return importlib.import_module(name)
+
     @app.get('/experiment', include_in_schema=False)
     def experiment_page():
         return FileResponse(EXPERIMENT_DIR / 'index.html', media_type='text/html')
@@ -166,6 +167,10 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
     @app.get('/experiment/app.js', include_in_schema=False)
     def experiment_script():
         return FileResponse(EXPERIMENT_DIR / 'app.js', media_type='text/javascript')
+
+    @app.get('/experiment/app.css', include_in_schema=False)
+    def experiment_style():
+        return FileResponse(EXPERIMENT_DIR / 'app.css', media_type='text/css')
 
     @app.post('/experiment/api/search', include_in_schema=False)
     async def experiment_search(request: Request):
@@ -182,12 +187,21 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
         except Exception:
             return error(400, 'invalid_input', 'Invalid request body.')
 
+        try:
+            research_agent = experiment_module('research_agent')
+        except Exception:
+            return error(503, 'experiment_unavailable', 'Experiment modules are unavailable.')
+
         if provider == 'groq':
             if os.environ.get('VSPH_GROQ_FREE_PLAN_CONFIRMED') != '1':
                 return error(503, 'groq_not_confirmed', 'Confirm Free plan in Groq Console and set VSPH_GROQ_FREE_PLAN_CONFIRMED=1 in .env.')
             key = os.environ.get('GROQ_API_KEY')
             if not key:
                 return error(503, 'groq_key_missing', 'Set GROQ_API_KEY in .env.')
+            try:
+                groq_search = experiment_module('groq_search')
+            except ModuleNotFoundError:
+                return error(503, 'groq_sdk_missing', 'Install experiment dependency: uv pip install groq.')
             try:
                 content, _, usage = groq_search.search(query, key, research=True)
                 businesses = research_agent.parse_report(content)
@@ -210,6 +224,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
             except research_agent.ReportError as exc:
                 return error(502, 'groq_parse_error', str(exc))
         else:
+            provider_search = experiment_module('provider_search')
             search_fn = provider_search.PROVIDERS.get(provider)
             if search_fn is None:
                 return error(400, 'invalid_provider', f'Unknown provider: {provider}')
