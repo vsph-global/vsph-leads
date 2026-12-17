@@ -101,10 +101,12 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
     @app.middleware('http')
     async def local_only(request: Request, call_next):
         headers = request.headers
-        if (headers.getlist('host') != [host] or headers.getlist('origin') not in ([], [origin])
+        is_experiment = request.url.path.startswith('/experiment/')
+        if not is_experiment and (
+                headers.getlist('host') != [host] or headers.getlist('origin') not in ([], [origin])
                 or headers.get('sec-fetch-site') in ('cross-site', 'same-site')):
             return error(403, 'local_origin_required', 'Local Host and Origin required')
-        if request.method not in ('GET', 'HEAD'):
+        if request.method not in ('GET', 'HEAD') and not is_experiment:
             provided = headers.getlist('x-csrf-token')
             if (headers.getlist('origin') != [origin] or len(provided) != 1
                     or not secrets.compare_digest(provided[0].encode('utf-8'), token.encode('ascii'))):
