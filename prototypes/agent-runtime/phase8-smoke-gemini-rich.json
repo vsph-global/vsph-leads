@@ -1,0 +1,403 @@
+{
+  "status": "completed",
+  "reason": null,
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "leads": [
+    {
+      "name": "Dazzle Dental Clinic",
+      "location": "Bandra West and Kemps Corner, Mumbai",
+      "website": "https://www.dazzle.dental",
+      "phone": "+91 22 4149 8949",
+      "email": null,
+      "person": "Dr. Rajesh Shetty",
+      "role": null,
+      "linkedin": null,
+      "instagram": null,
+      "size": "15+ dentists in seven specialties",
+      "source_url": "https://www.dazzle.dental/",
+      "notes": "Dental clinic operating in Mumbai since 1999 with locations in Bandra West and Kemps Corner, specializing in dental implants, smile makeovers, root canals, and orthodontic treatments.",
+      "field_evidence": {
+        "name": [
+          "02369c3bb6a24c908174f24380ed8a12",
+          "0f312c8f838d4addac2e6a4bcd7c617c",
+          "4ed0fcbffb9246ef963a7fbec910526b"
+        ],
+        "source_url": [
+          "02369c3bb6a24c908174f24380ed8a12",
+          "0f312c8f838d4addac2e6a4bcd7c617c",
+          "4ed0fcbffb9246ef963a7fbec910526b"
+        ],
+        "website": [
+          "02369c3bb6a24c908174f24380ed8a12",
+          "0f312c8f838d4addac2e6a4bcd7c617c",
+          "4ed0fcbffb9246ef963a7fbec910526b"
+        ],
+        "location": [
+          "02369c3bb6a24c908174f24380ed8a12",
+          "0f312c8f838d4addac2e6a4bcd7c617c",
+          "4ed0fcbffb9246ef963a7fbec910526b"
+        ],
+        "phone": [
+          "4ed0fcbffb9246ef963a7fbec910526b"
+        ],
+        "person": [
+          "4ed0fcbffb9246ef963a7fbec910526b"
+        ],
+        "size": [
+          "4ed0fcbffb9246ef963a7fbec910526b"
+        ]
+      }
+    },
+    {
+      "name": "Sabka Dentist",
+      "location": "Mumbai, Navi Mumbai, Thane, Dombivli and Kalyan",
+      "website": "https://sabkadentist.com",
+      "phone": null,
+      "email": null,
+      "person": null,
+      "role": null,
+      "linkedin": null,
+      "instagram": null,
+      "size": null,
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "notes": "Chain of dental clinics with more than 100 dental clinics across Mumbai and surrounding regions, offering dental implants, root canals, braces, and general checkups.",
+      "field_evidence": {
+        "name": [
+          "7668214f9cf24b29a3790cec356bdd5e",
+          "3bfe0f19344140e182c3ab8cd11a69de"
+        ],
+        "source_url": [
+          "7668214f9cf24b29a3790cec356bdd5e",
+          "650487aa81e14e2384f005e1b0968489",
+          "3bfe0f19344140e182c3ab8cd11a69de"
+        ],
+        "website": [
+          "7668214f9cf24b29a3790cec356bdd5e",
+          "650487aa81e14e2384f005e1b0968489",
+          "3bfe0f19344140e182c3ab8cd11a69de"
+        ],
+        "location": [
+          "3bfe0f19344140e182c3ab8cd11a69de"
+        ]
+      }
+    },
+    {
+      "name": "Sir H. N. Reliance Foundation Hospital - Department of Oral Health and Advanced Dentistry",
+      "location": "Mumbai",
+      "website": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+      "phone": "022-61305005",
+      "email": null,
+      "person": null,
+      "role": null,
+      "linkedin": null,
+      "instagram": null,
+      "size": null,
+      "source_url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+      "notes": "State-of-the-art hospital facility offering dental and oral care services, pediatric dentistry, and advanced dental treatments in Mumbai.",
+      "field_evidence": {
+        "name": [
+          "85982b1692a04f74b150b2c5ccf377b5",
+          "a856771581c44df69e97d953514c00ec"
+        ],
+        "source_url": [
+          "85982b1692a04f74b150b2c5ccf377b5",
+          "a8ba3f2734d045e4b1817acdf0a8973d",
+          "a856771581c44df69e97d953514c00ec"
+        ],
+        "website": [
+          "85982b1692a04f74b150b2c5ccf377b5",
+          "a8ba3f2734d045e4b1817acdf0a8973d",
+          "a856771581c44df69e97d953514c00ec"
+        ],
+        "location": [
+          "3445aaae1b3c422dad02406c290e2e6d",
+          "7668214f9cf24b29a3790cec356bdd5e",
+          "02369c3bb6a24c908174f24380ed8a12",
+          "85982b1692a04f74b150b2c5ccf377b5",
+          "87d468a0f91d4f4ebaf241ecf0fe095b",
+          "0f312c8f838d4addac2e6a4bcd7c617c",
+          "3bfe0f19344140e182c3ab8cd11a69de",
+          "4ed0fcbffb9246ef963a7fbec910526b",
+          "a856771581c44df69e97d953514c00ec"
+        ],
+        "phone": [
+          "a856771581c44df69e97d953514c00ec"
+        ]
+      }
+    }
+  ],
+  "rejected_leads": 0,
+  "evidence": [
+    {
+      "id": "3445aaae1b3c422dad02406c290e2e6d",
+      "tool": "search_public",
+      "source_url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+      "excerpt": "1,862 Dental Clinics in North Mumbai \u00b7 Unique Smile Concepts \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre.",
+      "observed_at": "2026-12-17T09:38:37.428652Z",
+      "payload": {
+        "rank": 1,
+        "title": "Dental Clinics in North Mumbai - Practo",
+        "url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+        "snippet": "1,862 Dental Clinics in North Mumbai \u00b7 Unique Smile Concepts \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre."
+      }
+    },
+    {
+      "id": "7668214f9cf24b29a3790cec356bdd5e",
+      "tool": "search_public",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0...",
+      "observed_at": "2026-12-17T09:38:37.428652Z",
+      "payload": {
+        "rank": 2,
+        "title": "Best Dental Clinic In Mumbai Near Me - Sabka Dentist",
+        "url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+        "snippet": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0..."
+      }
+    },
+    {
+      "id": "02369c3bb6a24c908174f24380ed8a12",
+      "tool": "search_public",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0...",
+      "observed_at": "2026-12-17T09:38:37.428652Z",
+      "payload": {
+        "rank": 3,
+        "title": "Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, Mumbai",
+        "url": "https://www.dazzle.dental/",
+        "snippet": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0..."
+      }
+    },
+    {
+      "id": "85982b1692a04f74b150b2c5ccf377b5",
+      "tool": "search_public",
+      "source_url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+      "excerpt": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0...",
+      "observed_at": "2026-12-17T09:38:37.428652Z",
+      "payload": {
+        "rank": 4,
+        "title": "Dental Hospital in Mumbai | Top Dentists & Dental Surgeons",
+        "url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+        "snippet": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0..."
+      }
+    },
+    {
+      "id": "87d468a0f91d4f4ebaf241ecf0fe095b",
+      "tool": "search_public",
+      "source_url": "https://www.gleneagleshospitals.co.in/mumbai/speciality/dental-sciences",
+      "excerpt": "Gleneagles Hospital Mumbai is one of the dental hospitals with advanced technology and innovative facilities to cater to patients. We take great pride in being\u00a0...",
+      "observed_at": "2026-12-17T09:38:37.428652Z",
+      "payload": {
+        "rank": 5,
+        "title": "Dental Hospital in Mumbai",
+        "url": "https://www.gleneagleshospitals.co.in/mumbai/speciality/dental-sciences",
+        "snippet": "Gleneagles Hospital Mumbai is one of the dental hospitals with advanced technology and innovative facilities to cater to patients. We take great pride in being\u00a0..."
+      }
+    },
+    {
+      "id": "650487aa81e14e2384f005e1b0968489",
+      "tool": "fetch_page",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "<!DOCTYPE html>\n<html lang=\"en-US\" class=\"twbb\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"/>\n\t\t\t<link rel='preload' href='https://sabkadentist.com/wp-content/plugins/business-reviews-bundle/assets/2.3.4/css/public-main.css' as='style' />\n",
+      "observed_at": "2026-12-17T09:38:42.279235Z",
+      "payload": {
+        "artifact_id": "71c0a9ef438646ada15a6966cda7d183",
+        "status": 200
+      }
+    },
+    {
+      "id": "0f312c8f838d4addac2e6a4bcd7c617c",
+      "tool": "fetch_page",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "<!DOCTYPE html><html lang=\"en-IN\"> <head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><title>Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, Mumbai</title><meta name=\"description\" content=\"Dental clinic in Mumbai since 1999, w",
+      "observed_at": "2026-12-17T09:38:43.567126Z",
+      "payload": {
+        "artifact_id": "6cc17712ff8f43bf81d91ccdb9c2ba87",
+        "status": 200
+      }
+    },
+    {
+      "id": "a8ba3f2734d045e4b1817acdf0a8973d",
+      "tool": "fetch_page",
+      "source_url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+      "excerpt": "\n<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\t<head>\n\t\t<meta charset=\"utf-8\" />\n<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-F3BN53ZTM6\"></script>\n<script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments)};gtag(\"js\", new Date());gtag(\"set\", \"devel",
+      "observed_at": "2026-12-17T09:38:44.603136Z",
+      "payload": {
+        "artifact_id": "25dae4a3e72e456fa4fbded740334211",
+        "status": 200
+      }
+    },
+    {
+      "id": "3bfe0f19344140e182c3ab8cd11a69de",
+      "tool": "extract_page",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "Dental Treatments Clear Aligners Orthodontic Treatment (Braces) Dental Check-up Dental Implants Dentures Root Canal Treatment Teeth Scaling and Polishing Teeth Cleaning Teeth Whitening and Bleaching Overdentures Oral Health Guide FAQs Blogs Book an Appointment Careers Menu Dental Treatments Clear Aligners Orthodontic Treatment (Braces) Dental Check-up Dental Implants Dentures Root Canal Treatment Teeth Scaling and Polishing Teeth Cleaning Teeth Whitening and Bleaching Overdentures Oral Health Guide FAQs Blogs Book an Appointment Careers Dental Clinics in Mumbai About Sabka dentist Dental Clinic in Mumbai Hello Mumbai people, A good-looking smile enhances one\u2019s face value. However, a stained and discoloured set of teeth can make us diffident and cognizant while smiling. A bad set of teeth can also be a result of medicine especially consisting of antibiotics, sequence smoking, habitual intake of alcohol, coffee or tea obsession, etc. However, do not drop heart as effective teeth whitening are now possible, and also affordable by visiting our dental clinic in Mumbai. With the advancement in technology and dentistry, our dental clinic in Mumbai have the latest equipment that enable us to provide dental treatments at affordable cost. Although these dental treatments used to be very costly till some time back, they are now extremely reasonable. Besides, with more advanced technology and techniques being used, the result is very much close to the usual look. Hurry up and visit our dentist in Mumbai and get yourself a perfect set of teeth to smile like you have never before! Some of the most popular and effective dental treatments available in Sabka dentist Dental cleanings: A teeth cleaning done by a certified dental hygienist aims to detach plaque around the gum margins, calculus and stains that have gradually gathered on the teeth. Even after doing the routine; brushing and flossing your teeth and gums, calculus can develop and can create advanced dental problem. Fillings: A filing is done when your dentist will detach the decayed portion of the tooth and then refill the area of the tooth where the decayed material was once. Fillings are also used to rebuild cracked or broken teeth and teeth that have been worn down from mishap. Fillings help to replace teeth damaged by decay back to their normal functionality, and can put a stop to further problems. Dentist will reconsider a number of factors when choosing which type of filling material is best for you. It includes gold, silver, coloured material, porcelain, and a special type of glass depending on your budget and requirement. Root Canal : A root canal helps you to save your natural tooth by getting rid of infected tooth as it removes infected pulp from inside of the tooth and then its cleaned, filled and sealed. Getting a root canal is one of the most effective and painless dental treatment in the long run. Teeth Whitening: A teeth whitening lightens teeth and helps to remove stains and discoloration. Teeth whitening is the most requested treatment. Whitening is among the most popular cosmetic dental procedures because it improves how your teeth look. Under this process the teeth will appear whiter. This is often achieved by using bleaching and non-bleaching products. Implants: A dental implant is a tooth root that is positioned into the jawbone beneath the gum line to replace lost tooth in that area. Dental implants also benefit general oral health because they do not have to be secured to other teeth, like bridges. Implants have an advantage as it looks like natural teeth. It can fill the gap between the teeth. It can help you to eat in an easy way. Bridges: A bridge is made up of two crowns one on each tooth on either side of the gap. These two securing teeth are used most commonly to entirely cover a damaged tooth by putting a cap. It strengthens the tooth and improves the tooth\u2019s appearance. Orthodontics: An orthodontist is a type of dentist who specializes in straightening the teeth position. A dentist can fill cavities and encourage you to floss, but an orthodontist can help straighten teeth. If you have a problem while eating or have spacing issue, this process may involve braces for further procedure. Nutritional counselling: A nutrition counselling is an ongoing process in which a health professional, usually a registered dietitian, works with an individual to assess his or her usual dietary intake and identify areas where change is needed. Nutritional counselling is important for daily lifestyle as it helps to maintain better set of teeth for a long run. Other Treatments: Teeth Scailing , Braces , cosmetic dentistry and Dental Crown . Factors to consider before choosing a dental clinic in Mumbai Training:The extent of training and clinical experience that a prospective dentist has, particularly with regard to specialty procedures. Dental Treatments offered:If you are looking for a specific treatment or product brand, it is crucial that you inquire as to whether a given practice serves to it. Referrals:If you are in a scenario in which you are asked to refer another patient for treatment, you should inquire as to the specifics of the referral process. Dental Technologies:Is your dentist investing in new technologies to help improve the patient experience and enhance the treatment process? Although these technologies will not necessarily improve treatment outcome, they can have an impact on aspects of the treatment experience. Contradicting our previous statements where we say because of modern technology, we charge less. Patient Comforts:Dental anxiety is common to the point that many practices offer a variety of services catered towards patient comfort. Ask your patient what comforts them and try offering that during initial consultation. Cost:The cost of dental care can fluctuate significantly from person to person and case to case, based on a variety of factors. How can Sabka dentist in Mumbai help? If you are still searching for the best dentist near me and still confused where to go. We are here to serve you the best, as Sabka Dentist has more than 100 dental clinics across Mumbai, Navi Mumbai, Thane, Dombivli and Kalyan. We have treated more than 1 million patients with more than 2,00,000 Root Canals , 2,50,000 Crowns and Bridges, 10,000 Implants and more than 20,000 Braces or orthodontic treatments. We have expert dentists who are specialised in each of the above services at all our dental clinics. Sabka Dentist Dental Clinic in Mumbai offer: Best Dental Treatments Affordable Low Costs No Cost EMI Facility Free Dental Check up Our aim is to provide the best dental treatments experience to all of our patients. We want to make sure that all of our patients walk out of our clinic fully satisfied and with a good set of teeth to smile and shine. We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you don\u2019t feel insecure about your smile. We try to provide good service to all of our clients. We are a middle-class company with middle-class values. Our core principles are based on middle-class values \u2013 hard work, self-discipline, thrift, honesty, aspiration, and ambition. Our culture empowers and equips our Dentists to provide quality treatment to all our patients. We ensure that everyone within the organization has a level playing field. We focus is on quality and not on simply following the crowd to be popular. We promote continuous transformation, research, networking coupled with knowledge sharing and collaboration. Sabka dentist helps to excel and introduce internal development along with good leadership values and virtues. In order to spread public awareness, we provide free dental check-ups even for Children . We are here to create a better world by improving one smile at a time! Tell me more about Sabka dentist dental clinic in Mumbai In case you are particular about your dental hygie",
+      "observed_at": "2026-12-17T09:38:50.026977Z",
+      "payload": {
+        "artifact_id": "71c0a9ef438646ada15a6966cda7d183",
+        "title": "Best Dental Clinic In Mumbai Near Me | Dental Hospital In Mumbai, India",
+        "description": "Sabka Dentist - The Best Dental Clinic In Mumbai \u2713 Affordable Cost \u2713 Rated Among List Of Top Dental Hospitals In Mumbai \u2713 Dental Clinic Near Me",
+        "links": [
+          "https://sabkadentist.com",
+          "https://sabkadentist.com/dental-treatments/",
+          "https://sabkadentist.com/dental-treatments/clear-aligners-invisible-braces/",
+          "https://sabkadentist.com/dental-treatments/orthodontic-treatment/",
+          "https://sabkadentist.com/dental-treatments/dental-check-up/",
+          "https://sabkadentist.com/dental-treatments/dental-implants/",
+          "https://sabkadentist.com/dental-treatments/dentures/",
+          "https://sabkadentist.com/dental-treatments/root-canal-treatment/",
+          "https://sabkadentist.com/dental-treatments/cosmetic-dentistry/teeth-scaling/",
+          "https://sabkadentist.com/dental-treatments/teeth-cleaning/",
+          "https://sabkadentist.com/dental-treatments/cosmetic-dentistry/teeth-whitening-bleaching/",
+          "https://sabkadentist.com/dental-treatments/overdentures/",
+          "https://sabkadentist.com/oral-health-guide/",
+          "https://sabkadentist.com/faq/",
+          "https://sabkadentist.com/blog/",
+          "https://sabkadentist.com/request-an-appointment/",
+          "https://sabkadentist.com/careers/",
+          "https://sabkadentist.com/dentist-in-mumbai/",
+          "https://sabkadentist.com/dental-clinics-in-mumbai/teeth-cleaning-in-mumbai/",
+          "https://sabkadentist.com/teeth-cleaning-in-mumbai/"
+        ]
+      }
+    },
+    {
+      "id": "4ed0fcbffb9246ef963a7fbec910526b",
+      "tool": "extract_page",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "Skip to content Treatments Dental implants Single dental implant in Mumbai \u20b945,000 Same-day implants \u20b945,000 All-on-4 dental implants in Mumbai \u20b93,50,000 Basal implants Zygomatic implants in India \u20b96,00,000 Cosmetic dentistry Smile makeover in Mumbai, India \u20b910,000 Teeth whitening \u20b912,000 Tooth bonding \u20b910,000 Dental veneers \u20b910,000 Full-mouth rehab Implants, crowns and bite correction in one plan \u20b93,00,000 Orthodontics Braces and aligners \u20b975,000 Jaw, bite and airway Snoring and sleep apnoea appliances Jaw joint (TMJ and TMD) treatment Night guards for teeth grinding \u20b97,500 General dentistry Children\u2019s dentistry \u20b91,000 Root canal treatment \u20b97,000 Tooth fillings \u20b93,500 Teeth cleaning \u20b92,500 Dental check-up \u20b91,000 Crowns and bridges \u20b915,000 Dentures \u20b935,000 Gum surgery \u20b925,000 Crown lengthening \u20b910,000 Wisdom tooth removal \u20b915,000 Guided tissue regeneration \u20b910,000 Dental X-rays and CBCT scans \u20b9500 Sedation for nervous patients \u20b920,000 Prices show where treatment starts. Your exact price follows your examination. All treatments All prices Prices Clinics Dentists From abroad Articles Contact +91 22 4149 8949 Book a consultation Menu Book a consultation Treatments All treatments Dental implants About dental implants Single dental implant in Mumbai Same-day implants All-on-4 dental implants in Mumbai Basal implants Zygomatic implants in India Cosmetic dentistry About cosmetic dentistry Smile makeover in Mumbai, India Teeth whitening Tooth bonding Dental veneers Orthodontics About orthodontics Braces and aligners General dentistry About general dentistry Children\u2019s dentistry Root canal treatment Tooth fillings Teeth cleaning Dental check-up Crowns and bridges Dentures Gum surgery Crown lengthening Wisdom tooth removal Guided tissue regeneration Dental X-rays and CBCT scans Sedation for nervous patients Jaw, bite and airway About jaw, bite and airway Snoring and sleep apnoea appliances Jaw joint (TMJ and TMD) treatment Night guards for teeth grinding Full-mouth rehab Prices Clinics Dentists From abroad Articles Contact Bandra Monday to Saturday, 09:00 to 18:00. Sunday closed. Call WhatsApp Directions Kemps Corner Monday to Saturday, 09:00 to 18:00. Sunday closed. Call WhatsApp Directions Specialist hands. Digital precision. Dental clinic in Mumbai since 1999, in Bandra West and Kemps Corner Great dentistry isn\u2019t about doing more. It\u2019s about knowing what matters. A clear picture. An honest recommendation. The right care. Book a consultation See treatments Intra-oral scan Lower right, one tooth missing 5 mm 10 mm Illustration of a typical case 1 of 5 Next step 1 Scan A 3D intra-oral scanner records your teeth as a precise digital model in a few minutes, with no impression paste. 2 3D X-ray A CBCT scan (a 3D X-ray) shows your bone and the nerve in three dimensions, so we measure from your own jaw. 3 Plan We set the implant\u2019s angle and depth on screen, then 3D-print a surgical guide from that plan. The guide keeps surgery to the plan, usually in one short appointment. 4 Make Your crown is designed on screen, then milled and shaded to match your own teeth. 5 Fitted We fit your crown and check your bite and comfort in the chair. Scan 3D X-ray Plan Make Fitted Next Find your treatment Choose where you are starting from. You will see which steps your treatment takes, the technology behind each one, and what it means for you. Where you are starting from One missing tooth Single-tooth implant Several or all teeth missing All-on-4 implants Crooked teeth Braces or clear aligners Worn or broken front teeth Smile makeover Single-tooth implant From \u20b945,000 Visits: 2 to 3 About single-tooth implants All-on-4 implants From \u20b93,50,000 per arch Visits: staged over months About All-on-4 Braces and aligners From \u20b975,000 Visits: a few, with check-ins from home in between About braces and aligners Smile makeover From \u20b910,000 Visits: about 3, sometimes 1 About smile makeovers One specialist leads your case, from the first scan to the final fit. Book a consultation How an implant tooth is built An implant tooth has three parts: the implant, the abutment that joins it to the crown, and the crown itself. We plan each part from your scans and make it to fit the others. About dental implants Watch a navigated implant surgery 0:42 Illustration of a single implant, drawn to scale. Planned position Crown Designed on screen and milled (machine-cut) to shape. We check the fit closely. Abutment Joins the crown to the implant. Where feasible, a sealing socket abutment (SSA) goes on the same day instead of a standard healing cap, so the gum heals in the shape of a natural tooth. Implant Planned on your CBCT scan and placed through a guide 3D-printed for your mouth. Where suitable, a real-time navigation system (ClaroNav Navident) guides the drill. Patients in their own words Patients who came to Dazzle from abroad talk about their treatment. Andrew Bell United Kingdom, full\u2011mouth rehabilitation Open the video page 0:30 Anusha Dhanraj USA, root canal treatment Open the video page 1:14 Andrea Corsini Italy, smile design Open the video page 1:55 Viren Kotai Netherlands, smile design Open the video page 0:33 Each video opens here and plays from YouTube. Starting prices Prices show where treatment starts. Your exact price follows your examination. Single dental implant in Mumbai One tooth replaced without touching its neighbours \u20b945,000 onwards Same-day implants Fixed temporary teeth, usually within 72 hours, for qualified cases \u20b945,000 onwards All-on-4 dental implants in Mumbai A full jaw of fixed teeth on four implants \u20b93,50,000 per arch onwards Full-mouth rehabilitation in India Several teeth rebuilt together, in one planned sequence \u20b93,00,000 onwards Crowns and bridges Zirconia, e.max or ceramic \u20b915,000 onwards Root canal treatment Saves an infected tooth, usually in 1 to 2 visits \u20b97,000 onwards Braces and aligners Metal, ceramic or clear, chosen for your case \u20b975,000 onwards Smile makeover in Mumbai, India Veneers, bonding and whitening, planned together \u20b910,000 onwards Tooth bonding Chips and small gaps, usually in one visit \u20b910,000 onwards Teeth whitening In the clinic, or take-home over 1 to 2 weeks \u20b912,000 onwards What patients wrote on Google \u201cDentistry has honestly always been one of the scariest things for me, but the way they handled everything completely changed that feeling. From the first consultation to the entire implant process, I felt comfortable, reassured, and in very safe hands.\u201d Ashraf M., on Google Read what our celebrity patients say \u201cI had critical dental surgery implants and bone grafting on same day. Dr Rajesh shetty\u2019s way of addressing dental bottleneck and risk analysis is amazing and we had full faith on this Doctor and the surgery was successful. We owe lots of thanks to Doctor and his staff who were also polite and helpful.\u201d Vijaya K., on Google \u201cAll the doctors are excellent, helpful and they are very pleasant. I also found all the staff very helpful and lovely. I come all the way from the UK to visit them because I found them very good.\u201d Rafik R., on Google Bandra West and Kemps Corner Dazzle opened in 1999 as a single-chair practice in Bandra and now has 12+ chairs across two clinics. A qualified anaesthetist gives IV sedation or general anaesthesia on request. Every instrument is sterilised in a Class B autoclave (European standard EN 13060). Since 1999 15+ dentists in seven specialties 10,000+ implants placed 10,000+ patients treated Patients from 20+ countries Dazzle Bandra 501, Notan Chambers, Above Yes Bank, Turner Road, Bandra West, Mumbai 400050 Hours Monday to Saturday, 09:00 to 18:00. Sunday closed. Phone +91 22 4149 8949 Getting here Near Tavaa Hotel, above Yes Bank. Get directions Dazzle Kemps Corner 4A, Advani Chambers, Near IOCL Petrol Pump, Kemps Corner, August Kranti Marg, Mumbai 400036 Hours Monday to Saturday, 09:00 to 18:00. Sunday closed. Phone +91 22 4149 8959 Getting here Near the IOCL petrol pump at Kemps Corner junction. Get directions A",
+      "observed_at": "2026-12-17T09:38:50.058127Z",
+      "payload": {
+        "artifact_id": "6cc17712ff8f43bf81d91ccdb9c2ba87",
+        "title": "Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, MumbaiDazzle Dental Clinics, since 1999Dazzle Dental Clinics, since 1999",
+        "description": "Dental clinic in Mumbai since 1999, with specialists in implants, root canals, veneers, aligners and gum care at Bandra West and Kemps Corner. See prices and book.",
+        "links": [
+          "https://www.dazzle.dental/#main",
+          "https://www.dazzle.dental/",
+          "https://www.dazzle.dental/treatments/implants/",
+          "https://www.dazzle.dental/treatments/implants/single-tooth/",
+          "https://www.dazzle.dental/treatments/implants/same-day-implants/",
+          "https://www.dazzle.dental/treatments/implants/all-on-4/",
+          "https://www.dazzle.dental/treatments/implants/basal-implants/",
+          "https://www.dazzle.dental/treatments/implants/zygomatic-implants/",
+          "https://www.dazzle.dental/treatments/cosmetic/",
+          "https://www.dazzle.dental/treatments/cosmetic/smile-makeover/",
+          "https://www.dazzle.dental/treatments/cosmetic/teeth-whitening/",
+          "https://www.dazzle.dental/treatments/cosmetic/tooth-bonding/",
+          "https://www.dazzle.dental/treatments/cosmetic/veneers/",
+          "https://www.dazzle.dental/treatments/full-mouth/",
+          "https://www.dazzle.dental/treatments/orthodontics/",
+          "https://www.dazzle.dental/treatments/jaw-airway/",
+          "https://www.dazzle.dental/treatments/jaw-airway/sleep-apnea/",
+          "https://www.dazzle.dental/treatments/jaw-airway/tmj-tmd/",
+          "https://www.dazzle.dental/treatments/jaw-airway/nightguards/",
+          "https://www.dazzle.dental/treatments/general/"
+        ]
+      }
+    },
+    {
+      "id": "a856771581c44df69e97d953514c00ec",
+      "tool": "extract_page",
+      "source_url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+      "excerpt": "Reliance Swasthya Book an Appointment Emergency: 022-61305005 022-35475757 I want to find Doctor Health Checkup Explore our Services My Health Records About Us About Us Chairperson's Message Respect For Life Our Pledge Our Values Our Hospital Our Strengths Overview Centre of Excellence Nursing Excellence Technology Doctors Directory Management Team Awards & Achievements Hospital's Initiatives Overview Reliance Swasthya DAOH & FWC (Jamnagar) Health Outreach School Health Programme Green & Sustainable Future Careers Centre of Excellence Centre of Excellence Heart & Vascular Care Overview Cardiology Cardiac Surgery Heart Transplant TAVR Heart Rejuvenation Clinic (HRx) Valve Clinic Cancer Care Overview Medical Oncology Radiation Oncology Surgical Oncology One Stop Breast Clinic Brain & Nerve Care Overview Neurology Neurointerventional Surgery Neurosurgery Neuro Spine Surgery Mental Health Digestive & Liver Care Overview Gastroenterology & GI Endoscopy Hepatology Hepato-Pancreato-Biliary (HPB) Surgery Colorectal Surgical Oncology Liver Transplant General & Minimal Access Surgery Kidney & Urinary Care Overview Nephrology Urology Bone, Joints & Spine Care Overview Orthopaedics & Joint Replacement Orthopaedic Spine Surgery Orthopaedic Oncology Orthopaedic Rehabilitation Transplant Care Overview Heart Transplant Lung Transplant Kidney Transplant Liver Transplant Paediatric Organ Transplant Organ Donation Pain & Anaesthesia Services Overview Pain Management Clinic Anaesthesia Clinic Blood Disorders & Bone Marrow Transplant Overview Bone Marrow Transplant CAR-T Cell Therapy Critical Care & Emergency Services Overview Critical Care Medicine Emergency Medical Services Dental & Oral Care Diagnostics & Imaging Overview Laboratory Medicine Radiology & Imaging Nuclear Medicine Home Collection Ear, Nose & Throat Care Eye Care General Medicine Overview Acute Medicine Internal Medicine Infectious Diseases Rheumatology Lung & Sleep Care Metabolic Health & Hormone Care Pain Management & Palliative Care Plastic, Reconstructive & Aesthetic Surgery Rehabilitation & Sports Medicine Overview Rehabilitation Medicine Sports Medicine Yoga Skin, Hair & Wellness Overview Skin & Hair Rejuvenation Centre Hair and Wellness Centre Dermatology Women's Health Overview Obstetrics & Gynaecology Well Women & Men Centre Speciality Care Overview Nutrition & Dietetics Clinical Genetics Allergy Sciences Blood Bank & Transfusion Medicine Children's Health Overview General Paediatrics Neonatology Paediatric Intensive Care Paediatric Surgery Paediatric Cardiac Sciences Paediatric Endocrinology Paediatric Renal Sciences Paediatric Rheumatology Paediatric Genetics Paediatric Immunology Paediatric Organ Transplant Child counselling & Behavioural disorders Paediatric Ophthalmology Paediatric ENT Paediatric Dentistry Paediatric Allergy & respiratory Medicine Paediatric Haemato-Oncology & Bone Marrow Transplant (BMT) Paediatric Gastroenterology & Hepatology Paediatric Neurosciences Paediatric Orthopaedics Paediatric Dermatology Paediatric Rehabilitation Centre for Well-being & Longevity Overview Advanced Comprehensive Health Package (Male & Female) Comprehensive Above 60 Years - Male Comprehensive Above 60 Years - Female Comprehensive Above 40 Years - Male Comprehensive Above 40 Years - Female Comprehensive Below 40 Years - Male Comprehensive Below 40 Years - Female Holistic Wellness Teen Boys (12-18 YEARS) Holistic Wellness Teen Girls (12-18 YEARS) Holistic Reproductive Wellness - Male Holistic Reproductive Wellness - Female Pre-Wedding Compatibility - Male Pre-Wedding Compatibility - Female Speciality Clinics Overview Heart Rejuvenation Clinic Valve Clinic Movement Disorder Clinic Multiple Sclerosis (MS) Clinic Prostate Cancer Clinic Menopause Clinic Geriatric Clinic Pain Clinic Advanced Lung Disease Clinic Nutrition Clinic Hospital At Home Support Group Overview Cancer Support Group \u2013 WeCan Stroke Kidney & Urology Community Clinics Free OPD Outstation Clinics Jeevan Patients & Visitors Patients & Visitors Patient & Visitors\u2019 Guide Overview Out Patient Services In Patient Services Day Care Services Diagnostic Services Patients' Rights & Responsibilities Insurance, TPA & Corporate Tie-ups Billing & Charges Facilities & Amenities Nursing Excellence International Patient Health Information Health Information Health Library Events News & Press Release Health Blogs by Topic Featured Videos Research & Academics Research & Academics Education Overview DNB Association Fellowship MUHS Fellowship Institutional Fellowship Observership & Internship HNH College of Nursing MUHS Mandate Library Research Facilities Overview Rights & Responsibilities of Research Participants Current Ongoing Clinical Research Research Compliances Contact Us Request an Appointment Reliance Swasthya My Health Records About Us Overview Chairperson's Message Respect For Life Our Pledge Our Values Our Hospital Our Strengths Overview Centre of Excellence Nursing Excellence Technology Doctors Directory Management Team Awards and Achievements Hospital's Initiatives Overview Reliance Swasthya DAOH & FWC (Jamnagar) Community Clinics Health Outreach School Health Programme Green and Sustainable Future Careers Centre of Excellence Overview Heart & Vascular care Overview Cardiology Cardiac Surgery Heart Transplant TAVR Heart Rejuvenation Clinic (HRx) Valve Clinic Cancer care Overview Medical Oncology Radiation Oncology Surgical Oncology One Stop Breast Clinic Brain & Nerve Care Overview Neurology Neurointerventional Surgery Neurosurgery Neuro Spine Surgery Mental Health Digestive & Liver Care Overview Gastroenterology & GI Endoscopy Hepatology Hepato-Pancreato-Biliary (HPB) Surgery Liver Transplant General & Minimal Access Surgery Kidney & Urinary Care Overview Nephrology Urology Bone, Joints & Spine Care Overview Orthopaedics & Joint Replacement Orthopaedic Spine Surgery Orthopaedic Oncology Orthopaedic Rehabilitation Transplant Care Overview Heart Transplant Lung Transplant Kidney Transplant Liver Transplant Paediatric Organ Transplant Organ Donation Pain & Anaesthesia Services Overview Pain Management Clinic Anaesthesia Clinic Blood Disorders & Bone Marrow Transplant CAR-T Cell Therapy Critical Care & Emergency Services Overview Critical Care Medicine Emergency Medical Services Dental & Oral Care Diagnostics & Imaging Overview Laboratory Medicine Radiology & Imaging Nuclear Medicine Home Collection Ear, Nose & Throat Care Eye Care General Medicine Overview Acute Medicine Internal Medicine & Geriatrics Infectious Diseases Rheumatology Lung & Sleep Care Metabolic Health & Hormone Care Pain Management & Palliative Care Plastic, Reconstructive & Aesthetic Surgery Rehabilitation & Sports Medicine Overview Rehabilitation Medicine Sports Medicine Yoga Skin, Hair & Wellness Overview Dermatology Women's Health Overview Obstetrics & Gynaecology Well Women & Men Centre Speciality Care Overview Nutrition & Dietetics Clinical Genetics Allergy Sciences Blood Bank and Transfusion Medicine Children's Health Overview General Paediatrics Neonatology Paediatric Intensive Care Paediatric Surgery Paediatric Cardiac Sciences Paediatric Endocrinology Paediatric Renal Sciences Paediatric Rheumatology Paediatric Genetics Paediatric Immunology Paediatric Organ Transplant Child counselling and Behavioural disorders Paediatric Ophthalmology Paediatric ENT Paediatric Dentistry Paediatric Allergy & respiratory Medicine Paediatric Haemato-Oncology & Bone Marrow Transplant (BMT) Paediatric Gastroenterology & Hepatology Paediatric Neurosciences Paediatric Orthopaedics Paediatric Dermatology Paediatric Rehabilitation Centre for Well-being & Longevity Overview Advanced Comprehensive Health Package (Male & Female) Comprehensive Above 60 Years - Male Comprehensive Above 60 Years - Female Comprehensive Above 40 Years - Male Comprehensive Above 40 Years - Female Comprehensive Below 40 Years - Male Comprehensive Below 40 Years - Female Holistic Wellness Teen Boys (12-18 YEARS) Holis",
+      "observed_at": "2026-12-17T09:38:50.121740Z",
+      "payload": {
+        "artifact_id": "25dae4a3e72e456fa4fbded740334211",
+        "title": "Dental Hospital in Mumbai | Top Dentists & Dental Surgeons",
+        "description": "Healthy smiles start here. Consult experienced dentists in Mumbai for root canals, dental implants, braces, teeth whitening, and cosmetic dentistry.",
+        "links": [
+          "https://www.rfhospital.org/reliance-swasthya",
+          "https://myhealthrecord.rfhospital.org/frmAppointment.aspx",
+          "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+          "https://www.rfhospital.org/about-us/doctors-directory",
+          "https://www.rfhospital.org/care-centres/preventive-health-and-wellness-centre/executive-health-check-packages",
+          "https://www.rfhospital.org/care-centres",
+          "https://myaccount.rfhospital.org/",
+          "https://www.rfhospital.org/",
+          "https://www.rfhospital.org/about-us",
+          "https://www.rfhospital.org/about-us/chairpersons-message",
+          "https://www.rfhospital.org/about-us#respect",
+          "https://www.rfhospital.org/about-us#pledge",
+          "https://www.rfhospital.org/about-us/our-values",
+          "https://www.rfhospital.org/about-us/our-hospital",
+          "https://www.rfhospital.org/about-us/our-strengths",
+          "https://www.rfhospital.org/care-centres/nursing-excellence",
+          "https://www.rfhospital.org/about-us/our-hospital/our-technology",
+          "https://www.rfhospital.org/about-us/management-team",
+          "https://www.rfhospital.org/about-us/awards",
+          "https://www.rfhospital.org/about-us/hospitals-initiatives"
+        ]
+      }
+    }
+  ],
+  "steps": 4,
+  "tool_calls": 7,
+  "elapsed_ms": 20327,
+  "events": [
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 1,
+      "actions": [
+        "search_public"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "search_public",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 2,
+      "actions": [
+        "fetch_page",
+        "fetch_page",
+        "fetch_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 3,
+      "actions": [
+        "extract_page",
+        "extract_page",
+        "extract_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 4,
+      "actions": []
+    }
+  ]
+}

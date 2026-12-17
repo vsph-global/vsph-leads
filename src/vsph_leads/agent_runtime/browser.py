@@ -52,7 +52,7 @@ def browser_tool(browser: PageBrowser) -> Tool:
             return ToolResult(status='denied', error=str(exc))
         now = datetime.now(timezone.utc)
         evidence = [Evidence(
-            id=uuid4().hex, tool='browser_open', source_url=page['url'], excerpt=page['text'][:500],
+            id=uuid4().hex, tool='browser_open', source_url=page['url'], excerpt=page['text'],
             observed_at=now, payload={'title': page['title'], 'status': page['status']},
         )] if page.get('status') == 200 else []
         return ToolResult(data=page, evidence=evidence)

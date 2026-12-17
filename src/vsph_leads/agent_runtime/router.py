@@ -75,7 +75,7 @@ async def agent_search(request: Request):
         search = SearxngSearch(os.environ.get('SEARXNG_URL', 'http://127.0.0.1:8888'))
         result = run_discovery(
             query, provider, provider_name, provider.model, search,
-            limits=RunLimits(max_steps=10, max_tool_calls=16),
+            limits=RunLimits(max_steps=12, max_tool_calls=20),
         )
     except ValueError as exc:
         return _error(422, 'invalid_input', str(exc)[:300])

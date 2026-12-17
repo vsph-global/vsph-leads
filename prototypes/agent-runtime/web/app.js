@@ -55,6 +55,13 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
+function line(cell, text, cls) {
+  const span = document.createElement('span');
+  span.textContent = text;
+  if (cls) span.className = cls;
+  cell.append(span);
+}
+
 function render(data) {
   document.getElementById('summary').textContent =
     `${data.status} · ${data.leads.length} leads · ${data.rejected_leads} rejected · ` +
@@ -64,17 +71,52 @@ function render(data) {
   tbody.replaceChildren();
   for (const lead of data.leads) {
     const tr = document.createElement('tr');
-    const name = document.createElement('td');
-    name.textContent = lead.name;
-    const website = document.createElement('td');
-    website.append(link(lead.website));
+    const business = document.createElement('td');
+    line(business, lead.name, 'name');
+    if (lead.location) line(business, lead.location, 'muted');
+    if (lead.size) line(business, `${lead.size} (reported)`, 'muted');
+    if (lead.website) {
+      const site = document.createElement('div');
+      site.append(link(lead.website, 'Website'));
+      business.append(site);
+    }
+    const maps = document.createElement('div');
+    const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' +
+      encodeURIComponent(`${lead.name} ${lead.location || ''}`);
+    maps.append(link(mapsUrl, 'Maps search'));
+    business.append(maps);
+
+    const contacts = document.createElement('td');
+    if (lead.phone) line(contacts, lead.phone, 'contact');
+    if (lead.email) line(contacts, lead.email, 'contact');
+    if (!lead.phone && !lead.email) line(contacts, 'Not found', 'empty');
+
+    const people = document.createElement('td');
+    if (lead.person || lead.role) {
+      if (lead.person) line(people, lead.person, 'name');
+      if (lead.role) line(people, lead.role, 'muted');
+    } else {
+      line(people, 'Not found', 'empty');
+    }
+
+    const profiles = document.createElement('td');
+    if (lead.linkedin) profiles.append(link(lead.linkedin, 'LinkedIn'));
+    if (lead.instagram) profiles.append(link(lead.instagram, 'Instagram'));
+    if (!lead.linkedin && !lead.instagram) line(profiles, 'Not found', 'empty');
+
     const source = document.createElement('td');
     source.append(link(lead.source_url, 'source'));
-    const verified = document.createElement('td');
-    verified.textContent = Object.keys(lead.field_evidence || {}).join(', ');
-    const notes = document.createElement('td');
-    notes.textContent = lead.notes || '';
-    tr.append(name, website, source, verified, notes);
+    const verified = document.createElement('div');
+    verified.className = 'muted';
+    verified.textContent = 'Verified: ' + (Object.keys(lead.field_evidence || {}).join(', ') || 'none');
+    source.append(verified);
+    if (lead.notes) {
+      const notes = document.createElement('div');
+      notes.className = 'muted';
+      notes.textContent = lead.notes;
+      source.append(notes);
+    }
+    tr.append(business, contacts, people, profiles, source);
     tbody.append(tr);
   }
   const evidence = document.getElementById('evidence');

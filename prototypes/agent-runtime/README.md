@@ -34,7 +34,11 @@ Provider keys are read from repo-root `.env` at request time; never commit them.
 - Field-level verification (`verify.py`): every kept lead cites a tool-returned `source_url`;
   `name` must appear in that source's evidence text, and `website` must match the source domain,
   appear in the source evidence/links, or match another tool-returned evidence URL. Each verified
-  field carries supporting evidence IDs (`field_evidence`); unsupported fields reject the lead.
+  field carries supporting evidence IDs (`field_evidence`); unsupported core fields reject the lead.
+- Rich lead details like `/experiment`: `location`, `phone`, `email`, `person`, `role`, `linkedin`,
+  `instagram`, `size`. Optional fields are kept only when found in tool evidence (otherwise nulled
+  and omitted from `field_evidence`). The flow prompt asks the model to fetch/extract at least three
+  result pages so contacts and people come from page text, not just search snippets.
 - Live smoke (2026-12-17):
   - Gemini native: completed, 4–5 evidence-backed leads for "dental clinics in mumbai", 2 steps,
     1 search, ~4–9s (`phase7-smoke-gemini-native.json`).

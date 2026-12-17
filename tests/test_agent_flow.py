@@ -141,3 +141,53 @@ def test_field_level_verification_rejects_unsupported_fields():
     assert set(same_domain.field_evidence['website']) == {'e1', 'e2'}
     linked = by_site['https://booking.example.net/appointment']
     assert linked.field_evidence['website'] == ['e2']
+
+
+def test_rich_lead_fields_are_verified_and_unsupported_optional_fields_dropped():
+    now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+    page = Evidence(
+        id='e1', tool='extract_page', source_url='https://example.test/a', observed_at=now,
+        excerpt=(
+            'Example Dental Clinic, 12 MG Road, Mumbai. Call +91 98765 43210 or email '
+            'hello@example.test. Dr. Asha Rao, Dentist. 25 staff. '
+            'https://www.linkedin.com/company/example-dental '
+            'https://www.instagram.com/exampledental/'
+        ),
+    )
+    other = Evidence(
+        id='e2', tool='search_public', source_url='https://other.test/b', observed_at=now,
+        excerpt='Other Clinic in Pune', payload={'title': 'Other Clinic'},
+    )
+    final = {'leads': [
+        {
+            'name': 'Example Dental Clinic', 'website': 'https://example.test/a',
+            'source_url': 'https://example.test/a', 'location': 'Mumbai',
+            'phone': '+91 98765 43210', 'email': 'hello@example.test',
+            'person': 'Dr. Asha Rao', 'role': 'Dentist', 'size': '25 staff',
+            'linkedin': 'https://www.linkedin.com/company/example-dental',
+            'instagram': 'https://www.instagram.com/exampledental/',
+        },
+        {
+            'name': 'Other Clinic', 'source_url': 'https://other.test/b',
+            'phone': '+1 555 0100', 'email': 'fake@other.test',
+            'linkedin': 'https://www.linkedin.com/in/invented',
+            'location': 'Delhi',
+        },
+    ]}
+
+    leads, rejected = validate_leads(final, [page, other])
+
+    assert rejected == 0
+    by_name = {lead.name: lead for lead in leads}
+    rich = by_name['Example Dental Clinic']
+    assert rich.location == 'Mumbai' and rich.phone == '+91 98765 43210'
+    assert rich.email == 'hello@example.test' and rich.person == 'Dr. Asha Rao'
+    assert rich.role == 'Dentist' and rich.size == '25 staff'
+    assert rich.linkedin == 'https://www.linkedin.com/company/example-dental'
+    assert rich.instagram == 'https://www.instagram.com/exampledental/'
+    for field in ('location', 'phone', 'email', 'person', 'role', 'size', 'linkedin', 'instagram'):
+        assert rich.field_evidence[field] == ['e1']
+    plain = by_name['Other Clinic']
+    for field in ('location', 'phone', 'email', 'linkedin'):
+        assert getattr(plain, field) is None
+        assert field not in plain.field_evidence

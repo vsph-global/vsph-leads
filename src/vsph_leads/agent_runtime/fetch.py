@@ -183,7 +183,7 @@ def extract_tool(fetcher: PageFetcher) -> Tool:
             return ToolResult(status='error', error='unknown artifact')
         now = datetime.now(timezone.utc)
         evidence = [Evidence(
-            id=uuid4().hex, tool='extract_page', source_url=page['url'], excerpt=page['text'][:500],
+            id=uuid4().hex, tool='extract_page', source_url=page['url'], excerpt=page['text'],
             observed_at=now, payload={
                 'artifact_id': page['artifact_id'], 'title': page['title'],
                 'description': page['description'], 'links': page['links'][:20],

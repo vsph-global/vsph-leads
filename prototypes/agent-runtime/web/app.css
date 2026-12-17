@@ -17,6 +17,12 @@ table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #e6eaf0; vertical-align: top; }
 th { color: #526070; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
 a { color: #1f4f8f; word-break: break-all; }
+td a { display: inline-block; margin-right: 0.5rem; }
+.name { display: block; font-weight: 600; }
+.muted { display: block; color: #526070; font-size: 0.82rem; margin-top: 0.15rem; }
+.contact { display: block; margin-bottom: 0.2rem; }
+.empty { color: #8a96a3; font-size: 0.82rem; }
 #evidence { padding-left: 1.1rem; font-size: 0.88rem; }
 #evidence li { margin-bottom: 0.4rem; }
+@media (max-width: 760px) { table { display: block; overflow-x: auto; } }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }

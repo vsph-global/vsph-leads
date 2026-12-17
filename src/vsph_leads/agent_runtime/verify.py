@@ -5,9 +5,17 @@ from urllib.parse import urlsplit
 from .contracts import Evidence
 from .flow import Lead
 
+OPTIONAL_FIELDS = (
+    'location', 'phone', 'email', 'person', 'role', 'linkedin', 'instagram', 'size',
+)
+
 
 def _norm(value: str) -> str:
     return re.sub(r'[^a-z0-9]+', ' ', value.lower()).strip()
+
+
+def _digits(value: str) -> str:
+    return re.sub(r'\D', '', value)
 
 
 def _host(url: str | None) -> str:
@@ -31,18 +39,22 @@ def evidence_text(evidence: Evidence) -> str:
     return f'{evidence.excerpt} {_payload_text(evidence.payload)}'
 
 
-def _name_supported(name: str, text: str) -> bool:
-    norm_name = _norm(name)
-    if not norm_name:
+def _text_supported(value: str, text: str, threshold: float = 0.6) -> bool:
+    norm_value = _norm(value)
+    if not norm_value:
         return False
     norm_text = _norm(text)
-    if norm_name in norm_text:
+    if norm_value in norm_text:
         return True
-    tokens = [t for t in norm_name.split() if len(t) >= 3]
+    tokens = [t for t in norm_value.split() if len(t) >= 3]
     if not tokens:
         return False
     words = set(norm_text.split())
-    return sum(1 for t in tokens if t in words) / len(tokens) >= 0.6
+    return sum(1 for t in tokens if t in words) / len(tokens) >= threshold
+
+
+def _name_supported(name: str, text: str) -> bool:
+    return _text_supported(name, text)
 
 
 def _website_support(website: str, source_evidence: list[Evidence], all_evidence: list[Evidence]) -> list[str]:
@@ -62,8 +74,33 @@ def _website_support(website: str, source_evidence: list[Evidence], all_evidence
     return ids
 
 
+def _field_support(field: str, value: str, evidence: list[Evidence]) -> list[str]:
+    if field == 'phone':
+        digits = _digits(value)
+        if len(digits) < 7:
+            return []
+        return [e.id for e in evidence if digits in _digits(evidence_text(e))]
+    if field == 'email':
+        needle = value.strip().lower()
+        if '@' not in needle:
+            return []
+        return [e.id for e in evidence if needle in evidence_text(e).lower()]
+    if field in ('linkedin', 'instagram'):
+        allowed = 'linkedin.com' if field == 'linkedin' else 'instagram.com'
+        host = _host(value)
+        if not value.startswith(('http://', 'https://')) or not (host == allowed or host.endswith('.' + allowed)):
+            return []
+        needle = value.strip().lower().rstrip('/')
+        return [e.id for e in evidence if needle in evidence_text(e).lower()]
+    if field == 'location':
+        return [e.id for e in evidence if _text_supported(value, evidence_text(e), threshold=0.5)]
+    if field in ('person', 'role', 'size'):
+        return [e.id for e in evidence if _text_supported(value, evidence_text(e))]
+    return []
+
+
 def verify_leads(final: dict | None, evidence: list[Evidence]) -> tuple[list[Lead], int]:
-    """Keep only leads whose source URL, name and website are backed by tool evidence."""
+    """Keep leads whose core fields are evidence-backed; drop unsupported optional fields."""
     if not isinstance(final, dict) or not isinstance(final.get('leads'), list):
         return [], 0
     by_url: dict[str, list[Evidence]] = {}
@@ -77,13 +114,15 @@ def verify_leads(final: dict | None, evidence: list[Evidence]) -> tuple[list[Lea
         if not isinstance(raw, dict):
             rejected += 1
             continue
+        payload = {key: raw.get(key) or None for key in OPTIONAL_FIELDS}
+        payload.update({
+            'name': raw.get('name'),
+            'website': raw.get('website') or None,
+            'source_url': raw.get('source_url'),
+            'notes': raw.get('notes') or '',
+        })
         try:
-            lead = Lead.model_validate({
-                'name': raw.get('name'),
-                'website': raw.get('website') or None,
-                'source_url': raw.get('source_url'),
-                'notes': raw.get('notes') or '',
-            })
+            lead = Lead.model_validate(payload)
         except Exception:
             rejected += 1
             continue
@@ -110,6 +149,15 @@ def verify_leads(final: dict | None, evidence: list[Evidence]) -> tuple[list[Lea
         }
         if lead.website:
             field_evidence['website'] = website_ids
+        for field in OPTIONAL_FIELDS:
+            value = getattr(lead, field)
+            if not value:
+                continue
+            ids = _field_support(field, value, evidence)
+            if ids:
+                field_evidence[field] = ids
+            else:
+                setattr(lead, field, None)
         lead.field_evidence = field_evidence
         key = (lead.name.strip().lower(), (lead.website or '').strip().lower())
         if key in seen:
