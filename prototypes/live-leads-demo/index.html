@@ -78,12 +78,33 @@ function show(data){
 }
 provider.addEventListener('change',()=>{providerHint.textContent=providerLabels[provider.value];});
 form.addEventListener('submit',async event=>{
-  event.preventDefault();if(button.disabled)return;button.disabled=true;button.textContent='Searching…';status.className='';status.textContent='Finding businesses…';rows.replaceChildren();results.hidden=true;empty.hidden=true;
+  event.preventDefault();
+  const q=query.value.trim();
+  if(!q){status.className='error';status.textContent='Enter a search term.';return;}
+  if(button.disabled)return;
+  button.disabled=true;
+  button.textContent='Searching…';
+  status.className='';
+  status.textContent='Searching…';
+  rows.replaceChildren();
+  results.hidden=true;
+  empty.hidden=true;
   try{
-    const res=await fetch('/experiment/api/search',{method:'POST',headers:{'Content-Type':'application/json','X-Demo-Token':token},body:JSON.stringify({query:query.value,provider:provider.value})});
-    const data=await res.json();if(!res.ok){const error=new Error(data.error||'Search failed.');error.status=res.status;throw error}show(data);
-  }catch(error){status.className='error';status.textContent=error.message;empty.hidden=false;empty.textContent=error.status===422?'Adjust your search and try again.':'Search unavailable. Try again.'}
-  finally{button.disabled=false;button.textContent='Search'}
+    const res=await fetch('/experiment/api/search',{method:'POST',headers:{'Content-Type':'application/json','X-Demo-Token':token},body:JSON.stringify({query:q,provider:provider.value})});
+    const data=await res.json();
+    if(!res.ok){const error=new Error(data.error||'Search failed.');error.status=res.status;throw error;}
+    show(data);
+  }catch(error){
+    status.className='error';
+    status.textContent=error.message||'Search failed.';
+    empty.hidden=false;
+    empty.textContent=error.status===429?'Rate limit reached. Try again later.':error.status===422?'Adjust your search and try again.':'Search unavailable. Try again.';
+    empty.hidden=false;
+  }
+  finally{
+    button.disabled=false;
+    button.textContent='Search';
+  }
 });
 </script>
 </body>
