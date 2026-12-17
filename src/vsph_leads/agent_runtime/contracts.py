@@ -25,6 +25,7 @@ class ActionProposal(BaseModel):
     model_config = ConfigDict(extra='forbid')
     tool: str
     args: dict[str, Any] = Field(default_factory=dict)
+    provider_meta: dict[str, Any] = Field(default_factory=dict)
 
 
 class ModelRequest(BaseModel):

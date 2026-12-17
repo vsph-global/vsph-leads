@@ -112,9 +112,11 @@ class AgentRuntime:
                 return finish('failed', 'no_action')
             messages.append({
                 'role': 'assistant',
-                'actions': [a.model_dump() for a in response.actions],
+                'actions': [
+                    {'id': f'call_{step}_{i}', **a.model_dump()} for i, a in enumerate(response.actions)
+                ],
             })
-            for action in response.actions:
+            for i, action in enumerate(response.actions):
                 if cancel and cancel():
                     return finish('cancelled', 'cancelled')
                 observation, denied = self._execute(action, tool_calls, evidence, events)
@@ -128,7 +130,9 @@ class AgentRuntime:
                         no_progress += 1
                     if no_progress >= self.limits.max_no_progress:
                         return finish('failed', 'no_progress')
-                messages.append({'role': 'tool', 'tool': action.tool, **observation})
+                messages.append({
+                    'role': 'tool', 'tool': action.tool, 'call_id': f'call_{step}_{i}', **observation,
+                })
         return finish('failed', 'step_budget')
 
     def _execute(

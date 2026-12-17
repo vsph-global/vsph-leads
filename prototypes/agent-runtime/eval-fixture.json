@@ -1,0 +1,11 @@
+{
+  "query": "dental clinics in mumbai",
+  "source": "Current /experiment Groq baseline (phase0-baseline-groq.json)",
+  "expected": [
+    {"name": "World Dental Specialities", "website": "https://www.world-dent.com/"},
+    {"name": "OPUS Dental Specialities", "website": "https://www.opusdentalspecialities.com/"},
+    {"name": "Roots Dental Clinic", "website": "https://rootsdentalclinic.com/"},
+    {"name": "Dazzle Dental Clinic", "website": "https://www.dazzle.dental/"},
+    {"name": "Fort Dental Clinic", "website": "https://www.fortdentalclinic.com/"}
+  ]
+}

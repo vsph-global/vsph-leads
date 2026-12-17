@@ -1,0 +1,102 @@
+"""End-to-end discovery flow with scripted provider and fake tools (Phase 6)."""
+from datetime import datetime, timezone
+
+from vsph_leads.agent_runtime.contracts import ActionProposal, Evidence, ModelResponse, RunLimits
+from vsph_leads.agent_runtime.fetch import PageFetcher
+from vsph_leads.agent_runtime.flow import run_discovery, validate_leads
+
+
+class ScriptedProvider:
+    def __init__(self, responses):
+        self.responses = list(responses)
+
+    def complete(self, request):
+        return self.responses.pop(0)
+
+
+class FakeSearch:
+    def search(self, query, limit=5):
+        return [{
+            'rank': 1, 'title': 'Example Dental', 'url': 'https://example.test/a',
+            'snippet': 'Family dental clinic in Mumbai',
+        }]
+
+
+def test_discovery_flow_search_fetch_extract_report(monkeypatch):
+    monkeypatch.setattr('vsph_leads.agent_runtime.fetch.validate_public_url', lambda url: None)
+    html = b'<html><head><title>Example Dental</title></head><body>Family dental clinic in Mumbai.</body></html>'
+    fetcher = PageFetcher(fetch=lambda url: (200, 'text/html', url, html, False))
+    provider = ScriptedProvider([
+        ModelResponse(actions=[ActionProposal(tool='search_public', args={'query': 'dental clinics mumbai'})]),
+        ModelResponse(actions=[ActionProposal(tool='fetch_page', args={'url': 'https://example.test/a'})]),
+        ModelResponse(actions=[ActionProposal(tool='extract_page', args={'artifact_id': 'PLACEHOLDER'})]),
+    ])
+    # Replace the placeholder once the fetch tool has produced the artifact id.
+    original_complete = provider.complete
+
+    def complete(request):
+        if provider.responses and provider.responses[0].actions and provider.responses[0].actions[0].tool == 'extract_page':
+            artifact_id = next(iter(fetcher.artifacts))
+            provider.responses[0] = ModelResponse(actions=[
+                ActionProposal(tool='extract_page', args={'artifact_id': artifact_id})
+            ])
+        return original_complete(request)
+
+    provider.complete = complete
+    provider.responses.append(ModelResponse(final={'leads': [
+        {'name': 'Example Dental', 'website': 'https://example.test/a', 'source_url': 'https://example.test/a', 'notes': 'Mumbai'},
+        {'name': 'Invented Clinic', 'website': None, 'source_url': 'https://made-up.test/x'},
+        {'name': 'No Source', 'website': None},
+    ]}))
+
+    result = run_discovery(
+        'dental clinics in mumbai', provider, 'fake', 'fake-model', FakeSearch(), fetcher=fetcher,
+        limits=RunLimits(max_steps=6, max_tool_calls=8),
+    )
+
+    assert result.status == 'completed'
+    assert result.tool_calls == 3
+    assert [lead.name for lead in result.leads] == ['Example Dental']
+    assert result.rejected_leads == 2
+    assert {e.tool for e in result.evidence} == {'search_public', 'fetch_page', 'extract_page'}
+
+
+def test_validate_leads_is_deterministic_and_dedupes():
+    now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+    evidence = [Evidence(id='e1', tool='search_public', source_url='https://example.test/a', observed_at=now)]
+    final = {'leads': [
+        {'name': 'B Dental', 'source_url': 'https://example.test/a'},
+        {'name': 'A Dental', 'source_url': 'https://example.test/a'},
+        {'name': 'a dental', 'source_url': 'https://example.test/a'},
+    ]}
+
+    first, rejected = validate_leads(final, evidence)
+    second, _ = validate_leads(final, evidence)
+
+    assert [lead.name for lead in first] == ['A Dental', 'B Dental']
+    assert first == second
+    assert rejected == 0
+
+
+def test_validate_leads_rejects_missing_source_and_bad_website():
+    now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+    evidence = [Evidence(id='e1', tool='search_public', source_url='https://example.test/a', observed_at=now)]
+    final = {'leads': [
+        {'name': 'No Source', 'source_url': None},
+        {'name': 'Bad Site', 'website': 'javascript:alert(1)', 'source_url': 'https://example.test/a'},
+        {'name': 'Good', 'website': 'https://example.test/a', 'source_url': 'https://example.test/a'},
+    ]}
+
+    leads, rejected = validate_leads(final, evidence)
+
+    assert [lead.name for lead in leads] == ['Good']
+    assert rejected == 2
+
+
+def test_run_discovery_rejects_bad_query():
+    try:
+        run_discovery('x', ScriptedProvider([]), 'fake', 'm', FakeSearch())
+    except ValueError as exc:
+        assert 'between 3 and 240' in str(exc)
+    else:
+        raise AssertionError('expected ValueError')

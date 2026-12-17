@@ -42,6 +42,7 @@ from .campaign_journey.router import router as campaign_router
 from .campaign_journey.service import CampaignService
 from .operations.router import router as operations_router
 from .operations.service import OperationsService
+from .agent_runtime.router import router as agent_runtime_router
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:
@@ -145,6 +146,7 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
     app.include_router(skill_draft_router)
     app.include_router(browser_audit_router)
     app.include_router(provider_settings_router)
+    app.include_router(agent_runtime_router)
     dist = ROOT / 'frontend' / 'dist'
     if dist.is_dir():
         @app.get('/preview', include_in_schema=False)

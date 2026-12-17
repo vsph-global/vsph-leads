@@ -1,0 +1,128 @@
+{
+  "status": "completed",
+  "reason": null,
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "leads": [
+    {
+      "name": "Dazzle Dental Clinic",
+      "website": "https://www.dazzle.dental/",
+      "source_url": "https://www.dazzle.dental/team/",
+      "notes": "Dental clinic in Mumbai offering oral and maxillofacial surgery, restorative dentistry, and prosthodontics."
+    },
+    {
+      "name": "Dr. Mistry's Orthodontic & Dental Care Centre",
+      "website": "https://indiadental.com/",
+      "source_url": "https://indiadental.com/",
+      "notes": "Orthodontic and dental care centre located in Mumbai."
+    },
+    {
+      "name": "Pearl White Dental Clinic",
+      "website": "https://www.pearlwhitedent.com/",
+      "source_url": "https://www.pearlwhitedent.com/",
+      "notes": "Dental clinic in Mumbai offering dental implants, painless root canal treatment, and full mouth rehabilitation."
+    },
+    {
+      "name": "Procare Dental Clinic",
+      "website": "https://procaredental.co.in/",
+      "source_url": "https://procaredental.co.in/",
+      "notes": "Dental clinic in Mulund, Mumbai specializing in quality dental implants and treatments."
+    },
+    {
+      "name": "Sparkle Dental Care",
+      "website": "https://sparkledentalcare.co.in/",
+      "source_url": "https://sparkledentalcare.co.in/",
+      "notes": "Premium dental clinic in Mumbai offering various tooth and dental care services."
+    }
+  ],
+  "rejected_leads": 0,
+  "evidence": [
+    {
+      "id": "0c4e89c253c640cf9ee198110be95664",
+      "tool": "search_public",
+      "source_url": "https://www.pearlwhitedent.com/",
+      "excerpt": "Get Dental Treatments \u00b7 From The Best Dentists in Mumbai \u00b7 Dental Implants \u00b7 Painless Root Canal Treatment \u00b7 Laminates and Veneers \u00b7 Full Mouth Rehabilitation \u00b7 Smile\u00a0...",
+      "observed_at": "2026-12-17T09:02:27.593109Z",
+      "payload": {
+        "rank": 1,
+        "title": "Pearl White Dental Clinic: Home",
+        "url": "https://www.pearlwhitedent.com/",
+        "snippet": "Get Dental Treatments \u00b7 From The Best Dentists in Mumbai \u00b7 Dental Implants \u00b7 Painless Root Canal Treatment \u00b7 Laminates and Veneers \u00b7 Full Mouth Rehabilitation \u00b7 Smile\u00a0..."
+      }
+    },
+    {
+      "id": "8a8041abbfe8487fb2da9b8ae9f58f1c",
+      "tool": "search_public",
+      "source_url": "https://sparkledentalcare.co.in/",
+      "excerpt": "We serve all services for tooth or dental care with our top of he line Dentistry at par with international standards.",
+      "observed_at": "2026-12-17T09:02:27.593109Z",
+      "payload": {
+        "rank": 2,
+        "title": "Sparkle Dental Care - Premium Dental Clinic in Mumbai",
+        "url": "https://sparkledentalcare.co.in/",
+        "snippet": "We serve all services for tooth or dental care with our top of he line Dentistry at par with international standards."
+      }
+    },
+    {
+      "id": "1bbe9160a1064c26b17e24048914f87e",
+      "tool": "search_public",
+      "source_url": "https://indiadental.com/",
+      "excerpt": "The Mistry clinic is the warmest dental clinic I've discovered in all my 23 years of living in Mumbai. Their warmth and efficiency in ensuring your comfort and.",
+      "observed_at": "2026-12-17T09:02:27.593109Z",
+      "payload": {
+        "rank": 3,
+        "title": "Dr. Mistry's Orthodontic & Dental Care Centre",
+        "url": "https://indiadental.com/",
+        "snippet": "The Mistry clinic is the warmest dental clinic I've discovered in all my 23 years of living in Mumbai. Their warmth and efficiency in ensuring your comfort and."
+      }
+    },
+    {
+      "id": "cddfc034c7d3496eac4feccb873508bc",
+      "tool": "search_public",
+      "source_url": "https://www.dazzle.dental/team/",
+      "excerpt": "Our dentists \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao, Prosthodontist \u00b7 Dr. Fatima\u00a0...",
+      "observed_at": "2026-12-17T09:02:27.593109Z",
+      "payload": {
+        "rank": 4,
+        "title": "Our doctors, Dazzle Dental Clinic, Mumbai",
+        "url": "https://www.dazzle.dental/team/",
+        "snippet": "Our dentists \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao, Prosthodontist \u00b7 Dr. Fatima\u00a0..."
+      }
+    },
+    {
+      "id": "c8cfd89701824d22b1522aa64faaa77a",
+      "tool": "search_public",
+      "source_url": "https://procaredental.co.in/",
+      "excerpt": "Procare \u2013 Dental Clinic in Mumbai, Mulund, believe in providing quality dental implants and all dental treatment using state-of-the-art machinery and products.",
+      "observed_at": "2026-12-17T09:02:27.593109Z",
+      "payload": {
+        "rank": 5,
+        "title": "Procare Dental Clinic: Best Dental Clinic in Mumbai",
+        "url": "https://procaredental.co.in/",
+        "snippet": "Procare \u2013 Dental Clinic in Mumbai, Mulund, believe in providing quality dental implants and all dental treatment using state-of-the-art machinery and products."
+      }
+    }
+  ],
+  "steps": 2,
+  "tool_calls": 1,
+  "elapsed_ms": 3864,
+  "events": [
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 1,
+      "actions": [
+        "search_public"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "search_public",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 2,
+      "actions": []
+    }
+  ]
+}

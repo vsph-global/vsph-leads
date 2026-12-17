@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent runtime experiment</title>
+  <link rel="stylesheet" href="/experiment/agent/app.css">
+</head>
+<body>
+  <main>
+    <h1>Agent runtime experiment</h1>
+    <p class="sub">Model plans, runtime executes bounded tools (search, fetch, extract, headless browser). Evidence-backed leads only.</p>
+    <form id="search-form">
+      <label for="query">Business search</label>
+      <input id="query" name="query" maxlength="240" placeholder="e.g. dental clinics in mumbai" required>
+      <div class="row">
+        <div>
+          <label for="provider">Provider</label>
+          <select id="provider" name="provider">
+            <option value="groq">Groq (openai/gpt-oss-20b)</option>
+            <option value="gemini">Gemini (gemini-3.5-flash-lite)</option>
+            <option value="nvidia">NVIDIA (nemotron-3.5-super-vl-120b)</option>
+            <option value="freeai">FreeAI (auto/chat:free)</option>
+            <option value="openrouter">OpenRouter (glm-5.3:free)</option>
+            <option value="kilo">Kilo (kilo-code)</option>
+          </select>
+        </div>
+        <div>
+          <label for="mode">Tool protocol</label>
+          <select id="mode" name="mode">
+            <option value="native">Native tool calling</option>
+            <option value="json">JSON action fallback</option>
+          </select>
+        </div>
+      </div>
+      <button id="submit" type="submit">Run discovery</button>
+    </form>
+    <p id="status" role="status" hidden></p>
+    <p id="error" role="alert" hidden></p>
+    <section id="results" hidden>
+      <h2>Leads</h2>
+      <p id="summary"></p>
+      <table>
+        <thead><tr><th>Name</th><th>Website</th><th>Source</th><th>Notes</th></tr></thead>
+        <tbody id="leads"></tbody>
+      </table>
+      <h2>Evidence</h2>
+      <ul id="evidence"></ul>
+    </section>
+  </main>
+  <script src="/experiment/agent/app.js"></script>
+</body>
+</html>
