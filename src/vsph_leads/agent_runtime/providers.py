@@ -12,7 +12,7 @@ from typing import Any
 from .contracts import ActionProposal, ModelRequest, ModelResponse, ProviderError
 
 TIMEOUT = 60
-MAX_TOKENS = 1024
+MAX_TOKENS = 2048
 
 PROVIDERS: dict[str, dict[str, Any]] = {
     'groq': {
@@ -305,6 +305,8 @@ class GeminiProvider:
         usage = _parse_usage(data.get('usageMetadata'))
         call_id = data.get('responseId')
         finish = candidate.get('finishReason') or 'STOP'
+        if finish in ('MALFORMED_FUNCTION_CALL', 'SAFETY', 'BLOCKED', 'RECITATION', 'MAX_TOKENS'):
+            raise ProviderError(f'provider finish reason: {finish}')
         actions, texts = [], []
         for part in parts:
             fc = part.get('functionCall')

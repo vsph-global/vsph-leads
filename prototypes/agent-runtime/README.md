@@ -30,8 +30,13 @@ Provider keys are read from repo-root `.env` at request time; never commit them.
 ## Verified
 
 - Phase 0 matrix in `PHASE0.md`.
-- Live smoke (Gemini native, 2026-12-17): 5 evidence-backed leads for "dental clinics in mumbai",
-  2 steps, 1 search, ~3.9s (`phase7-smoke-gemini.json`).
+- Live smoke (2026-12-17):
+  - Gemini native: completed, 4–5 evidence-backed leads for "dental clinics in mumbai", 2 steps,
+    1 search, ~4–9s (`phase7-smoke-gemini-native.json`).
+  - Gemini JSON fallback: `MALFORMED_FUNCTION_CALL` from the model; runtime reports
+    `provider_error` instead of fabricating leads.
+  - NVIDIA native: emitted 1 search tool call, then failed the final contract after 4 steps /
+    9 tool calls (`invalid_final`); recorded in `phase7-smoke-nvidia-native.json`.
 - Deterministic tests: `tests/test_agent_runtime.py`, `test_agent_tools.py`, `test_agent_providers.py`,
   `test_agent_flow.py`, `test_agent_experiment.py`.
 - Known limits: Groq free-tier daily token cap (429) throttles repeated runs; OpenRouter key is a

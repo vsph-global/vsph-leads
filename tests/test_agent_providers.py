@@ -183,3 +183,13 @@ def test_build_provider_requires_key_and_uses_configured_model():
     assert isinstance(gemini, GeminiProvider)
     with pytest.raises(ValueError):
         build_provider('nope', env={})
+
+
+def test_gemini_malformed_function_call_raises(monkeypatch):
+    def fake_post(url, headers, body, timeout=60):
+        return {'candidates': [{'finishReason': 'MALFORMED_FUNCTION_CALL', 'content': {'parts': [{'text': ''}]}}]}
+
+    monkeypatch.setattr('vsph_leads.agent_runtime.providers._post_json', fake_post)
+    provider = GeminiProvider('gemini-test', 'https://gemini.test/v1beta/models', 'secret')
+    with pytest.raises(ProviderError, match='MALFORMED_FUNCTION_CALL'):
+        provider.complete(request())

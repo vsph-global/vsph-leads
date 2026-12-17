@@ -106,8 +106,11 @@ def run_discovery(
     started = time.perf_counter()
     result: RunResult = runtime.run(f'{SYSTEM}\n\nUser query: {query}', cancel=None)
     leads, rejected = validate_leads(result.final, result.evidence)
+    status, reason = result.status, result.reason
+    if status == 'completed' and (not isinstance(result.final, dict) or not isinstance(result.final.get('leads'), list)):
+        status, reason = 'failed', 'invalid_final'
     return FlowResult(
-        status=result.status, reason=result.reason, provider=provider_name, model=model,
+        status=status, reason=reason, provider=provider_name, model=model,
         leads=leads, rejected_leads=rejected, evidence=result.evidence,
         steps=result.steps, tool_calls=result.tool_calls,
         elapsed_ms=round((time.perf_counter() - started) * 1000),

@@ -1,0 +1,314 @@
+{
+  "status": "failed",
+  "reason": "invalid_final",
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "leads": [],
+  "rejected_leads": 0,
+  "evidence": [
+    {
+      "id": "bf3ea2f14fd04bb2be7950e9a1c36e19",
+      "tool": "search_public",
+      "source_url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+      "excerpt": "1,862 Dental Clinics in North Mumbai \u00b7 Unique Smile Concepts \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre.",
+      "observed_at": "2026-12-17T09:11:13.239476Z",
+      "payload": {
+        "rank": 1,
+        "title": "Dental Clinics in North Mumbai - Practo",
+        "url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+        "snippet": "1,862 Dental Clinics in North Mumbai \u00b7 Unique Smile Concepts \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre."
+      }
+    },
+    {
+      "id": "322b534813af44dc94f9eac8386dee17",
+      "tool": "search_public",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0...",
+      "observed_at": "2026-12-17T09:11:13.239476Z",
+      "payload": {
+        "rank": 2,
+        "title": "Best Dental Clinic In Mumbai Near Me - Sabka Dentist",
+        "url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+        "snippet": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0..."
+      }
+    },
+    {
+      "id": "4e85fc4a87b04ea5b539b8ae7c4a22ba",
+      "tool": "search_public",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0...",
+      "observed_at": "2026-12-17T09:11:13.239476Z",
+      "payload": {
+        "rank": 3,
+        "title": "Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, Mumbai",
+        "url": "https://www.dazzle.dental/",
+        "snippet": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0..."
+      }
+    },
+    {
+      "id": "2264d7d8adc2497189dc2934496a0441",
+      "tool": "search_public",
+      "source_url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+      "excerpt": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0...",
+      "observed_at": "2026-12-17T09:11:13.239476Z",
+      "payload": {
+        "rank": 4,
+        "title": "Dental Hospital in Mumbai | Top Dentists & Dental Surgeons",
+        "url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+        "snippet": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0..."
+      }
+    },
+    {
+      "id": "a4981902875e4326bf2834ec49933831",
+      "tool": "search_public",
+      "source_url": "https://www.gleneagleshospitals.co.in/mumbai/speciality/dental-sciences",
+      "excerpt": "Gleneagles Hospital Mumbai is one of the dental hospitals with advanced technology and innovative facilities to cater to patients. We take great pride in being\u00a0...",
+      "observed_at": "2026-12-17T09:11:13.239476Z",
+      "payload": {
+        "rank": 5,
+        "title": "Dental Hospital in Mumbai",
+        "url": "https://www.gleneagleshospitals.co.in/mumbai/speciality/dental-sciences",
+        "snippet": "Gleneagles Hospital Mumbai is one of the dental hospitals with advanced technology and innovative facilities to cater to patients. We take great pride in being\u00a0..."
+      }
+    },
+    {
+      "id": "da128beca70f42c1acb8faa8888689bc",
+      "tool": "search_public",
+      "source_url": "https://www.pearlwhitedent.com/",
+      "excerpt": "Get Dental Treatments \u00b7 From The Best Dentists in Mumbai \u00b7 Dental Implants \u00b7 Painless Root Canal Treatment \u00b7 Laminates and Veneers \u00b7 Full Mouth Rehabilitation \u00b7 Smile\u00a0...",
+      "observed_at": "2026-12-17T09:11:13.239476Z",
+      "payload": {
+        "rank": 6,
+        "title": "Pearl White Dental Clinic: Home",
+        "url": "https://www.pearlwhitedent.com/",
+        "snippet": "Get Dental Treatments \u00b7 From The Best Dentists in Mumbai \u00b7 Dental Implants \u00b7 Painless Root Canal Treatment \u00b7 Laminates and Veneers \u00b7 Full Mouth Rehabilitation \u00b7 Smile\u00a0..."
+      }
+    },
+    {
+      "id": "b67fea0dfdd34908a32cfd059d9bd2b2",
+      "tool": "search_public",
+      "source_url": "https://apollodental.in/mumbai/our-clinics",
+      "excerpt": "Find a Clinic \u00b7 Apollo Dental Clinic, Navi Mumbai \u00b7 Apollo Dental Clinic, Chembur \u00b7 Apollo Dental Clinic, Tardeo \u00b7 Apollo Dental Clinic, Borivali East \u00b7 Apollo\u00a0...",
+      "observed_at": "2026-12-17T09:11:13.239476Z",
+      "payload": {
+        "rank": 7,
+        "title": "Apollo Dental Clinic, Navi Mumbai",
+        "url": "https://apollodental.in/mumbai/our-clinics",
+        "snippet": "Find a Clinic \u00b7 Apollo Dental Clinic, Navi Mumbai \u00b7 Apollo Dental Clinic, Chembur \u00b7 Apollo Dental Clinic, Tardeo \u00b7 Apollo Dental Clinic, Borivali East \u00b7 Apollo\u00a0..."
+      }
+    },
+    {
+      "id": "fcc61b3f2c5d471ba8b11c81cec20551",
+      "tool": "search_public",
+      "source_url": "https://www.aestheticsmilesindia.com/",
+      "excerpt": "Aesthetic smiles Dental clinic is your Go to Dental Clinic in Mumbai. With a vision to maintain the quality standards and service, we provide our patients with\u00a0...",
+      "observed_at": "2026-12-17T09:11:13.239476Z",
+      "payload": {
+        "rank": 8,
+        "title": "Best Dental Clinic in Mumbai India | Top Dentist in Mumbai India",
+        "url": "https://www.aestheticsmilesindia.com/",
+        "snippet": "Aesthetic smiles Dental clinic is your Go to Dental Clinic in Mumbai. With a vision to maintain the quality standards and service, we provide our patients with\u00a0..."
+      }
+    },
+    {
+      "id": "e5e49c14ff6f4b6780b2db198d6178ff",
+      "tool": "search_public",
+      "source_url": "https://sparkledentalcare.co.in/",
+      "excerpt": "Mr. RAHUL. \u201cDr. KAYANNUSH is extremely gentle, and takes utmost care of the patient. Very clean and sterile instruments, eliminating all possibilities of an\u00a0...",
+      "observed_at": "2026-12-17T09:11:13.239476Z",
+      "payload": {
+        "rank": 9,
+        "title": "Sparkle Dental Care - Premium Dental Clinic in Mumbai",
+        "url": "https://sparkledentalcare.co.in/",
+        "snippet": "Mr. RAHUL. \u201cDr. KAYANNUSH is extremely gentle, and takes utmost care of the patient. Very clean and sterile instruments, eliminating all possibilities of an\u00a0..."
+      }
+    },
+    {
+      "id": "6ac70d40b5a647bcae423f8c6a2deeca",
+      "tool": "search_public",
+      "source_url": "https://www.nanavatimaxhospital.org/our-specialities/nanavati-dentistry",
+      "excerpt": "Nanavati Max Super Speciality Hospital in Vile Parle (W), Mumbai, has a state of art dental department with ultra modern equipments and a panel of experienced\u00a0...",
+      "observed_at": "2026-12-17T09:11:13.239476Z",
+      "payload": {
+        "rank": 10,
+        "title": "Best Dental Hospital in Mumbai, India",
+        "url": "https://www.nanavatimaxhospital.org/our-specialities/nanavati-dentistry",
+        "snippet": "Nanavati Max Super Speciality Hospital in Vile Parle (W), Mumbai, has a state of art dental department with ultra modern equipments and a panel of experienced\u00a0..."
+      }
+    },
+    {
+      "id": "c0f6c12ba5784c22a7587aef8121d5af",
+      "tool": "fetch_page",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "<!DOCTYPE html>\n<html lang=\"en-US\" class=\"twbb\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"/>\n\t\t\t<link rel='preload' href='https://sabkadentist.com/wp-content/plugins/business-reviews-bundle/assets/2.3.4/css/public-main.css' as='style' />\n",
+      "observed_at": "2026-12-17T09:11:20.265266Z",
+      "payload": {
+        "artifact_id": "8bcba43cdafd4cec91e05ecefae407b0",
+        "status": 200
+      }
+    },
+    {
+      "id": "93f93e7624fb4703b868e7292051cae3",
+      "tool": "fetch_page",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "<!DOCTYPE html><html lang=\"en-IN\"> <head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><title>Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, Mumbai</title><meta name=\"description\" content=\"Dental clinic in Mumbai since 1999, w",
+      "observed_at": "2026-12-17T09:11:21.339123Z",
+      "payload": {
+        "artifact_id": "ec45345e207f479d96bb0f1391db346f",
+        "status": 200
+      }
+    },
+    {
+      "id": "828e8fb48e1c4c729b3bd8870527bc00",
+      "tool": "fetch_page",
+      "source_url": "https://www.pearlwhitedent.com/",
+      "excerpt": "<!DOCTYPE html>\n<!--[if IE 9 ]> <html lang=\"en-US\" prefix=\"og: https://ogp.me/ns#\" class=\"ie9 loading-site no-js\"> <![endif]-->\n<!--[if IE 8 ]> <html lang=\"en-US\" prefix=\"og: https://ogp.me/ns#\" class=\"ie8 loading-site no-js\"> <![endif]-->\n<!--[if (gte IE 9)|!(IE)]><!--><html lang=\"en-US\" prefix=\"og",
+      "observed_at": "2026-12-17T09:11:25.533049Z",
+      "payload": {
+        "artifact_id": "397dc023ef8c4fa3b5df50d8136d106d",
+        "status": 200
+      }
+    },
+    {
+      "id": "6b3546dc03144ca4966fa3d90485a2fe",
+      "tool": "fetch_page",
+      "source_url": "https://apollodental.in/mumbai/our-clinics",
+      "excerpt": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no\" >\n<link rel=\"icon\" t",
+      "observed_at": "2026-12-17T09:11:27.525158Z",
+      "payload": {
+        "artifact_id": "bbf6c2fdc11b496db0a874dd9f0078af",
+        "status": 200
+      }
+    },
+    {
+      "id": "1a42215190f74206adb4f4dd77c9c676",
+      "tool": "extract_page",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "Dental Treatments Clear Aligners Orthodontic Treatment (Braces) Dental Check-up Dental Implants Dentures Root Canal Treatment Teeth Scaling and Polishing Teeth Cleaning Teeth Whitening and Bleaching Overdentures Oral Health Guide FAQs Blogs Book an Appointment Careers Menu Dental Treatments Clear Aligners Orthodontic Treatment (Braces) Dental Check-up Dental Implants Dentures Root Canal Treatment Teeth Scaling and Polishing Teeth Cleaning Teeth Whitening and Bleaching Overdentures Oral Health Gu",
+      "observed_at": "2026-12-17T09:11:30.754477Z",
+      "payload": {
+        "artifact_id": "8bcba43cdafd4cec91e05ecefae407b0",
+        "title": "Best Dental Clinic In Mumbai Near Me | Dental Hospital In Mumbai, India",
+        "description": "Sabka Dentist - The Best Dental Clinic In Mumbai \u2713 Affordable Cost \u2713 Rated Among List Of Top Dental Hospitals In Mumbai \u2713 Dental Clinic Near Me"
+      }
+    },
+    {
+      "id": "b10d4331fcd74646a82e8a6f1dc463fa",
+      "tool": "extract_page",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "Skip to content Treatments Dental implants Single dental implant in Mumbai \u20b945,000 Same-day implants \u20b945,000 All-on-4 dental implants in Mumbai \u20b93,50,000 Basal implants Zygomatic implants in India \u20b96,00,000 Cosmetic dentistry Smile makeover in Mumbai, India \u20b910,000 Teeth whitening \u20b912,000 Tooth bonding \u20b910,000 Dental veneers \u20b910,000 Full-mouth rehab Implants, crowns and bite correction in one plan \u20b93,00,000 Orthodontics Braces and aligners \u20b975,000 Jaw, bite and airway Snoring and sleep apnoea ap",
+      "observed_at": "2026-12-17T09:11:30.793435Z",
+      "payload": {
+        "artifact_id": "ec45345e207f479d96bb0f1391db346f",
+        "title": "Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, MumbaiDazzle Dental Clinics, since 1999Dazzle Dental Clinics, since 1999",
+        "description": "Dental clinic in Mumbai since 1999, with specialists in implants, root canals, veneers, aligners and gum care at Bandra West and Kemps Corner. See prices and book."
+      }
+    },
+    {
+      "id": "e9aec58f45514a2ca45e6a93bbd6e6b5",
+      "tool": "extract_page",
+      "source_url": "https://www.pearlwhitedent.com/",
+      "excerpt": "Skip to content Contact +919819109920 Contact +919819109920 BOOK AN APPOINTMENT Home About Us Our Distinctive Features Sterilization & Hygiene Awards & Achievements Cutting Edge Technology Meet Our Team Dental Treatments Advanced Dental Procedures Dental Implant Painless Root Canal Treatement Laminates and Veneers Full Mouth Rehabilitations Smile Makeover Laser Treatments Smile Analysis and Designing General Dental Procedures Tooth Coloured Fillings Crowns & Bridges Invisalign Braces Teeth White",
+      "observed_at": "2026-12-17T09:11:30.839797Z",
+      "payload": {
+        "artifact_id": "397dc023ef8c4fa3b5df50d8136d106d",
+        "title": "Home - Pearl White Dental Clinic",
+        "description": "Pearl White Dental Clinic represents the ethos of cost effective, customer-friendly and complete family dental solutions."
+      }
+    },
+    {
+      "id": "7264ac102759443f9cc14c8ec7ab60b1",
+      "tool": "extract_page",
+      "source_url": "https://apollodental.in/mumbai/our-clinics",
+      "excerpt": "18001020288 About Us Specialties Cosmetic Dentistry Digital Smile Design Smile Makeover Designing Aesthetic restorations Endodontics Pulp Therapies Inlay and Onlays Conservative Dentistry \u2013 Preserving Teeth Orthodontics Sinus Lift Procedure Root Canal Treatment Endodontic Emergencies Micro Endodontics Endodontics Root Canal Treatments Single-Visit RCT Implantology Tooth Replacement with Implant Dental Implant Procedure Oral Surgery Frenectomy Tooth Extractions Wisdom Tooth Removal Wisdom Teeth F",
+      "observed_at": "2026-12-17T09:11:30.880511Z",
+      "payload": {
+        "artifact_id": "bbf6c2fdc11b496db0a874dd9f0078af",
+        "title": "Best Dental Clinic in Mumbai, Dental Clinic Near Me | Apollo Dental",
+        "description": "Find the best dental clinic in Mumbai , India for Implants, Braces, Bridges, Laser RCT, Cosmetic Dentistry &amp; Dental Surgeries in Mumbai"
+      }
+    }
+  ],
+  "steps": 4,
+  "tool_calls": 9,
+  "elapsed_ms": 43461,
+  "events": [
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 1,
+      "actions": [
+        "search_public"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "search_public",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 2,
+      "actions": [
+        "fetch_page",
+        "fetch_page",
+        "fetch_page",
+        "fetch_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 3,
+      "actions": [
+        "extract_page",
+        "extract_page",
+        "extract_page",
+        "extract_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 4,
+      "actions": []
+    }
+  ]
+}

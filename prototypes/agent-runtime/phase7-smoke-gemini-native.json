@@ -1,0 +1,122 @@
+{
+  "status": "completed",
+  "reason": null,
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "leads": [
+    {
+      "name": "Dazzle Dental Clinic",
+      "website": "https://www.dazzle.dental",
+      "source_url": "https://www.dazzle.dental/",
+      "notes": "Dental clinic with locations in Bandra and Kemps Corner, Mumbai."
+    },
+    {
+      "name": "Gleneagles Hospital Mumbai - Dental Sciences",
+      "website": "https://www.gleneagleshospitals.co.in",
+      "source_url": "https://www.gleneagleshospitals.co.in/mumbai/speciality/dental-sciences",
+      "notes": "Hospital with a specialized dental department in Mumbai."
+    },
+    {
+      "name": "Sabka Dentist",
+      "website": "https://sabkadentist.com",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "notes": "Dental clinic chain in Mumbai."
+    },
+    {
+      "name": "Sir H. N. Reliance Foundation Hospital - Department of Oral Health and Advanced Dentistry",
+      "website": "https://www.rfhospital.org",
+      "source_url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+      "notes": "Hospital dental department offering oral health and advanced dentistry services in Mumbai."
+    }
+  ],
+  "rejected_leads": 0,
+  "evidence": [
+    {
+      "id": "fbe9ee959dd14b14bf31eb5b95591254",
+      "tool": "search_public",
+      "source_url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+      "excerpt": "1,862 Dental Clinics in North Mumbai \u00b7 Unique Smile Concepts \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre.",
+      "observed_at": "2026-12-17T09:11:59.167207Z",
+      "payload": {
+        "rank": 1,
+        "title": "Dental Clinics in North Mumbai - Practo",
+        "url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+        "snippet": "1,862 Dental Clinics in North Mumbai \u00b7 Unique Smile Concepts \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre."
+      }
+    },
+    {
+      "id": "bcf09712d5ab465092295b3dd1d22296",
+      "tool": "search_public",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0...",
+      "observed_at": "2026-12-17T09:11:59.167207Z",
+      "payload": {
+        "rank": 2,
+        "title": "Best Dental Clinic In Mumbai Near Me - Sabka Dentist",
+        "url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+        "snippet": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0..."
+      }
+    },
+    {
+      "id": "2befef8e8d5442b59723366c8b14e4f2",
+      "tool": "search_public",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0...",
+      "observed_at": "2026-12-17T09:11:59.167207Z",
+      "payload": {
+        "rank": 3,
+        "title": "Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, Mumbai",
+        "url": "https://www.dazzle.dental/",
+        "snippet": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0..."
+      }
+    },
+    {
+      "id": "22eebc718a33408992dfb97f93805511",
+      "tool": "search_public",
+      "source_url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+      "excerpt": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0...",
+      "observed_at": "2026-12-17T09:11:59.167207Z",
+      "payload": {
+        "rank": 4,
+        "title": "Dental Hospital in Mumbai | Top Dentists & Dental Surgeons",
+        "url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+        "snippet": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0..."
+      }
+    },
+    {
+      "id": "9203f9edc6674a67bafafcd8ba949aef",
+      "tool": "search_public",
+      "source_url": "https://www.gleneagleshospitals.co.in/mumbai/speciality/dental-sciences",
+      "excerpt": "Gleneagles Hospital Mumbai is one of the dental hospitals with advanced technology and innovative facilities to cater to patients. We take great pride in being\u00a0...",
+      "observed_at": "2026-12-17T09:11:59.167207Z",
+      "payload": {
+        "rank": 5,
+        "title": "Dental Hospital in Mumbai",
+        "url": "https://www.gleneagleshospitals.co.in/mumbai/speciality/dental-sciences",
+        "snippet": "Gleneagles Hospital Mumbai is one of the dental hospitals with advanced technology and innovative facilities to cater to patients. We take great pride in being\u00a0..."
+      }
+    }
+  ],
+  "steps": 2,
+  "tool_calls": 1,
+  "elapsed_ms": 8521,
+  "events": [
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 1,
+      "actions": [
+        "search_public"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "search_public",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 2,
+      "actions": []
+    }
+  ]
+}

@@ -100,3 +100,11 @@ def test_run_discovery_rejects_bad_query():
         assert 'between 3 and 240' in str(exc)
     else:
         raise AssertionError('expected ValueError')
+
+
+def test_run_discovery_marks_non_contract_final_invalid():
+    provider = ScriptedProvider([ModelResponse(final={'text': 'prose, not JSON'})])
+    result = run_discovery('dental clinics in mumbai', provider, 'fake', 'm', FakeSearch())
+    assert result.status == 'failed'
+    assert result.reason == 'invalid_final'
+    assert result.leads == []
