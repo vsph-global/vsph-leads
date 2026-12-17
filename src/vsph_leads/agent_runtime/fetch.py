@@ -184,7 +184,10 @@ def extract_tool(fetcher: PageFetcher) -> Tool:
         now = datetime.now(timezone.utc)
         evidence = [Evidence(
             id=uuid4().hex, tool='extract_page', source_url=page['url'], excerpt=page['text'][:500],
-            observed_at=now, payload={k: page[k] for k in ('artifact_id', 'title', 'description')},
+            observed_at=now, payload={
+                'artifact_id': page['artifact_id'], 'title': page['title'],
+                'description': page['description'], 'links': page['links'][:20],
+            },
         )]
         return ToolResult(data=page, evidence=evidence)
 

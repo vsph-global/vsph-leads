@@ -70,9 +70,11 @@ function render(data) {
     website.append(link(lead.website));
     const source = document.createElement('td');
     source.append(link(lead.source_url, 'source'));
+    const verified = document.createElement('td');
+    verified.textContent = Object.keys(lead.field_evidence || {}).join(', ');
     const notes = document.createElement('td');
     notes.textContent = lead.notes || '';
-    tr.append(name, website, source, notes);
+    tr.append(name, website, source, verified, notes);
     tbody.append(tr);
   }
   const evidence = document.getElementById('evidence');

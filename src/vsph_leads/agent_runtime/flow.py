@@ -26,6 +26,7 @@ class Lead(BaseModel):
     website: str | None = Field(default=None, max_length=2048)
     source_url: str = Field(min_length=8, max_length=2048)
     notes: str = Field(default='', max_length=1000)
+    field_evidence: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class FlowResult(BaseModel):
@@ -43,37 +44,10 @@ class FlowResult(BaseModel):
 
 
 def validate_leads(final: dict[str, Any] | None, evidence: list[Evidence]) -> tuple[list[Lead], int]:
-    """Keep only evidence-backed leads; dedupe deterministically by name/website."""
-    if not isinstance(final, dict) or not isinstance(final.get('leads'), list):
-        return [], 0
-    urls = {e.source_url for e in evidence if e.source_url}
-    leads: list[Lead] = []
-    rejected = 0
-    seen: set[tuple[str, str]] = set()
-    for raw in final['leads']:
-        if not isinstance(raw, dict):
-            rejected += 1
-            continue
-        try:
-            lead = Lead.model_validate({
-                'name': raw.get('name'),
-                'website': raw.get('website') or None,
-                'source_url': raw.get('source_url'),
-                'notes': raw.get('notes') or '',
-            })
-        except Exception:
-            rejected += 1
-            continue
-        if lead.source_url not in urls or (lead.website and not lead.website.startswith(('http://', 'https://'))):
-            rejected += 1
-            continue
-        key = (lead.name.strip().lower(), (lead.website or '').strip().lower())
-        if key in seen:
-            continue
-        seen.add(key)
-        leads.append(lead)
-    leads.sort(key=lambda lead: (lead.name.lower(), lead.website or ''))
-    return leads, rejected
+    """Field-level verification lives in verify.py; re-exported for the flow."""
+    from .verify import verify_leads
+
+    return verify_leads(final, evidence)
 
 
 def run_discovery(

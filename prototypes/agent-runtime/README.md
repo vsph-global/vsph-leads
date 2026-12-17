@@ -16,6 +16,7 @@ on branch `experiment/agent-runtime` (worktree `vsph-leads-agentflow`).
 | `src/vsph_leads/agent_runtime/browser.py` | 4 | `browser_open` Playwright headless tool |
 | `src/vsph_leads/agent_runtime/providers.py` | 5 | Groq/Gemini/NVIDIA/OpenRouter/FreeAI/Kilo adapters |
 | `src/vsph_leads/agent_runtime/flow.py` | 6 | Discovery flow + evidence-backed lead validation |
+| `src/vsph_leads/agent_runtime/verify.py` | 8 | Field-level verification: name, website, source URL per evidence ID |
 | `src/vsph_leads/agent_runtime/router.py` | 7 | `/experiment/agent` page + API |
 | `src/vsph_leads/agent_runtime/evaluate.py` | 7 | Precision/recall scoring for fixtures |
 
@@ -30,6 +31,10 @@ Provider keys are read from repo-root `.env` at request time; never commit them.
 ## Verified
 
 - Phase 0 matrix in `PHASE0.md`.
+- Field-level verification (`verify.py`): every kept lead cites a tool-returned `source_url`;
+  `name` must appear in that source's evidence text, and `website` must match the source domain,
+  appear in the source evidence/links, or match another tool-returned evidence URL. Each verified
+  field carries supporting evidence IDs (`field_evidence`); unsupported fields reject the lead.
 - Live smoke (2026-12-17):
   - Gemini native: completed, 4–5 evidence-backed leads for "dental clinics in mumbai", 2 steps,
     1 search, ~4–9s (`phase7-smoke-gemini-native.json`).

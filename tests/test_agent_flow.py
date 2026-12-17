@@ -63,7 +63,7 @@ def test_discovery_flow_search_fetch_extract_report(monkeypatch):
 
 def test_validate_leads_is_deterministic_and_dedupes():
     now = datetime(2026, 12, 17, tzinfo=timezone.utc)
-    evidence = [Evidence(id='e1', tool='search_public', source_url='https://example.test/a', observed_at=now)]
+    evidence = [Evidence(id='e1', tool='search_public', source_url='https://example.test/a', observed_at=now, excerpt='A Dental B Dental')]
     final = {'leads': [
         {'name': 'B Dental', 'source_url': 'https://example.test/a'},
         {'name': 'A Dental', 'source_url': 'https://example.test/a'},
@@ -80,7 +80,7 @@ def test_validate_leads_is_deterministic_and_dedupes():
 
 def test_validate_leads_rejects_missing_source_and_bad_website():
     now = datetime(2026, 12, 17, tzinfo=timezone.utc)
-    evidence = [Evidence(id='e1', tool='search_public', source_url='https://example.test/a', observed_at=now)]
+    evidence = [Evidence(id='e1', tool='search_public', source_url='https://example.test/a', observed_at=now, excerpt='Good Dental Clinic')]
     final = {'leads': [
         {'name': 'No Source', 'source_url': None},
         {'name': 'Bad Site', 'website': 'javascript:alert(1)', 'source_url': 'https://example.test/a'},
@@ -108,3 +108,36 @@ def test_run_discovery_marks_non_contract_final_invalid():
     assert result.status == 'failed'
     assert result.reason == 'invalid_final'
     assert result.leads == []
+
+
+def test_field_level_verification_rejects_unsupported_fields():
+    from datetime import datetime, timezone
+    from vsph_leads.agent_runtime.contracts import Evidence
+
+    now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+    search = Evidence(
+        id='e1', tool='search_public', source_url='https://example.test/a', observed_at=now,
+        excerpt='Example Dental Clinic in Mumbai', payload={'title': 'Example Dental Clinic'},
+    )
+    page = Evidence(
+        id='e2', tool='extract_page', source_url='https://example.test/a', observed_at=now,
+        excerpt='Contact us at hello@example.test', payload={'links': ['https://booking.example.net/appointment']},
+    )
+    final = {'leads': [
+        {'name': 'Example Dental Clinic', 'website': 'https://example.test/', 'source_url': 'https://example.test/a'},
+        {'name': 'Example Dental Clinic', 'website': 'https://booking.example.net/appointment', 'source_url': 'https://example.test/a'},
+        {'name': 'Example Dental Clinic', 'website': 'https://made-up.test/', 'source_url': 'https://example.test/a'},
+        {'name': 'Invented Dental', 'website': None, 'source_url': 'https://example.test/a'},
+    ]}
+
+    leads, rejected = validate_leads(final, [search, page])
+
+    assert rejected == 2
+    assert [lead.website for lead in leads] == ['https://booking.example.net/appointment', 'https://example.test/']
+    by_site = {lead.website: lead for lead in leads}
+    same_domain = by_site['https://example.test/']
+    assert same_domain.field_evidence['name'] == ['e1']
+    assert same_domain.field_evidence['source_url'] == ['e1', 'e2']
+    assert set(same_domain.field_evidence['website']) == {'e1', 'e2'}
+    linked = by_site['https://booking.example.net/appointment']
+    assert linked.field_evidence['website'] == ['e2']
