@@ -163,6 +163,10 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
     def experiment_page():
         return FileResponse(EXPERIMENT_DIR / 'index.html', media_type='text/html')
 
+    @app.get('/experiment/app.js', include_in_schema=False)
+    def experiment_script():
+        return FileResponse(EXPERIMENT_DIR / 'app.js', media_type='text/javascript')
+
     @app.post('/experiment/api/search', include_in_schema=False)
     async def experiment_search(request: Request):
         try:
