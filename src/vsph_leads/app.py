@@ -1,5 +1,8 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
+import sys
+import os
+import json
 import secrets
 from uuid import uuid4
 
@@ -9,6 +12,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 from starlette.staticfiles import StaticFiles
+
+sys.path.insert(0, str(ROOT / 'prototypes' / 'live-leads-demo'))
+import groq_search  # noqa: E402
+import provider_search  # noqa: E402
+import research_agent  # noqa: E402
 
 from .db import ROOT, default_db, engine_for, require_initialized
 from .discovery.router import router
@@ -145,6 +153,80 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
     app.include_router(skill_draft_router)
     app.include_router(browser_audit_router)
     app.include_router(provider_settings_router)
+
+    # Experiment: standalone discovery page (no integration with existing features)
+    EXPERIMENT_DIR = ROOT / 'prototypes' / 'live-leads-demo'
+
+    @app.get('/experiment', include_in_schema=False)
+    def experiment_page():
+        return FileResponse(EXPERIMENT_DIR / 'index.html', media_type='text/html')
+
+    @app.post('/experiment/api/search', include_in_schema=False)
+    async def experiment_search(request: Request):
+        try:
+            length = int(request.headers.get('content-length', '0'))
+            if not 0 < length <= 4096:
+                return error(400, 'invalid_input', 'Body must be between 1 and 4096 bytes.')
+            body = await request.json()
+            query = body.get('query', '')
+            provider = body.get('provider', 'groq')
+            if not isinstance(query, str) or not 3 <= len(query.strip()) <= 240:
+                return error(400, 'invalid_input', 'Enter a search between 3 and 240 characters.')
+            query = ' '.join(query.split())
+        except Exception:
+            return error(400, 'invalid_input', 'Invalid request body.')
+
+        if provider == 'groq':
+            if os.environ.get('VSPH_GROQ_FREE_PLAN_CONFIRMED') != '1':
+                return error(503, 'groq_not_confirmed', 'Confirm Free plan in Groq Console and set VSPH_GROQ_FREE_PLAN_CONFIRMED=1 in .env.')
+            key = os.environ.get('GROQ_API_KEY')
+            if not key:
+                return error(503, 'groq_key_missing', 'Set GROQ_API_KEY in .env.')
+            try:
+                content, _, usage = groq_search.search(query, key, research=True)
+                businesses = research_agent.parse_report(content)
+                inspected, skipped = 0, 0
+                note = ' · Search-reported candidates; review source evidence.'
+                if os.environ.get('VSPH_DEMO_WEBSITE_RESEARCH') == '1':
+                    try:
+                        inspected, skipped = research_agent.enrich_candidates(businesses)
+                    except Exception:
+                        note += ' Website inspection unavailable.'
+                return JSONResponse({
+                    'businesses': businesses,
+                    'inspected': inspected,
+                    'skipped': skipped,
+                    'note': note,
+                    'usage': usage,
+                })
+            except groq_search.SearchError as exc:
+                return error(429 if 'HTTP 429' in str(exc) else 502, 'groq_error', str(exc))
+            except research_agent.ReportError as exc:
+                return error(502, 'groq_parse_error', str(exc))
+        else:
+            search_fn = provider_search.PROVIDERS.get(provider)
+            if search_fn is None:
+                return error(400, 'invalid_provider', f'Unknown provider: {provider}')
+            key_name = provider_search.PROVIDER_KEYS.get(provider)
+            key = os.environ.get(key_name) if key_name else None
+            if not key:
+                return error(503, 'key_missing', f'Set {key_name} in .env.')
+            try:
+                report, usage = search_fn(query, key)
+                businesses = research_agent.parse_report(json.dumps(report))
+                note = f' · {provider_search.PROVIDER_LABELS[provider]}; candidates not independently verified.'
+                return JSONResponse({
+                    'businesses': businesses,
+                    'inspected': 0,
+                    'skipped': 0,
+                    'note': note,
+                    'usage': usage,
+                })
+            except provider_search.ProviderSearchError as exc:
+                return error(502, 'provider_error', str(exc))
+            except research_agent.ReportError as exc:
+                return error(502, 'parse_error', str(exc))
+
     dist = ROOT / 'frontend' / 'dist'
     if dist.is_dir():
         @app.get('/preview', include_in_schema=False)
