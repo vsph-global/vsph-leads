@@ -26,6 +26,7 @@ PROVIDERS: dict[str, dict[str, Any]] = {
     'nvidia': {
         'kind': 'openai', 'url': 'https://integrate.api.nvidia.com/v1/chat/completions',
         'model': 'nvidia/nemotron-3.5-super-vl-120b-a12b', 'key_env': 'NVIDIA_API_KEY',
+        'max_tokens': 8192,
     },
     'openrouter': {
         'kind': 'openai', 'url': 'https://openrouter.ai/api/v1/chat/completions',
@@ -153,7 +154,10 @@ def _parse_usage(usage: Any) -> dict[str, int]:
 
 
 class OpenAICompatProvider:
-    def __init__(self, model: str, url: str, api_key: str, mode: str = 'native', system: str = ''):
+    def __init__(
+        self, model: str, url: str, api_key: str, mode: str = 'native', system: str = '',
+        max_tokens: int = MAX_TOKENS,
+    ):
         if mode not in ('native', 'json'):
             raise ValueError('mode must be native or json')
         self.model = model
@@ -161,6 +165,7 @@ class OpenAICompatProvider:
         self.api_key = api_key
         self.mode = mode
         self.system = system
+        self.max_tokens = max_tokens
 
     def _messages(self, request: ModelRequest) -> list[dict[str, Any]]:
         messages: list[dict[str, Any]] = []
@@ -199,7 +204,7 @@ class OpenAICompatProvider:
         body: dict[str, Any] = {
             'model': self.model,
             'messages': self._messages(request),
-            'max_tokens': MAX_TOKENS,
+            'max_tokens': self.max_tokens,
             'temperature': 0,
         }
         if self.mode == 'native':
@@ -352,4 +357,7 @@ def build_provider(
     model = model or cfg['model']
     if cfg['kind'] == 'gemini':
         return GeminiProvider(model, cfg['url'], key, mode=mode, system=system)
-    return OpenAICompatProvider(model, cfg['url'], key, mode=mode, system=system)
+    return OpenAICompatProvider(
+        model, cfg['url'], key, mode=mode, system=system,
+        max_tokens=cfg.get('max_tokens', MAX_TOKENS),
+    )

@@ -44,13 +44,16 @@ Provider keys are read from repo-root `.env` at request time; never commit them.
     1 search, ~4–9s (`phase7-smoke-gemini-native.json`).
   - Gemini JSON fallback: `MALFORMED_FUNCTION_CALL` from the model; runtime reports
     `provider_error` instead of fabricating leads.
-  - NVIDIA native: emitted 1 search tool call, then failed the final contract after 4 steps /
-    9 tool calls (`invalid_final`); recorded in `phase7-smoke-nvidia-native.json`.
+  - NVIDIA native (2026-12-18): completed, 5 evidence-backed leads after raising the NVIDIA output
+    budget to 8192 tokens. Root cause: `finish_reason=length` at 2048 tokens, with reasoning tokens
+    consuming most of the budget and truncating the final JSON. Recorded in
+    `phase8-smoke-nvidia-native.json`; the older failure is in `phase7-smoke-nvidia-native.json`.
 - Deterministic tests: `tests/test_agent_runtime.py`, `test_agent_tools.py`, `test_agent_providers.py`,
   `test_agent_flow.py`, `test_agent_experiment.py`.
 - Known limits: Groq free-tier daily token cap (429) throttles repeated runs; OpenRouter key is a
   placeholder; Kilo has no credits; Gemini 3 native tools require `thoughtSignature` round-trip
-  (handled) and reject JSON-schema keywords like `additionalProperties` (stripped).
+  (handled) and reject JSON-schema keywords like `additionalProperties` (stripped). NVIDIA is slower
+  (~75s) and its reasoning tokens consume the output budget, hence the larger provider limit.
 
 ## Next
 

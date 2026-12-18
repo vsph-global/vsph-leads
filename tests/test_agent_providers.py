@@ -185,6 +185,19 @@ def test_build_provider_requires_key_and_uses_configured_model():
         build_provider('nope', env={})
 
 
+def test_nvidia_gets_larger_output_budget(monkeypatch):
+    captured = {}
+
+    def fake_post(url, headers, body, timeout=60):
+        captured['body'] = body
+        return {'choices': [{'finish_reason': 'stop', 'message': {'content': '{"leads": []}'}}]}
+
+    monkeypatch.setattr('vsph_leads.agent_runtime.providers._post_json', fake_post)
+    provider = build_provider('nvidia', env={'NVIDIA_API_KEY': 'k'})
+    provider.complete(request())
+    assert captured['body']['max_tokens'] == 8192
+
+
 def test_gemini_malformed_function_call_raises(monkeypatch):
     def fake_post(url, headers, body, timeout=60):
         return {'candidates': [{'finishReason': 'MALFORMED_FUNCTION_CALL', 'content': {'parts': [{'text': ''}]}}]}
