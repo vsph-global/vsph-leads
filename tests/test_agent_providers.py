@@ -181,6 +181,8 @@ def test_build_provider_requires_key_and_uses_configured_model():
     assert provider.model == 'openai/gpt-oss-20b'
     gemini = build_provider('gemini', env={'GEMINI_API_KEY': 'k'}, mode='json')
     assert isinstance(gemini, GeminiProvider)
+    with pytest.raises(ValueError, match='placeholder'):
+        build_provider('openrouter', env={'OPEN_ROUTER_API_KEY': 'your-openrouter-key-here'})
     with pytest.raises(ValueError):
         build_provider('nope', env={})
 
@@ -195,6 +197,34 @@ def test_nvidia_gets_larger_output_budget(monkeypatch):
     monkeypatch.setattr('vsph_leads.agent_runtime.providers._post_json', fake_post)
     provider = build_provider('nvidia', env={'NVIDIA_API_KEY': 'k'})
     provider.complete(request())
+    assert captured['body']['max_tokens'] == 8192
+
+
+def test_freeai_gets_larger_output_budget(monkeypatch):
+    captured = {}
+
+    def fake_post(url, headers, body, timeout=60):
+        captured['body'], captured['timeout'] = body, timeout
+        return {'choices': [{'finish_reason': 'stop', 'message': {'content': '{"leads": []}'}}]}
+
+    monkeypatch.setattr('vsph_leads.agent_runtime.providers._post_json', fake_post)
+    provider = build_provider('freeai', env={'FREEAI_API_KEY': 'k'})
+    provider.complete(request())
+    assert captured['body']['max_tokens'] == 8192
+    assert captured['timeout'] == 240
+
+
+def test_openrouter_uses_working_free_model_with_larger_budget(monkeypatch):
+    captured = {}
+
+    def fake_post(url, headers, body, timeout=60):
+        captured['body'] = body
+        return {'choices': [{'finish_reason': 'stop', 'message': {'content': '{"leads": []}'}}]}
+
+    monkeypatch.setattr('vsph_leads.agent_runtime.providers._post_json', fake_post)
+    provider = build_provider('openrouter', env={'OPEN_ROUTER_API_KEY': 'sk-or-v1-test'})
+    provider.complete(request())
+    assert provider.model == 'nvidia/nemotron-3.5-lightning:free'
     assert captured['body']['max_tokens'] == 8192
 
 

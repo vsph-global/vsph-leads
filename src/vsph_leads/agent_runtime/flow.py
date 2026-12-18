@@ -92,7 +92,7 @@ def run_discovery(
         browser_tool(browser),
     ]
     runtime = AgentRuntime(
-        provider, model, tools, limits=limits or RunLimits(max_steps=12, max_tool_calls=20),
+        provider, model, tools, limits=limits or RunLimits(max_steps=16, max_tool_calls=20),
         store=store, run_id=run_id,
     )
     started = time.perf_counter()

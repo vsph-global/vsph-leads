@@ -1,0 +1,433 @@
+{
+  "status": "completed",
+  "reason": null,
+  "provider": "freeai",
+  "model": "auto/chat:free",
+  "leads": [
+    {
+      "name": "Dazzle Dental Clinic",
+      "location": "Bandra West, Mumbai 400050 and Kemps Corner, Mumbai 400036",
+      "website": "https://www.dazzle.dental/",
+      "phone": "+91 22 4149 8949",
+      "email": null,
+      "person": null,
+      "role": null,
+      "linkedin": null,
+      "instagram": null,
+      "size": "12+ chairs across two clinics; 15+ dentists in seven specialties; 10,000+ implants placed; 10,000+ patients treated; patients from 20+ countries",
+      "source_url": "https://www.dazzle.dental/",
+      "notes": "Dental clinic in Mumbai since 1999, offering implants, orthodontics, cosmetic dentistry, gum care and other specialist services.",
+      "field_evidence": {
+        "name": [
+          "7142c53375e44ee4a6f8efe8a0858d94",
+          "74017324b39e45b5ab7ca9573f49bdcd",
+          "59c421eeba7e43128298cea6415c290b"
+        ],
+        "source_url": [
+          "7142c53375e44ee4a6f8efe8a0858d94",
+          "74017324b39e45b5ab7ca9573f49bdcd",
+          "59c421eeba7e43128298cea6415c290b"
+        ],
+        "website": [
+          "7142c53375e44ee4a6f8efe8a0858d94",
+          "74017324b39e45b5ab7ca9573f49bdcd",
+          "59c421eeba7e43128298cea6415c290b"
+        ],
+        "location": [
+          "7142c53375e44ee4a6f8efe8a0858d94",
+          "74017324b39e45b5ab7ca9573f49bdcd",
+          "59c421eeba7e43128298cea6415c290b"
+        ],
+        "phone": [
+          "59c421eeba7e43128298cea6415c290b"
+        ],
+        "size": [
+          "aaa997441e2a445fa47bca4a571f6d84",
+          "59c421eeba7e43128298cea6415c290b"
+        ]
+      }
+    },
+    {
+      "name": "Sabka Dentist",
+      "location": null,
+      "website": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "phone": null,
+      "email": null,
+      "person": null,
+      "role": null,
+      "linkedin": null,
+      "instagram": null,
+      "size": "More than 100 dental clinics across Mumbai, Navi Mumbai, Thane, Dombivli and Kalyan; treated over 1\u202fmillion patients",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "notes": "Large dental chain with many clinics in the Mumbai metropolitan area.",
+      "field_evidence": {
+        "name": [
+          "5ad0840117ff4eb2803ca9c00a87ebcf",
+          "aaa997441e2a445fa47bca4a571f6d84"
+        ],
+        "source_url": [
+          "5ad0840117ff4eb2803ca9c00a87ebcf",
+          "aaa997441e2a445fa47bca4a571f6d84",
+          "547711c028c84a9788b0ef8f11e28f7a"
+        ],
+        "website": [
+          "5ad0840117ff4eb2803ca9c00a87ebcf",
+          "aaa997441e2a445fa47bca4a571f6d84",
+          "547711c028c84a9788b0ef8f11e28f7a"
+        ],
+        "size": [
+          "aaa997441e2a445fa47bca4a571f6d84"
+        ]
+      }
+    },
+    {
+      "name": "Sparkle Dental Care",
+      "location": null,
+      "website": "https://sparkledentalcare.co.in/",
+      "phone": "+91 99677 33736",
+      "email": "kayannush@sparkledentalcare.co.in",
+      "person": "Dr. Kayannush Dadachanji",
+      "role": "Dentist",
+      "linkedin": null,
+      "instagram": "https://www.instagram.com/craftingsmiles/",
+      "size": null,
+      "source_url": "https://sparkledentalcare.co.in/",
+      "notes": "Premium dental clinic in Mumbai providing international\u2011standard dentistry, sedation dentistry and dental tourism services.",
+      "field_evidence": {
+        "name": [
+          "ea04195bf62845be9d403e381ca80cc8",
+          "afea29f1ca1d414d9220ccdcab1dca02"
+        ],
+        "source_url": [
+          "ea04195bf62845be9d403e381ca80cc8",
+          "3d82794cb07b4e8a88af09ce40d7bb8a",
+          "afea29f1ca1d414d9220ccdcab1dca02"
+        ],
+        "website": [
+          "ea04195bf62845be9d403e381ca80cc8",
+          "3d82794cb07b4e8a88af09ce40d7bb8a",
+          "afea29f1ca1d414d9220ccdcab1dca02"
+        ],
+        "phone": [
+          "afea29f1ca1d414d9220ccdcab1dca02"
+        ],
+        "email": [
+          "afea29f1ca1d414d9220ccdcab1dca02"
+        ],
+        "person": [
+          "afea29f1ca1d414d9220ccdcab1dca02"
+        ],
+        "role": [
+          "5ad0840117ff4eb2803ca9c00a87ebcf",
+          "7142c53375e44ee4a6f8efe8a0858d94",
+          "78af515b2e6e44f188e5542b8c66e53d",
+          "aaa997441e2a445fa47bca4a571f6d84",
+          "74017324b39e45b5ab7ca9573f49bdcd",
+          "59c421eeba7e43128298cea6415c290b",
+          "afea29f1ca1d414d9220ccdcab1dca02",
+          "547711c028c84a9788b0ef8f11e28f7a"
+        ],
+        "instagram": [
+          "afea29f1ca1d414d9220ccdcab1dca02"
+        ]
+      }
+    }
+  ],
+  "rejected_leads": 0,
+  "evidence": [
+    {
+      "id": "d86f3dfe73ee41de9dbc613211f95e4e",
+      "tool": "search_public",
+      "source_url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+      "excerpt": "1,862 Dental Clinics in North Mumbai \u00b7 K.K Memorial Dental Centre \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre.",
+      "observed_at": "2026-12-18T09:49:21.277145Z",
+      "payload": {
+        "rank": 1,
+        "title": "Best Dental Clinics Near Me in North Mumbai, Mumbai - Practo",
+        "url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+        "snippet": "1,862 Dental Clinics in North Mumbai \u00b7 K.K Memorial Dental Centre \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre."
+      }
+    },
+    {
+      "id": "5ad0840117ff4eb2803ca9c00a87ebcf",
+      "tool": "search_public",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0...",
+      "observed_at": "2026-12-18T09:49:21.277145Z",
+      "payload": {
+        "rank": 2,
+        "title": "Best Dental Clinic In Mumbai Near Me - Sabka Dentist",
+        "url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+        "snippet": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0..."
+      }
+    },
+    {
+      "id": "7142c53375e44ee4a6f8efe8a0858d94",
+      "tool": "search_public",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0...",
+      "observed_at": "2026-12-18T09:49:21.277145Z",
+      "payload": {
+        "rank": 3,
+        "title": "Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, Mumbai",
+        "url": "https://www.dazzle.dental/",
+        "snippet": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0..."
+      }
+    },
+    {
+      "id": "78af515b2e6e44f188e5542b8c66e53d",
+      "tool": "search_public",
+      "source_url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+      "excerpt": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0...",
+      "observed_at": "2026-12-18T09:49:21.277145Z",
+      "payload": {
+        "rank": 4,
+        "title": "Dental Hospital in Mumbai | Top Dentists & Dental Surgeons",
+        "url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+        "snippet": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0..."
+      }
+    },
+    {
+      "id": "ea04195bf62845be9d403e381ca80cc8",
+      "tool": "search_public",
+      "source_url": "https://sparkledentalcare.co.in/",
+      "excerpt": "Mr. RAHUL. \u201cDr. KAYANNUSH is extremely gentle, and takes utmost care of the patient. Very clean and sterile instruments, eliminating all possibilities of an\u00a0...",
+      "observed_at": "2026-12-18T09:49:21.277145Z",
+      "payload": {
+        "rank": 5,
+        "title": "Sparkle Dental Care - Premium Dental Clinic in Mumbai",
+        "url": "https://sparkledentalcare.co.in/",
+        "snippet": "Mr. RAHUL. \u201cDr. KAYANNUSH is extremely gentle, and takes utmost care of the patient. Very clean and sterile instruments, eliminating all possibilities of an\u00a0..."
+      }
+    },
+    {
+      "id": "d33546bd4c53410c9c46211c86bd80fe",
+      "tool": "browser_open",
+      "source_url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+      "excerpt": "",
+      "observed_at": "2026-12-18T09:49:40.691519Z",
+      "payload": {
+        "title": "Challenge Validation",
+        "status": 200
+      }
+    },
+    {
+      "id": "aaa997441e2a445fa47bca4a571f6d84",
+      "tool": "browser_open",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "Dental Treatments FAQs Blogs Book an Appointment Careers Dental Clinics in Mumbai About Sabka dentist Dental Clinic in Mumbai Hello Mumbai people, A good-looking smile enhances one\u2019s face value. However, a stained and discoloured set of teeth can make us diffident and cognizant while smiling. A bad set of teeth can also be a result of medicine especially consisting of antibiotics, sequence smoking, habitual intake of alcohol, coffee or tea obsession, etc. However, do not drop heart as effective teeth whitening are now possible, and also affordable by visiting our dental clinic in Mumbai. With the advancement in technology and dentistry, our dental clinic in Mumbai have the latest equipment that enable us to provide dental treatments at affordable cost. Although these dental treatments used to be very costly till some time back, they are now extremely reasonable. Besides, with more advanced technology and techniques being used, the result is very much close to the usual look. Hurry up and visit our dentist in Mumbai and get yourself a perfect set of teeth to smile like you have never before! Some of the most popular and effective dental treatments available in Sabka dentist Dental cleanings: A teeth cleaning done by a certified dental hygienist aims to detach plaque around the gum margins, calculus and stains that have gradually gathered on the teeth. Even after doing the routine; brushing and flossing your teeth and gums, calculus can develop and can create advanced dental problem. Fillings: A filing is done when your dentist will detach the decayed portion of the tooth and then refill the area of the tooth where the decayed material was once. Fillings are also used to rebuild cracked or broken teeth and teeth that have been worn down from mishap. Fillings help to replace teeth damaged by decay back to their normal functionality, and can put a stop to further problems. Dentist will reconsider a number of factors when choosing which type of filling material is best for you. It includes gold, silver, coloured material, porcelain, and a special type of glass depending on your budget and requirement. Root Canal: A root canal helps you to save your natural tooth by getting rid of infected tooth as it removes infected pulp from inside of the tooth and then its cleaned, filled and sealed. Getting a root canal is one of the most effective and painless dental treatment in the long run. Teeth Whitening: A teeth whitening lightens teeth and helps to remove stains and discoloration. Teeth whitening is the most requested treatment. Whitening is among the most popular cosmetic dental procedures because it improves how your teeth look. Under this process the teeth will appear whiter. This is often achieved by using bleaching and non-bleaching products. Implants: A dental implant is a tooth root that is positioned into the jawbone beneath the gum line to replace lost tooth in that area. Dental implants also benefit general oral health because they do not have to be secured to other teeth, like bridges. Implants have an advantage as it looks like natural teeth. It can fill the gap between the teeth. It can help you to eat in an easy way. Bridges: A bridge is made up of two crowns one on each tooth on either side of the gap. These two securing teeth are used most commonly to entirely cover a damaged tooth by putting a cap. It strengthens the tooth and improves the tooth\u2019s appearance. Orthodontics: An orthodontist is a type of dentist who specializes in straightening the teeth position. A dentist can fill cavities and encourage you to floss, but an orthodontist can help straighten teeth. If you have a problem while eating or have spacing issue, this process may involve braces for further procedure. Nutritional counselling: A nutrition counselling is an ongoing process in which a health professional, usually a registered dietitian, works with an individual to assess his or her usual dietary intake and identify areas where change is needed. Nutritional counselling is important for daily lifestyle as it helps to maintain better set of teeth for a long run. Other Treatments: Teeth Scailing, Braces , cosmetic dentistry and Dental Crown. Factors to consider before choosing a dental clinic in Mumbai Training:The extent of training and clinical experience that a prospective dentist has, particularly with regard to specialty procedures. Dental Treatments offered:If you are looking for a specific treatment or product brand, it is crucial that you inquire as to whether a given practice serves to it. Referrals:If you are in a scenario in which you are asked to refer another patient for treatment, you should inquire as to the specifics of the referral process. Dental Technologies:Is your dentist investing in new technologies to help improve the patient experience and enhance the treatment process? Although these technologies will not necessarily improve treatment outcome, they can have an impact on aspects of the treatment experience. Contradicting our previous statements where we say because of modern technology, we charge less. Patient Comforts:Dental anxiety is common to the point that many practices offer a variety of services catered towards patient comfort. Ask your patient what comforts them and try offering that during initial consultation. Cost:The cost of dental care can fluctuate significantly from person to person and case to case, based on a variety of factors. How can Sabka dentist in Mumbai help? If you are still searching for the best dentist near me and still confused where to go. We are here to serve you the best, as Sabka Dentist has more than 100 dental clinics across Mumbai, Navi Mumbai, Thane, Dombivli and Kalyan. We have treated more than 1 million patients with more than 2,00,000 Root Canals, 2,50,000 Crowns and Bridges, 10,000 Implants and more than 20,000 Braces or orthodontic treatments. We have expert dentists who are specialised in each of the above services at all our dental clinics. Sabka Dentist Dental Clinic in Mumbai offer: Best Dental Treatments Affordable Low Costs No Cost EMI Facility Free Dental Check up Our aim is to provide the best dental treatments experience to all of our patients. We want to make sure that all of our patients walk out of our clinic fully satisfied and with a good set of teeth to smile and shine. We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you don\u2019t feel insecure about your smile. We try to provide good service to all of our clients. We are a middle-class company with middle-class values. Our core principles are based on middle-class values \u2013 hard work, self-discipline, thrift, honesty, aspiration, and ambition. Our culture empowers and equips our Dentists to provide quality treatment to all our patients. We ensure that everyone within the organization has a level playing field. We focus is on quality and not on simply following the crowd to be popular. We promote continuous transformation, research, networking coupled with knowledge sharing and collaboration. Sabka dentist helps to excel and introduce internal development along with good leadership values and virtues. In order to spread public awareness, we provide free dental check-ups even for Children. We are here to create a better world by improving one smile at a time! Tell me more about Sabka dentist dental clinic in Mumbai In case you are particular about your dental hygiene, you must choose the best when it pertains to oral checkups and treatments. Sabka Dentist is consistently ranked as one of the best dental clinics in Mumbai. At Sabka Dentist, patients not just obtain top-notch dental treatment for their oral problems, but also get to experience among the best in-clinic patient experience across India. Regardless of the background or occupation of an individual, we ensure that all of our patients feel comfortable and experience absolutely no challeng",
+      "observed_at": "2026-12-18T09:50:29.172737Z",
+      "payload": {
+        "title": "Best Dental Clinic In Mumbai Near Me | Dental Hospital In Mumbai, India",
+        "status": 200
+      }
+    },
+    {
+      "id": "74017324b39e45b5ab7ca9573f49bdcd",
+      "tool": "fetch_page",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "<!DOCTYPE html><html lang=\"en-IN\"> <head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><title>Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, Mumbai</title><meta name=\"description\" content=\"Dental clinic in Mumbai since 1999, w",
+      "observed_at": "2026-12-18T09:50:47.715360Z",
+      "payload": {
+        "artifact_id": "c511f88c650f4d30b165aa7b41ec2d7d",
+        "status": 200
+      }
+    },
+    {
+      "id": "59c421eeba7e43128298cea6415c290b",
+      "tool": "extract_page",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "Skip to content Treatments Dental implants Single dental implant in Mumbai \u20b945,000 Same-day implants \u20b945,000 All-on-4 dental implants in Mumbai \u20b93,50,000 Basal implants Zygomatic implants in India \u20b96,00,000 Cosmetic dentistry Smile makeover in Mumbai, India \u20b910,000 Teeth whitening \u20b912,000 Tooth bonding \u20b910,000 Dental veneers \u20b910,000 Full-mouth rehab Implants, crowns and bite correction in one plan \u20b93,00,000 Orthodontics Braces and aligners \u20b975,000 Jaw, bite and airway Snoring and sleep apnoea appliances Jaw joint (TMJ and TMD) treatment Night guards for teeth grinding \u20b97,500 General dentistry Children\u2019s dentistry \u20b91,000 Root canal treatment \u20b97,000 Tooth fillings \u20b93,500 Teeth cleaning \u20b92,500 Dental check-up \u20b91,000 Crowns and bridges \u20b915,000 Dentures \u20b935,000 Gum surgery \u20b925,000 Crown lengthening \u20b910,000 Wisdom tooth removal \u20b915,000 Guided tissue regeneration \u20b910,000 Dental X-rays and CBCT scans \u20b9500 Sedation for nervous patients \u20b920,000 Prices show where treatment starts. Your exact price follows your examination. All treatments All prices Prices Clinics Dentists From abroad Articles Contact +91 22 4149 8949 Book a consultation Menu Book a consultation Treatments All treatments Dental implants About dental implants Single dental implant in Mumbai Same-day implants All-on-4 dental implants in Mumbai Basal implants Zygomatic implants in India Cosmetic dentistry About cosmetic dentistry Smile makeover in Mumbai, India Teeth whitening Tooth bonding Dental veneers Orthodontics About orthodontics Braces and aligners General dentistry About general dentistry Children\u2019s dentistry Root canal treatment Tooth fillings Teeth cleaning Dental check-up Crowns and bridges Dentures Gum surgery Crown lengthening Wisdom tooth removal Guided tissue regeneration Dental X-rays and CBCT scans Sedation for nervous patients Jaw, bite and airway About jaw, bite and airway Snoring and sleep apnoea appliances Jaw joint (TMJ and TMD) treatment Night guards for teeth grinding Full-mouth rehab Prices Clinics Dentists From abroad Articles Contact Bandra Monday to Saturday, 09:00 to 18:00. Sunday closed. Call WhatsApp Directions Kemps Corner Monday to Saturday, 09:00 to 18:00. Sunday closed. Call WhatsApp Directions Specialist hands. Digital precision. Dental clinic in Mumbai since 1999, in Bandra West and Kemps Corner Great dentistry isn\u2019t about doing more. It\u2019s about knowing what matters. A clear picture. An honest recommendation. The right care. Book a consultation See treatments Intra-oral scan Lower right, one tooth missing 5 mm 10 mm Illustration of a typical case 1 of 5 Next step 1 Scan A 3D intra-oral scanner records your teeth as a precise digital model in a few minutes, with no impression paste. 2 3D X-ray A CBCT scan (a 3D X-ray) shows your bone and the nerve in three dimensions, so we measure from your own jaw. 3 Plan We set the implant\u2019s angle and depth on screen, then 3D-print a surgical guide from that plan. The guide keeps surgery to the plan, usually in one short appointment. 4 Make Your crown is designed on screen, then milled and shaded to match your own teeth. 5 Fitted We fit your crown and check your bite and comfort in the chair. Scan 3D X-ray Plan Make Fitted Next Find your treatment Choose where you are starting from. You will see which steps your treatment takes, the technology behind each one, and what it means for you. Where you are starting from One missing tooth Single-tooth implant Several or all teeth missing All-on-4 implants Crooked teeth Braces or clear aligners Worn or broken front teeth Smile makeover Single-tooth implant From \u20b945,000 Visits: 2 to 3 About single-tooth implants All-on-4 implants From \u20b93,50,000 per arch Visits: staged over months About All-on-4 Braces and aligners From \u20b975,000 Visits: a few, with check-ins from home in between About braces and aligners Smile makeover From \u20b910,000 Visits: about 3, sometimes 1 About smile makeovers One specialist leads your case, from the first scan to the final fit. Book a consultation How an implant tooth is built An implant tooth has three parts: the implant, the abutment that joins it to the crown, and the crown itself. We plan each part from your scans and make it to fit the others. About dental implants Watch a navigated implant surgery 0:42 Illustration of a single implant, drawn to scale. Planned position Crown Designed on screen and milled (machine-cut) to shape. We check the fit closely. Abutment Joins the crown to the implant. Where feasible, a sealing socket abutment (SSA) goes on the same day instead of a standard healing cap, so the gum heals in the shape of a natural tooth. Implant Planned on your CBCT scan and placed through a guide 3D-printed for your mouth. Where suitable, a real-time navigation system (ClaroNav Navident) guides the drill. Patients in their own words Patients who came to Dazzle from abroad talk about their treatment. Andrew Bell United Kingdom, full\u2011mouth rehabilitation Open the video page 0:30 Anusha Dhanraj USA, root canal treatment Open the video page 1:14 Andrea Corsini Italy, smile design Open the video page 1:55 Viren Kotai Netherlands, smile design Open the video page 0:33 Each video opens here and plays from YouTube. Starting prices Prices show where treatment starts. Your exact price follows your examination. Single dental implant in Mumbai One tooth replaced without touching its neighbours \u20b945,000 onwards Same-day implants Fixed temporary teeth, usually within 72 hours, for qualified cases \u20b945,000 onwards All-on-4 dental implants in Mumbai A full jaw of fixed teeth on four implants \u20b93,50,000 per arch onwards Full-mouth rehabilitation in India Several teeth rebuilt together, in one planned sequence \u20b93,00,000 onwards Crowns and bridges Zirconia, e.max or ceramic \u20b915,000 onwards Root canal treatment Saves an infected tooth, usually in 1 to 2 visits \u20b97,000 onwards Braces and aligners Metal, ceramic or clear, chosen for your case \u20b975,000 onwards Smile makeover in Mumbai, India Veneers, bonding and whitening, planned together \u20b910,000 onwards Tooth bonding Chips and small gaps, usually in one visit \u20b910,000 onwards Teeth whitening In the clinic, or take-home over 1 to 2 weeks \u20b912,000 onwards What patients wrote on Google \u201cDentistry has honestly always been one of the scariest things for me, but the way they handled everything completely changed that feeling. From the first consultation to the entire implant process, I felt comfortable, reassured, and in very safe hands.\u201d Ashraf M., on Google Read what our celebrity patients say \u201cI had critical dental surgery implants and bone grafting on same day. Dr Rajesh shetty\u2019s way of addressing dental bottleneck and risk analysis is amazing and we had full faith on this Doctor and the surgery was successful. We owe lots of thanks to Doctor and his staff who were also polite and helpful.\u201d Vijaya K., on Google \u201cAll the doctors are excellent, helpful and they are very pleasant. I also found all the staff very helpful and lovely. I come all the way from the UK to visit them because I found them very good.\u201d Rafik R., on Google Bandra West and Kemps Corner Dazzle opened in 1999 as a single-chair practice in Bandra and now has 12+ chairs across two clinics. A qualified anaesthetist gives IV sedation or general anaesthesia on request. Every instrument is sterilised in a Class B autoclave (European standard EN 13060). Since 1999 15+ dentists in seven specialties 10,000+ implants placed 10,000+ patients treated Patients from 20+ countries Dazzle Bandra 501, Notan Chambers, Above Yes Bank, Turner Road, Bandra West, Mumbai 400050 Hours Monday to Saturday, 09:00 to 18:00. Sunday closed. Phone +91 22 4149 8949 Getting here Near Tavaa Hotel, above Yes Bank. Get directions Dazzle Kemps Corner 4A, Advani Chambers, Near IOCL Petrol Pump, Kemps Corner, August Kranti Marg, Mumbai 400036 Hours Monday to Saturday, 09:00 to 18:00. Sunday closed. Phone +91 22 4149 8959 Getting here Near the IOCL petrol pump at Kemps Corner junction. Get directions A",
+      "observed_at": "2026-12-18T09:51:06.787657Z",
+      "payload": {
+        "artifact_id": "c511f88c650f4d30b165aa7b41ec2d7d",
+        "title": "Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, MumbaiDazzle Dental Clinics, since 1999Dazzle Dental Clinics, since 1999",
+        "description": "Dental clinic in Mumbai since 1999, with specialists in implants, root canals, veneers, aligners and gum care at Bandra West and Kemps Corner. See prices and book.",
+        "links": [
+          "https://www.dazzle.dental/#main",
+          "https://www.dazzle.dental/",
+          "https://www.dazzle.dental/treatments/implants/",
+          "https://www.dazzle.dental/treatments/implants/single-tooth/",
+          "https://www.dazzle.dental/treatments/implants/same-day-implants/",
+          "https://www.dazzle.dental/treatments/implants/all-on-4/",
+          "https://www.dazzle.dental/treatments/implants/basal-implants/",
+          "https://www.dazzle.dental/treatments/implants/zygomatic-implants/",
+          "https://www.dazzle.dental/treatments/cosmetic/",
+          "https://www.dazzle.dental/treatments/cosmetic/smile-makeover/",
+          "https://www.dazzle.dental/treatments/cosmetic/teeth-whitening/",
+          "https://www.dazzle.dental/treatments/cosmetic/tooth-bonding/",
+          "https://www.dazzle.dental/treatments/cosmetic/veneers/",
+          "https://www.dazzle.dental/treatments/full-mouth/",
+          "https://www.dazzle.dental/treatments/orthodontics/",
+          "https://www.dazzle.dental/treatments/jaw-airway/",
+          "https://www.dazzle.dental/treatments/jaw-airway/sleep-apnea/",
+          "https://www.dazzle.dental/treatments/jaw-airway/tmj-tmd/",
+          "https://www.dazzle.dental/treatments/jaw-airway/nightguards/",
+          "https://www.dazzle.dental/treatments/general/"
+        ]
+      }
+    },
+    {
+      "id": "3d82794cb07b4e8a88af09ce40d7bb8a",
+      "tool": "fetch_page",
+      "source_url": "https://sparkledentalcare.co.in/",
+      "excerpt": "<!DOCTYPE html>\n<!--[if lt IE 7]>      <html class=\"no-js lt-ie9 lt-ie8 lt-ie7\"> <![endif]-->\n<!--[if IE 7]>         <html class=\"no-js lt-ie9 lt-ie8\"> <![endif]-->\n<!--[if IE 8]>         <html class=\"no-js lt-ie9\"> <![endif]-->\n<!--[if gt IE 8]><!--> <html class=\"no-js\"> <!--<![endif]-->\n <head>\n  ",
+      "observed_at": "2026-12-18T09:51:23.687232Z",
+      "payload": {
+        "artifact_id": "d85df9a15c6e472e9f287ee0c9497947",
+        "status": 200
+      }
+    },
+    {
+      "id": "afea29f1ca1d414d9220ccdcab1dca02",
+      "tool": "extract_page",
+      "source_url": "https://sparkledentalcare.co.in/",
+      "excerpt": "kayannush@sparkledentalcare.co.in +91 99677 33736 +91 99677 33736 Toggle navigation Home The Practice Treatments All Services Dental Pain & Infection Dental Decay (Carious Teeth) Sensitive Teeth Missing Teeth Discoloured Teeth Smile Designing and Cosmetic Dentistry Gum Problems and Bad Breath Difficulty in Chewing due to Worn Teeth Broken Teeth Crooked Teeth Pediatric Dentistry Preventive Care Dental Care Routine Dental Emergencies Other Dental Problems Sedation Dentistry Dental Tourism Smile Gallery Image Gallery Video Gallery Request an Appointment Search the Site Best Dental Care For Your Family We know you get busy with the day-to-day tasks of raising a family. Please keep their dental health at the top of your priority list! A One stop Smile Shop is everything you need. Healthy Mouth leads to Healthy Body A healthy mouth is more important than you might think. Taking good care of your mouth and teeth throughout your whole life can help prevent problems as you get older. Good oral health isn\u2019t hard to achieve but it does take discipline. Our customized plans and treatments help you achieve it. What's in your mouth reveals much about your health What does the health of your mouth have to do with your overall health? In a word, plenty. A look inside or a swab of saliva can tell your doctor volumes about what's going on inside your body. Don't wait! Call us right away or book an appoitment with us. Why Sparkle Dental Care... Thank you for considering us to take care of your family's and your dental needs... We shall deliver! 01 Top of the line Dentistry at par with International standards State of the art equipments, materials and procedures ensuring high quality dental treatment that is quick, safe and practically painless Personal safety is our priority. We use autoclave sterilization and disposable/non-contamination techniques to ensure highest international hygiene standards Customized treatment plan, design and implementation for each patient to ensure maximum quality treatment Affordable pricing system allows to go for necessary treatments required to main dental health Testimonials What our clients have to say... \u201cI am delighted to write this testimonial for you. My experience with Dr. Kayannush has been the best of all. It is low stress from beginning to end. Scheduling, reminders, location and most important, the results are always first rate. The whole clinic has a very \u2018family\u2019 feel from your first visit, and you\u2019ll be included in. I have nothing but praise for Dr. Kayannush, his dental practice offers a skilled, respectful and comprehensive approach with every encounter. The dentistry is methodical and in-depth. Communication is ever-present and patiently addressing questions and concerns as they arise, receiving excellent clinical care, genuine compassion and interest in our well-being. I felt very comfortable and confident knowing I was in well trained hands. You can feel confident with the dental care you will receive. I am completely happy with the results you have given me and my husband, we sincerely appreciate the professionalism and high quality dental care, truly epitomizes the highest standards of service oriented, efficient and patient centered care. We have traveled countless times from Dubai to see you and are so happy we have. You have extraordinary skill, knowledge and talent. I have utmost confidence and respect in your professional decisions. I know you as a kind, caring man who is very much concerned with the well-being of your patients. I have received excellent professional care at Sparkle Dental Care, friendly, helpful and kind, always making a visit to the clinic a pleasant experience.\u201d ZINNIA DORDI DUBAI, UNITED ARAB EMIRATES \u201cI had some cleaning and dental work done last year at Sparkle Dental Care, during my visit to Mumbai. I was very impressed with Dr. Kayannush Dadachanji\u2019s work. The doctor was very attentive to my comfort throughout the process. He also gave me good advice on maintaining good oral hygiene. Not only was the required job done well but I left feeling informed about my teeth and gums. His clinic is well equipped with the latest instruments. I loved the little monitor where you can see first-hand the before and after pictures of one\u2019s teeth. He and his staff are professional and personable. If you are looking for a dentist give Dr. Kayannush Dadachanji a try. I sure will be visiting Sparkle Dental Care on my trips to Mumbai.\u201d BINAIFER KEKOBAD DALLAS, UNITED STATES OF AMERICA \u201cFor someone like me who literally dreads a visit to a dentist - the visit to Dr Kayannush's clinic was an absolute pleasure. My words can't thank him enough for the work he has done for my wisdom tooth extraction. His care, empathy and patience is just commendable. He ensures that person understands the whole procedure and makes you feel comfortable. Definitely a thumbs up for the quality service and advice regarding dental care. Thanks Dr Kayannush for crafting smiles ;)\u201d Ms. RAJSHREE PAUL \u201cPetrified! That\u2019s what I was when I realized I have a Dental Problem... The dental chair was always a monster and the Dentist Evil. I was taken by surprise, as I climbed the stairways into this Sparkling Clean Clinic. Not only was there Positivity in the Air, But a very friendly and understanding doctor waiting by the Dental Chair\u2026He asked me all my problems and listened to each one of them with patience and attention, He was also very gentle I have to mention...He made sure the chair was at proper height, my neck wasn't hurting and I was ready and comfortable, He should get the \"Best Dentist Label\". Dr. Kayannush worked on my rotten tooth with such ease, I felt pampered and my problems seemed to cease...All the equipment was very clean and sterilized There was no chance of contracting any disease. The Clinic, Equipment and treatment is all Very fine. Dr. Kayannush is the most kind, humble, soft spoken, caring and gentle doctor I have come across...Thank you Sparkle Dental Care for changing my opinion about Dental Clinics. Dr. Kayannush Dadachanji you work like a therapist... :) \u201d RUKHSHEEN VAJIFDAR MODEL \u201cDr.Kayannush is a very experienced dentist. Root canal procedures are very painfull and that is what every family member and friend had advised. Dr.Kayannush artistic painless dentistry proved all wrong. The procedure was like a walk in the park and Kaynnush's analysis before treatment was bang on target !!! Two Root canals down and few cavities left and i will have healthy teeth in no time. I would recommend Dr.Kayannush any day for any dental procedure.\u201d KAYOMARZ MAGRA \u201cHappy with Doctor friendliness, Explanation of the health issue, Treatment satisfaction. This was by far the most painless experience at a dental clinic for me! I'd definitely visit again. Thanks a ton!\u201d Ms. VISHAKA JHAVERI \u201cHappy with Doctor friendliness, Explanation of the health issue, Treatment satisfaction, Value for money, Wait time. Amazing experience... felt like family. The detailed explanation really felt very good. His patience for listening and answering was very explanatory for the kids too. I would recommend him 10/10 \u201d Mrs. GANDHI \u201cI entered the clinic with jitters , imagining all the pain and torment I would have to go through ...When the treatment started, the doctor made me feel at ease and the occasional cracking of jokes made my nervousness go away and the cleaning went on smoothly. I left the clinic with a broad smile literally !!!\u201d Mrs. FEROZA BHARUCHA \u201cGiven long term nature of treatment, I evaluated many dental clinics in Mumbai and chose Sparkle dental care due to my previous experience with Dr Kayannush. The treatment has been painless and progress has been good. The staff is extremely courteous and accommodating to my requirements.\u201d Mr. TARUN SHARMA \u201cWonderful treatment. Experienced no pain whatsoever. Superb clinic and very knowledgeable doctor, explained everything patiently, and has a very light hand. Didn't feel anything. Root canal pro",
+      "observed_at": "2026-12-18T09:51:38.620961Z",
+      "payload": {
+        "artifact_id": "d85df9a15c6e472e9f287ee0c9497947",
+        "title": "Sparkle Dental Care - Premium Dental Clinic in Mumbai",
+        "description": "We serve all services for tooth or dental care with our top of he line Dentistry at par with international standards",
+        "links": [
+          "https://wa.me/919967733736",
+          "https://www.facebook.com/CraftingSmiles",
+          "https://www.instagram.com/craftingsmiles/",
+          "https://twitter.com/CraftingSmiles",
+          "https://g.page/CraftingSmiles",
+          "https://www.youtube.com/channel/UC_j1ZErm_ZOndxQ3zfjsEmw/featured",
+          "https://sparkledentalcare.co.in/",
+          "https://sparkledentalcare.co.in/Best-Dental-Clinic-in-Mumbai",
+          "https://sparkledentalcare.co.in/The-Practice-at-Sparkle-Dental-Care",
+          "https://sparkledentalcare.co.in/page/allservices",
+          "https://sparkledentalcare.co.in/Dental-pain-and-infection-treatment-in-mumbai",
+          "https://sparkledentalcare.co.in/Dental-decay-carious-teeth",
+          "https://sparkledentalcare.co.in/Do-you-have-sensitive-tooth-problem",
+          "https://sparkledentalcare.co.in/Missing-teeth-replacement-specialist-in-mumbai",
+          "https://sparkledentalcare.co.in/Discoloured-teeth-visit-us",
+          "https://sparkledentalcare.co.in/Best-Cosmetic-dentist-in-mumbai",
+          "https://sparkledentalcare.co.in/Do-you-have-gum-and-bad-breath-problems",
+          "https://sparkledentalcare.co.in/Difficulty-in-chweing-due-to-worn-teeth",
+          "https://sparkledentalcare.co.in/Broken-teeth-repair-specialist-in-mumbai",
+          "https://sparkledentalcare.co.in/Crooked-teeth-malalinged-teeth-specialist-in-mumbai"
+        ]
+      }
+    },
+    {
+      "id": "547711c028c84a9788b0ef8f11e28f7a",
+      "tool": "fetch_page",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "<!DOCTYPE html>\n<html lang=\"en-US\" class=\"twbb\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"/>\n\t\t\t<link rel='preload' href='https://sabkadentist.com/wp-content/plugins/business-reviews-bundle/assets/2.3.4/css/public-main.css' as='style' />\n",
+      "observed_at": "2026-12-18T09:52:00.988296Z",
+      "payload": {
+        "artifact_id": "de12441d3e294575a2170f6314f980fb",
+        "status": 200
+      }
+    }
+  ],
+  "steps": 9,
+  "tool_calls": 8,
+  "elapsed_ms": 249472,
+  "events": [
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 1,
+      "actions": [
+        "search_public"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "search_public",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 2,
+      "actions": [
+        "browser_open"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "browser_open",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 3,
+      "actions": [
+        "browser_open"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "browser_open",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 4,
+      "actions": [
+        "fetch_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 5,
+      "actions": [
+        "extract_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 6,
+      "actions": [
+        "fetch_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 7,
+      "actions": [
+        "extract_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 8,
+      "actions": [
+        "fetch_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 9,
+      "actions": []
+    }
+  ]
+}

@@ -55,12 +55,24 @@ Provider keys are read from repo-root `.env` at request time; never commit them.
     budget to 8192 tokens. Root cause: `finish_reason=length` at 2048 tokens, with reasoning tokens
     consuming most of the budget and truncating the final JSON. Recorded in
     `phase8-smoke-nvidia-native.json`; the older failure is in `phase7-smoke-nvidia-native.json`.
+- FreeAI native (2026-12-18): completed, 3 evidence-backed leads after raising the output budget to
+  8192 tokens (and timeout to 240s). Root cause: `finish_reason=length` at 2048 tokens; reasoning
+  tokens consumed most of the budget and truncated the final JSON. FreeAI's `auto/chat:free` routed
+  to `nemotron-3.5-lightning-free`; a full run is slow (~4 min). Recorded in
+  `phase8-smoke-freeai-native.json`. One earlier 8192-token attempt hit the old 12-step budget while
+  still exploring pages, so the discovery flow now allows 16 steps / 20 tool calls.
+- OpenRouter native (2026-12-18): completed, 4 evidence-backed leads, 10 steps, 9 tools, ~100s,
+  with browser evidence (`phase8-smoke-openrouter-native.json`). Two causes: the worktree `.env`
+  still held the placeholder key, and `z-ai/glm-5.3:free` returned an upstream 429 from OpenRouter's
+  shared free pool. Switched to `nvidia/nemotron-3.5-lightning:free` with an 8192-token budget;
+  placeholder keys now fail with a clear message instead of an HTTP 401.
 - Deterministic tests: `tests/test_agent_runtime.py`, `test_agent_tools.py`, `test_agent_providers.py`,
   `test_agent_flow.py`, `test_agent_experiment.py`.
-- Known limits: Groq free-tier daily token cap (429) throttles repeated runs; OpenRouter key is a
-  placeholder; Kilo has no credits; Gemini 3 native tools require `thoughtSignature` round-trip
-  (handled) and reject JSON-schema keywords like `additionalProperties` (stripped). NVIDIA is slower
-  (~75s) and its reasoning tokens consume the output budget, hence the larger provider limit.
+- Known limits: Groq free-tier daily token cap (429) throttles repeated runs; Kilo has no credits;
+  OpenRouter free models share upstream rate limits (daily free request cap applies); FreeAI is slow
+  (~4 min per full run); Gemini 3 native tools require `thoughtSignature` round-trip (handled) and
+  reject JSON-schema keywords like `additionalProperties` (stripped). NVIDIA is slower (~75s) and
+  its reasoning tokens consume the output budget, hence the larger provider limit.
 
 ## Next
 

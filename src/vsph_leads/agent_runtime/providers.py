@@ -30,11 +30,13 @@ PROVIDERS: dict[str, dict[str, Any]] = {
     },
     'openrouter': {
         'kind': 'openai', 'url': 'https://openrouter.ai/api/v1/chat/completions',
-        'model': 'z-ai/glm-5.3:free', 'key_env': 'OPEN_ROUTER_API_KEY',
+        'model': 'nvidia/nemotron-3.5-lightning:free', 'key_env': 'OPEN_ROUTER_API_KEY',
+        'max_tokens': 8192,
     },
     'freeai': {
         'kind': 'openai', 'url': 'https://www.freeai.com/api/v1/chat/completions',
         'model': 'auto/chat:free', 'key_env': 'FREEAI_API_KEY',
+        'max_tokens': 8192, 'timeout': 240,
     },
     'kilo': {
         'kind': 'openai', 'url': 'https://ai-gateway.kilo.ai/api/v1/chat/completions',
@@ -156,7 +158,7 @@ def _parse_usage(usage: Any) -> dict[str, int]:
 class OpenAICompatProvider:
     def __init__(
         self, model: str, url: str, api_key: str, mode: str = 'native', system: str = '',
-        max_tokens: int = MAX_TOKENS,
+        max_tokens: int = MAX_TOKENS, timeout: int = TIMEOUT,
     ):
         if mode not in ('native', 'json'):
             raise ValueError('mode must be native or json')
@@ -166,6 +168,7 @@ class OpenAICompatProvider:
         self.mode = mode
         self.system = system
         self.max_tokens = max_tokens
+        self.timeout = timeout
 
     def _messages(self, request: ModelRequest) -> list[dict[str, Any]]:
         messages: list[dict[str, Any]] = []
@@ -213,7 +216,7 @@ class OpenAICompatProvider:
                 'function': {'name': t.name, 'description': t.description, 'parameters': t.input_schema},
             } for t in request.tools]
             body['tool_choice'] = 'auto'
-        data = _post_json(self.url, {'Authorization': f'Bearer {self.api_key}'}, body)
+        data = _post_json(self.url, {'Authorization': f'Bearer {self.api_key}'}, body, timeout=self.timeout)
         try:
             choice = data['choices'][0]
             message = choice['message']
@@ -354,10 +357,13 @@ def build_provider(
     key = env.get(cfg['key_env'])
     if not key:
         raise ValueError(f'missing {cfg["key_env"]}')
+    if key.lower().startswith(('your-', 'your_')) or 'placeholder' in key.lower():
+        raise ValueError(f'{cfg["key_env"]} is a placeholder; set a real key in .env')
     model = model or cfg['model']
     if cfg['kind'] == 'gemini':
         return GeminiProvider(model, cfg['url'], key, mode=mode, system=system)
     return OpenAICompatProvider(
         model, cfg['url'], key, mode=mode, system=system,
         max_tokens=cfg.get('max_tokens', MAX_TOKENS),
+        timeout=cfg.get('timeout', TIMEOUT),
     )
