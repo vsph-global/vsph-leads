@@ -68,6 +68,13 @@ Provider keys are read from repo-root `.env` at request time; never commit them.
   Earlier ten-lead live Gemini run: completed, 8 evidence-backed leads, 0 rejected, 10 steps,
   9 tools, ~55s (`phase9-smoke-gemini-10.json`). Live 5–15 run: completed, 8 evidence-backed
   leads, 0 rejected, 9 steps, 8 tools, ~41s (`phase9-smoke-gemini-5-15.json`).
+- Structured discovery prompt (2026-12-18): replaced the flat system prompt with sections
+  (goal, workflow, field rules, output), an explicit stop condition, anti-duplicate/anti-repeat
+  rules, and a fallback from `fetch_page` to `browser_open`. OpenRouter native live run on the
+  same query: completed, 5 evidence-backed leads (old prompt: 4), 0 rejected, 12 steps / 11 tools
+  (old: 10 / 9), ~108s (old: ~87s), browser evidence present
+  (`phase10-smoke-openrouter-structured.json`). Gemini live retries after the prompt change hit
+  transient upstream HTTP 503 high-demand errors, so its post-change live run is unverified.
 - OpenRouter native (2026-12-18): completed, 4 evidence-backed leads, 10 steps, 9 tools, ~100s,
   with browser evidence (`phase8-smoke-openrouter-native.json`). Two causes: the worktree `.env`
   still held the placeholder key, and `z-ai/glm-5.3:free` returned an upstream 429 from OpenRouter's
