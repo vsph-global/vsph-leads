@@ -1,0 +1,453 @@
+{
+  "status": "completed",
+  "reason": null,
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "leads": [
+    {
+      "name": "Dazzle Dental Clinic",
+      "location": "Bandra West and Kemps Corner, Mumbai, India",
+      "website": "https://www.dazzle.dental/",
+      "phone": "+91 22 4149 8949",
+      "email": null,
+      "person": "Dr. Rajesh Shetty",
+      "role": "Dentist / Specialist",
+      "linkedin": null,
+      "instagram": null,
+      "size": "12+ chairs across two clinics",
+      "source_url": "https://www.dazzle.dental/",
+      "notes": "Dental clinic operating since 1999 offering dental implants, smile makeovers, root canals, braces, and full-mouth rehabilitation.",
+      "field_evidence": {
+        "name": [
+          "9722a5f65fbc4a1187e864c33bc0c86d",
+          "5025b831557f427ebf482be3deb2203a",
+          "2dc9e0dd67a7419fb4e0c547bfab6dc6"
+        ],
+        "source_url": [
+          "9722a5f65fbc4a1187e864c33bc0c86d",
+          "5025b831557f427ebf482be3deb2203a",
+          "2dc9e0dd67a7419fb4e0c547bfab6dc6"
+        ],
+        "website": [
+          "9722a5f65fbc4a1187e864c33bc0c86d",
+          "5025b831557f427ebf482be3deb2203a",
+          "2dc9e0dd67a7419fb4e0c547bfab6dc6"
+        ],
+        "location": [
+          "9722a5f65fbc4a1187e864c33bc0c86d",
+          "5025b831557f427ebf482be3deb2203a",
+          "2dc9e0dd67a7419fb4e0c547bfab6dc6",
+          "6b1efe490aca41688aa13c6339cd8953"
+        ],
+        "phone": [
+          "2dc9e0dd67a7419fb4e0c547bfab6dc6"
+        ],
+        "person": [
+          "2dc9e0dd67a7419fb4e0c547bfab6dc6"
+        ],
+        "role": [
+          "6b1efe490aca41688aa13c6339cd8953"
+        ],
+        "size": [
+          "0ddbd2352f884e999571e1740753a7a7",
+          "aa3df334479b49aab960e0fc92823be3",
+          "2dc9e0dd67a7419fb4e0c547bfab6dc6"
+        ]
+      }
+    },
+    {
+      "name": "Pearl White Dental Clinic",
+      "location": "Mumbai, India",
+      "website": "https://www.pearlwhitedent.com/",
+      "phone": "+919819109920",
+      "email": null,
+      "person": "Dr. Taronish Bharucha",
+      "role": "Dental Specialist",
+      "linkedin": null,
+      "instagram": "https://www.instagram.com/pearlwhitedentalclinic/",
+      "size": null,
+      "source_url": "https://www.pearlwhitedent.com/",
+      "notes": "Family dental care provider offering dental implants, root canal treatments, laminates, veneers, full mouth rehabilitations, and smile makeovers.",
+      "field_evidence": {
+        "name": [
+          "1273bd8321274631b58545bd127b7ba4",
+          "6b1efe490aca41688aa13c6339cd8953"
+        ],
+        "source_url": [
+          "1273bd8321274631b58545bd127b7ba4",
+          "6c44c9eff7744df5bf0c4f900a2e865b",
+          "6b1efe490aca41688aa13c6339cd8953"
+        ],
+        "website": [
+          "1273bd8321274631b58545bd127b7ba4",
+          "6c44c9eff7744df5bf0c4f900a2e865b",
+          "6b1efe490aca41688aa13c6339cd8953"
+        ],
+        "location": [
+          "8116361460234114ac6f86c33dab292e",
+          "3e81942a51ae47bb8b8bfb0dbc507fd0",
+          "9722a5f65fbc4a1187e864c33bc0c86d",
+          "a48ccedf4aa249a2bdff6a7f7279a9c0",
+          "1273bd8321274631b58545bd127b7ba4",
+          "0ddbd2352f884e999571e1740753a7a7",
+          "5025b831557f427ebf482be3deb2203a",
+          "aa3df334479b49aab960e0fc92823be3",
+          "2dc9e0dd67a7419fb4e0c547bfab6dc6",
+          "6b1efe490aca41688aa13c6339cd8953"
+        ],
+        "phone": [
+          "6b1efe490aca41688aa13c6339cd8953"
+        ],
+        "person": [
+          "6b1efe490aca41688aa13c6339cd8953"
+        ],
+        "role": [
+          "2dc9e0dd67a7419fb4e0c547bfab6dc6",
+          "6b1efe490aca41688aa13c6339cd8953"
+        ],
+        "instagram": [
+          "6b1efe490aca41688aa13c6339cd8953"
+        ]
+      }
+    },
+    {
+      "name": "Sabka Dentist",
+      "location": "Mumbai, Navi Mumbai, Thane, Dombivli and Kalyan, India",
+      "website": "https://sabkadentist.com",
+      "phone": null,
+      "email": null,
+      "person": null,
+      "role": null,
+      "linkedin": null,
+      "instagram": null,
+      "size": "100+ clinics",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "notes": "Offers a wide network of dental clinics across Mumbai offering root canals, dental implants, braces, teeth cleaning, and general dental care.",
+      "field_evidence": {
+        "name": [
+          "3e81942a51ae47bb8b8bfb0dbc507fd0",
+          "0ddbd2352f884e999571e1740753a7a7",
+          "aa3df334479b49aab960e0fc92823be3"
+        ],
+        "source_url": [
+          "3e81942a51ae47bb8b8bfb0dbc507fd0",
+          "0ddbd2352f884e999571e1740753a7a7",
+          "13826e4c9cd2459893a1a482fe61d34e",
+          "aa3df334479b49aab960e0fc92823be3"
+        ],
+        "website": [
+          "3e81942a51ae47bb8b8bfb0dbc507fd0",
+          "0ddbd2352f884e999571e1740753a7a7",
+          "13826e4c9cd2459893a1a482fe61d34e",
+          "aa3df334479b49aab960e0fc92823be3"
+        ],
+        "location": [
+          "0ddbd2352f884e999571e1740753a7a7",
+          "aa3df334479b49aab960e0fc92823be3",
+          "2dc9e0dd67a7419fb4e0c547bfab6dc6",
+          "6b1efe490aca41688aa13c6339cd8953"
+        ],
+        "size": [
+          "0ddbd2352f884e999571e1740753a7a7",
+          "aa3df334479b49aab960e0fc92823be3"
+        ]
+      }
+    }
+  ],
+  "rejected_leads": 0,
+  "evidence": [
+    {
+      "id": "8116361460234114ac6f86c33dab292e",
+      "tool": "search_public",
+      "source_url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+      "excerpt": "1,862 Dental Clinics in North Mumbai \u00b7 K.K Memorial Dental Centre \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre.",
+      "observed_at": "2026-12-18T08:48:10.240965Z",
+      "payload": {
+        "rank": 1,
+        "title": "Best Dental Clinics Near Me in North Mumbai, Mumbai - Practo",
+        "url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+        "snippet": "1,862 Dental Clinics in North Mumbai \u00b7 K.K Memorial Dental Centre \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre."
+      }
+    },
+    {
+      "id": "3e81942a51ae47bb8b8bfb0dbc507fd0",
+      "tool": "search_public",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0...",
+      "observed_at": "2026-12-18T08:48:10.240965Z",
+      "payload": {
+        "rank": 2,
+        "title": "Best Dental Clinic In Mumbai Near Me - Sabka Dentist",
+        "url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+        "snippet": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0..."
+      }
+    },
+    {
+      "id": "9722a5f65fbc4a1187e864c33bc0c86d",
+      "tool": "search_public",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0...",
+      "observed_at": "2026-12-18T08:48:10.240965Z",
+      "payload": {
+        "rank": 3,
+        "title": "Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, Mumbai",
+        "url": "https://www.dazzle.dental/",
+        "snippet": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0..."
+      }
+    },
+    {
+      "id": "a48ccedf4aa249a2bdff6a7f7279a9c0",
+      "tool": "search_public",
+      "source_url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+      "excerpt": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0...",
+      "observed_at": "2026-12-18T08:48:10.240965Z",
+      "payload": {
+        "rank": 4,
+        "title": "Dental Hospital in Mumbai | Top Dentists & Dental Surgeons",
+        "url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+        "snippet": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0..."
+      }
+    },
+    {
+      "id": "1273bd8321274631b58545bd127b7ba4",
+      "tool": "search_public",
+      "source_url": "https://www.pearlwhitedent.com/",
+      "excerpt": "Get Dental Treatments \u00b7 From The Best Dentists in Mumbai \u00b7 Dental Implants \u00b7 Painless Root Canal Treatment \u00b7 Laminates and Veneers \u00b7 Full Mouth Rehabilitation \u00b7 Smile\u00a0...",
+      "observed_at": "2026-12-18T08:48:10.240965Z",
+      "payload": {
+        "rank": 5,
+        "title": "Pearl White Dental Clinic: Home",
+        "url": "https://www.pearlwhitedent.com/",
+        "snippet": "Get Dental Treatments \u00b7 From The Best Dentists in Mumbai \u00b7 Dental Implants \u00b7 Painless Root Canal Treatment \u00b7 Laminates and Veneers \u00b7 Full Mouth Rehabilitation \u00b7 Smile\u00a0..."
+      }
+    },
+    {
+      "id": "0ddbd2352f884e999571e1740753a7a7",
+      "tool": "browser_open",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "Dental Treatments FAQs Blogs Book an Appointment Careers Dental Clinics in Mumbai About Sabka dentist Dental Clinic in Mumbai Hello Mumbai people, A good-looking smile enhances one\u2019s face value. However, a stained and discoloured set of teeth can make us diffident and cognizant while smiling. A bad set of teeth can also be a result of medicine especially consisting of antibiotics, sequence smoking, habitual intake of alcohol, coffee or tea obsession, etc. However, do not drop heart as effective teeth whitening are now possible, and also affordable by visiting our dental clinic in Mumbai. With the advancement in technology and dentistry, our dental clinic in Mumbai have the latest equipment that enable us to provide dental treatments at affordable cost. Although these dental treatments used to be very costly till some time back, they are now extremely reasonable. Besides, with more advanced technology and techniques being used, the result is very much close to the usual look. Hurry up and visit our dentist in Mumbai and get yourself a perfect set of teeth to smile like you have never before! Some of the most popular and effective dental treatments available in Sabka dentist Dental cleanings: A teeth cleaning done by a certified dental hygienist aims to detach plaque around the gum margins, calculus and stains that have gradually gathered on the teeth. Even after doing the routine; brushing and flossing your teeth and gums, calculus can develop and can create advanced dental problem. Fillings: A filing is done when your dentist will detach the decayed portion of the tooth and then refill the area of the tooth where the decayed material was once. Fillings are also used to rebuild cracked or broken teeth and teeth that have been worn down from mishap. Fillings help to replace teeth damaged by decay back to their normal functionality, and can put a stop to further problems. Dentist will reconsider a number of factors when choosing which type of filling material is best for you. It includes gold, silver, coloured material, porcelain, and a special type of glass depending on your budget and requirement. Root Canal: A root canal helps you to save your natural tooth by getting rid of infected tooth as it removes infected pulp from inside of the tooth and then its cleaned, filled and sealed. Getting a root canal is one of the most effective and painless dental treatment in the long run. Teeth Whitening: A teeth whitening lightens teeth and helps to remove stains and discoloration. Teeth whitening is the most requested treatment. Whitening is among the most popular cosmetic dental procedures because it improves how your teeth look. Under this process the teeth will appear whiter. This is often achieved by using bleaching and non-bleaching products. Implants: A dental implant is a tooth root that is positioned into the jawbone beneath the gum line to replace lost tooth in that area. Dental implants also benefit general oral health because they do not have to be secured to other teeth, like bridges. Implants have an advantage as it looks like natural teeth. It can fill the gap between the teeth. It can help you to eat in an easy way. Bridges: A bridge is made up of two crowns one on each tooth on either side of the gap. These two securing teeth are used most commonly to entirely cover a damaged tooth by putting a cap. It strengthens the tooth and improves the tooth\u2019s appearance. Orthodontics: An orthodontist is a type of dentist who specializes in straightening the teeth position. A dentist can fill cavities and encourage you to floss, but an orthodontist can help straighten teeth. If you have a problem while eating or have spacing issue, this process may involve braces for further procedure. Nutritional counselling: A nutrition counselling is an ongoing process in which a health professional, usually a registered dietitian, works with an individual to assess his or her usual dietary intake and identify areas where change is needed. Nutritional counselling is important for daily lifestyle as it helps to maintain better set of teeth for a long run. Other Treatments: Teeth Scailing, Braces , cosmetic dentistry and Dental Crown. Factors to consider before choosing a dental clinic in Mumbai Training:The extent of training and clinical experience that a prospective dentist has, particularly with regard to specialty procedures. Dental Treatments offered:If you are looking for a specific treatment or product brand, it is crucial that you inquire as to whether a given practice serves to it. Referrals:If you are in a scenario in which you are asked to refer another patient for treatment, you should inquire as to the specifics of the referral process. Dental Technologies:Is your dentist investing in new technologies to help improve the patient experience and enhance the treatment process? Although these technologies will not necessarily improve treatment outcome, they can have an impact on aspects of the treatment experience. Contradicting our previous statements where we say because of modern technology, we charge less. Patient Comforts:Dental anxiety is common to the point that many practices offer a variety of services catered towards patient comfort. Ask your patient what comforts them and try offering that during initial consultation. Cost:The cost of dental care can fluctuate significantly from person to person and case to case, based on a variety of factors. How can Sabka dentist in Mumbai help? If you are still searching for the best dentist near me and still confused where to go. We are here to serve you the best, as Sabka Dentist has more than 100 dental clinics across Mumbai, Navi Mumbai, Thane, Dombivli and Kalyan. We have treated more than 1 million patients with more than 2,00,000 Root Canals, 2,50,000 Crowns and Bridges, 10,000 Implants and more than 20,000 Braces or orthodontic treatments. We have expert dentists who are specialised in each of the above services at all our dental clinics. Sabka Dentist Dental Clinic in Mumbai offer: Best Dental Treatments Affordable Low Costs No Cost EMI Facility Free Dental Check up Our aim is to provide the best dental treatments experience to all of our patients. We want to make sure that all of our patients walk out of our clinic fully satisfied and with a good set of teeth to smile and shine. We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you don\u2019t feel insecure about your smile. We try to provide good service to all of our clients. We are a middle-class company with middle-class values. Our core principles are based on middle-class values \u2013 hard work, self-discipline, thrift, honesty, aspiration, and ambition. Our culture empowers and equips our Dentists to provide quality treatment to all our patients. We ensure that everyone within the organization has a level playing field. We focus is on quality and not on simply following the crowd to be popular. We promote continuous transformation, research, networking coupled with knowledge sharing and collaboration. Sabka dentist helps to excel and introduce internal development along with good leadership values and virtues. In order to spread public awareness, we provide free dental check-ups even for Children. We are here to create a better world by improving one smile at a time! Tell me more about Sabka dentist dental clinic in Mumbai In case you are particular about your dental hygiene, you must choose the best when it pertains to oral checkups and treatments. Sabka Dentist is consistently ranked as one of the best dental clinics in Mumbai. At Sabka Dentist, patients not just obtain top-notch dental treatment for their oral problems, but also get to experience among the best in-clinic patient experience across India. Regardless of the background or occupation of an individual, we ensure that all of our patients feel comfortable and experience absolutely no challeng",
+      "observed_at": "2026-12-18T08:48:19.718226Z",
+      "payload": {
+        "title": "Best Dental Clinic In Mumbai Near Me | Dental Hospital In Mumbai, India",
+        "status": 200
+      }
+    },
+    {
+      "id": "13826e4c9cd2459893a1a482fe61d34e",
+      "tool": "fetch_page",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "<!DOCTYPE html>\n<html lang=\"en-US\" class=\"twbb\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"/>\n\t\t\t<link rel='preload' href='https://sabkadentist.com/wp-content/plugins/business-reviews-bundle/assets/2.3.4/css/public-main.css' as='style' />\n",
+      "observed_at": "2026-12-18T08:48:25.513945Z",
+      "payload": {
+        "artifact_id": "b5e163b94ec6420bb68c4b4577a01f95",
+        "status": 200
+      }
+    },
+    {
+      "id": "5025b831557f427ebf482be3deb2203a",
+      "tool": "fetch_page",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "<!DOCTYPE html><html lang=\"en-IN\"> <head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><title>Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, Mumbai</title><meta name=\"description\" content=\"Dental clinic in Mumbai since 1999, w",
+      "observed_at": "2026-12-18T08:48:27.572075Z",
+      "payload": {
+        "artifact_id": "4c497d4c29ca413f92214a546145b190",
+        "status": 200
+      }
+    },
+    {
+      "id": "6c44c9eff7744df5bf0c4f900a2e865b",
+      "tool": "fetch_page",
+      "source_url": "https://www.pearlwhitedent.com/",
+      "excerpt": "<!DOCTYPE html>\n<!--[if IE 9 ]> <html lang=\"en-US\" prefix=\"og: https://ogp.me/ns#\" class=\"ie9 loading-site no-js\"> <![endif]-->\n<!--[if IE 8 ]> <html lang=\"en-US\" prefix=\"og: https://ogp.me/ns#\" class=\"ie8 loading-site no-js\"> <![endif]-->\n<!--[if (gte IE 9)|!(IE)]><!--><html lang=\"en-US\" prefix=\"og",
+      "observed_at": "2026-12-18T08:48:31.637848Z",
+      "payload": {
+        "artifact_id": "1a4114108700498893283c84c2b60f4b",
+        "status": 200
+      }
+    },
+    {
+      "id": "aa3df334479b49aab960e0fc92823be3",
+      "tool": "extract_page",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "Dental Treatments Clear Aligners Orthodontic Treatment (Braces) Dental Check-up Dental Implants Dentures Root Canal Treatment Teeth Scaling and Polishing Teeth Cleaning Teeth Whitening and Bleaching Overdentures Oral Health Guide FAQs Blogs Book an Appointment Careers Menu Dental Treatments Clear Aligners Orthodontic Treatment (Braces) Dental Check-up Dental Implants Dentures Root Canal Treatment Teeth Scaling and Polishing Teeth Cleaning Teeth Whitening and Bleaching Overdentures Oral Health Guide FAQs Blogs Book an Appointment Careers Dental Clinics in Mumbai About Sabka dentist Dental Clinic in Mumbai Hello Mumbai people, A good-looking smile enhances one\u2019s face value. However, a stained and discoloured set of teeth can make us diffident and cognizant while smiling. A bad set of teeth can also be a result of medicine especially consisting of antibiotics, sequence smoking, habitual intake of alcohol, coffee or tea obsession, etc. However, do not drop heart as effective teeth whitening are now possible, and also affordable by visiting our dental clinic in Mumbai. With the advancement in technology and dentistry, our dental clinic in Mumbai have the latest equipment that enable us to provide dental treatments at affordable cost. Although these dental treatments used to be very costly till some time back, they are now extremely reasonable. Besides, with more advanced technology and techniques being used, the result is very much close to the usual look. Hurry up and visit our dentist in Mumbai and get yourself a perfect set of teeth to smile like you have never before! Some of the most popular and effective dental treatments available in Sabka dentist Dental cleanings: A teeth cleaning done by a certified dental hygienist aims to detach plaque around the gum margins, calculus and stains that have gradually gathered on the teeth. Even after doing the routine; brushing and flossing your teeth and gums, calculus can develop and can create advanced dental problem. Fillings: A filing is done when your dentist will detach the decayed portion of the tooth and then refill the area of the tooth where the decayed material was once. Fillings are also used to rebuild cracked or broken teeth and teeth that have been worn down from mishap. Fillings help to replace teeth damaged by decay back to their normal functionality, and can put a stop to further problems. Dentist will reconsider a number of factors when choosing which type of filling material is best for you. It includes gold, silver, coloured material, porcelain, and a special type of glass depending on your budget and requirement. Root Canal : A root canal helps you to save your natural tooth by getting rid of infected tooth as it removes infected pulp from inside of the tooth and then its cleaned, filled and sealed. Getting a root canal is one of the most effective and painless dental treatment in the long run. Teeth Whitening: A teeth whitening lightens teeth and helps to remove stains and discoloration. Teeth whitening is the most requested treatment. Whitening is among the most popular cosmetic dental procedures because it improves how your teeth look. Under this process the teeth will appear whiter. This is often achieved by using bleaching and non-bleaching products. Implants: A dental implant is a tooth root that is positioned into the jawbone beneath the gum line to replace lost tooth in that area. Dental implants also benefit general oral health because they do not have to be secured to other teeth, like bridges. Implants have an advantage as it looks like natural teeth. It can fill the gap between the teeth. It can help you to eat in an easy way. Bridges: A bridge is made up of two crowns one on each tooth on either side of the gap. These two securing teeth are used most commonly to entirely cover a damaged tooth by putting a cap. It strengthens the tooth and improves the tooth\u2019s appearance. Orthodontics: An orthodontist is a type of dentist who specializes in straightening the teeth position. A dentist can fill cavities and encourage you to floss, but an orthodontist can help straighten teeth. If you have a problem while eating or have spacing issue, this process may involve braces for further procedure. Nutritional counselling: A nutrition counselling is an ongoing process in which a health professional, usually a registered dietitian, works with an individual to assess his or her usual dietary intake and identify areas where change is needed. Nutritional counselling is important for daily lifestyle as it helps to maintain better set of teeth for a long run. Other Treatments: Teeth Scailing , Braces , cosmetic dentistry and Dental Crown . Factors to consider before choosing a dental clinic in Mumbai Training:The extent of training and clinical experience that a prospective dentist has, particularly with regard to specialty procedures. Dental Treatments offered:If you are looking for a specific treatment or product brand, it is crucial that you inquire as to whether a given practice serves to it. Referrals:If you are in a scenario in which you are asked to refer another patient for treatment, you should inquire as to the specifics of the referral process. Dental Technologies:Is your dentist investing in new technologies to help improve the patient experience and enhance the treatment process? Although these technologies will not necessarily improve treatment outcome, they can have an impact on aspects of the treatment experience. Contradicting our previous statements where we say because of modern technology, we charge less. Patient Comforts:Dental anxiety is common to the point that many practices offer a variety of services catered towards patient comfort. Ask your patient what comforts them and try offering that during initial consultation. Cost:The cost of dental care can fluctuate significantly from person to person and case to case, based on a variety of factors. How can Sabka dentist in Mumbai help? If you are still searching for the best dentist near me and still confused where to go. We are here to serve you the best, as Sabka Dentist has more than 100 dental clinics across Mumbai, Navi Mumbai, Thane, Dombivli and Kalyan. We have treated more than 1 million patients with more than 2,00,000 Root Canals , 2,50,000 Crowns and Bridges, 10,000 Implants and more than 20,000 Braces or orthodontic treatments. We have expert dentists who are specialised in each of the above services at all our dental clinics. Sabka Dentist Dental Clinic in Mumbai offer: Best Dental Treatments Affordable Low Costs No Cost EMI Facility Free Dental Check up Our aim is to provide the best dental treatments experience to all of our patients. We want to make sure that all of our patients walk out of our clinic fully satisfied and with a good set of teeth to smile and shine. We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you don\u2019t feel insecure about your smile. We try to provide good service to all of our clients. We are a middle-class company with middle-class values. Our core principles are based on middle-class values \u2013 hard work, self-discipline, thrift, honesty, aspiration, and ambition. Our culture empowers and equips our Dentists to provide quality treatment to all our patients. We ensure that everyone within the organization has a level playing field. We focus is on quality and not on simply following the crowd to be popular. We promote continuous transformation, research, networking coupled with knowledge sharing and collaboration. Sabka dentist helps to excel and introduce internal development along with good leadership values and virtues. In order to spread public awareness, we provide free dental check-ups even for Children . We are here to create a better world by improving one smile at a time! Tell me more about Sabka dentist dental clinic in Mumbai In case you are particular about your dental hygie",
+      "observed_at": "2026-12-18T08:48:37.685085Z",
+      "payload": {
+        "artifact_id": "b5e163b94ec6420bb68c4b4577a01f95",
+        "title": "Best Dental Clinic In Mumbai Near Me | Dental Hospital In Mumbai, India",
+        "description": "Sabka Dentist - The Best Dental Clinic In Mumbai \u2713 Affordable Cost \u2713 Rated Among List Of Top Dental Hospitals In Mumbai \u2713 Dental Clinic Near Me",
+        "links": [
+          "https://sabkadentist.com",
+          "https://sabkadentist.com/dental-treatments/",
+          "https://sabkadentist.com/dental-treatments/clear-aligners-invisible-braces/",
+          "https://sabkadentist.com/dental-treatments/orthodontic-treatment/",
+          "https://sabkadentist.com/dental-treatments/dental-check-up/",
+          "https://sabkadentist.com/dental-treatments/dental-implants/",
+          "https://sabkadentist.com/dental-treatments/dentures/",
+          "https://sabkadentist.com/dental-treatments/root-canal-treatment/",
+          "https://sabkadentist.com/dental-treatments/cosmetic-dentistry/teeth-scaling/",
+          "https://sabkadentist.com/dental-treatments/teeth-cleaning/",
+          "https://sabkadentist.com/dental-treatments/cosmetic-dentistry/teeth-whitening-bleaching/",
+          "https://sabkadentist.com/dental-treatments/overdentures/",
+          "https://sabkadentist.com/oral-health-guide/",
+          "https://sabkadentist.com/faq/",
+          "https://sabkadentist.com/blog/",
+          "https://sabkadentist.com/request-an-appointment/",
+          "https://sabkadentist.com/careers/",
+          "https://sabkadentist.com/dentist-in-mumbai/",
+          "https://sabkadentist.com/dental-clinics-in-mumbai/teeth-cleaning-in-mumbai/",
+          "https://sabkadentist.com/teeth-cleaning-in-mumbai/"
+        ]
+      }
+    },
+    {
+      "id": "2dc9e0dd67a7419fb4e0c547bfab6dc6",
+      "tool": "extract_page",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "Skip to content Treatments Dental implants Single dental implant in Mumbai \u20b945,000 Same-day implants \u20b945,000 All-on-4 dental implants in Mumbai \u20b93,50,000 Basal implants Zygomatic implants in India \u20b96,00,000 Cosmetic dentistry Smile makeover in Mumbai, India \u20b910,000 Teeth whitening \u20b912,000 Tooth bonding \u20b910,000 Dental veneers \u20b910,000 Full-mouth rehab Implants, crowns and bite correction in one plan \u20b93,00,000 Orthodontics Braces and aligners \u20b975,000 Jaw, bite and airway Snoring and sleep apnoea appliances Jaw joint (TMJ and TMD) treatment Night guards for teeth grinding \u20b97,500 General dentistry Children\u2019s dentistry \u20b91,000 Root canal treatment \u20b97,000 Tooth fillings \u20b93,500 Teeth cleaning \u20b92,500 Dental check-up \u20b91,000 Crowns and bridges \u20b915,000 Dentures \u20b935,000 Gum surgery \u20b925,000 Crown lengthening \u20b910,000 Wisdom tooth removal \u20b915,000 Guided tissue regeneration \u20b910,000 Dental X-rays and CBCT scans \u20b9500 Sedation for nervous patients \u20b920,000 Prices show where treatment starts. Your exact price follows your examination. All treatments All prices Prices Clinics Dentists From abroad Articles Contact +91 22 4149 8949 Book a consultation Menu Book a consultation Treatments All treatments Dental implants About dental implants Single dental implant in Mumbai Same-day implants All-on-4 dental implants in Mumbai Basal implants Zygomatic implants in India Cosmetic dentistry About cosmetic dentistry Smile makeover in Mumbai, India Teeth whitening Tooth bonding Dental veneers Orthodontics About orthodontics Braces and aligners General dentistry About general dentistry Children\u2019s dentistry Root canal treatment Tooth fillings Teeth cleaning Dental check-up Crowns and bridges Dentures Gum surgery Crown lengthening Wisdom tooth removal Guided tissue regeneration Dental X-rays and CBCT scans Sedation for nervous patients Jaw, bite and airway About jaw, bite and airway Snoring and sleep apnoea appliances Jaw joint (TMJ and TMD) treatment Night guards for teeth grinding Full-mouth rehab Prices Clinics Dentists From abroad Articles Contact Bandra Monday to Saturday, 09:00 to 18:00. Sunday closed. Call WhatsApp Directions Kemps Corner Monday to Saturday, 09:00 to 18:00. Sunday closed. Call WhatsApp Directions Specialist hands. Digital precision. Dental clinic in Mumbai since 1999, in Bandra West and Kemps Corner Great dentistry isn\u2019t about doing more. It\u2019s about knowing what matters. A clear picture. An honest recommendation. The right care. Book a consultation See treatments Intra-oral scan Lower right, one tooth missing 5 mm 10 mm Illustration of a typical case 1 of 5 Next step 1 Scan A 3D intra-oral scanner records your teeth as a precise digital model in a few minutes, with no impression paste. 2 3D X-ray A CBCT scan (a 3D X-ray) shows your bone and the nerve in three dimensions, so we measure from your own jaw. 3 Plan We set the implant\u2019s angle and depth on screen, then 3D-print a surgical guide from that plan. The guide keeps surgery to the plan, usually in one short appointment. 4 Make Your crown is designed on screen, then milled and shaded to match your own teeth. 5 Fitted We fit your crown and check your bite and comfort in the chair. Scan 3D X-ray Plan Make Fitted Next Find your treatment Choose where you are starting from. You will see which steps your treatment takes, the technology behind each one, and what it means for you. Where you are starting from One missing tooth Single-tooth implant Several or all teeth missing All-on-4 implants Crooked teeth Braces or clear aligners Worn or broken front teeth Smile makeover Single-tooth implant From \u20b945,000 Visits: 2 to 3 About single-tooth implants All-on-4 implants From \u20b93,50,000 per arch Visits: staged over months About All-on-4 Braces and aligners From \u20b975,000 Visits: a few, with check-ins from home in between About braces and aligners Smile makeover From \u20b910,000 Visits: about 3, sometimes 1 About smile makeovers One specialist leads your case, from the first scan to the final fit. Book a consultation How an implant tooth is built An implant tooth has three parts: the implant, the abutment that joins it to the crown, and the crown itself. We plan each part from your scans and make it to fit the others. About dental implants Watch a navigated implant surgery 0:42 Illustration of a single implant, drawn to scale. Planned position Crown Designed on screen and milled (machine-cut) to shape. We check the fit closely. Abutment Joins the crown to the implant. Where feasible, a sealing socket abutment (SSA) goes on the same day instead of a standard healing cap, so the gum heals in the shape of a natural tooth. Implant Planned on your CBCT scan and placed through a guide 3D-printed for your mouth. Where suitable, a real-time navigation system (ClaroNav Navident) guides the drill. Patients in their own words Patients who came to Dazzle from abroad talk about their treatment. Andrew Bell United Kingdom, full\u2011mouth rehabilitation Open the video page 0:30 Anusha Dhanraj USA, root canal treatment Open the video page 1:14 Andrea Corsini Italy, smile design Open the video page 1:55 Viren Kotai Netherlands, smile design Open the video page 0:33 Each video opens here and plays from YouTube. Starting prices Prices show where treatment starts. Your exact price follows your examination. Single dental implant in Mumbai One tooth replaced without touching its neighbours \u20b945,000 onwards Same-day implants Fixed temporary teeth, usually within 72 hours, for qualified cases \u20b945,000 onwards All-on-4 dental implants in Mumbai A full jaw of fixed teeth on four implants \u20b93,50,000 per arch onwards Full-mouth rehabilitation in India Several teeth rebuilt together, in one planned sequence \u20b93,00,000 onwards Crowns and bridges Zirconia, e.max or ceramic \u20b915,000 onwards Root canal treatment Saves an infected tooth, usually in 1 to 2 visits \u20b97,000 onwards Braces and aligners Metal, ceramic or clear, chosen for your case \u20b975,000 onwards Smile makeover in Mumbai, India Veneers, bonding and whitening, planned together \u20b910,000 onwards Tooth bonding Chips and small gaps, usually in one visit \u20b910,000 onwards Teeth whitening In the clinic, or take-home over 1 to 2 weeks \u20b912,000 onwards What patients wrote on Google \u201cDentistry has honestly always been one of the scariest things for me, but the way they handled everything completely changed that feeling. From the first consultation to the entire implant process, I felt comfortable, reassured, and in very safe hands.\u201d Ashraf M., on Google Read what our celebrity patients say \u201cI had critical dental surgery implants and bone grafting on same day. Dr Rajesh shetty\u2019s way of addressing dental bottleneck and risk analysis is amazing and we had full faith on this Doctor and the surgery was successful. We owe lots of thanks to Doctor and his staff who were also polite and helpful.\u201d Vijaya K., on Google \u201cAll the doctors are excellent, helpful and they are very pleasant. I also found all the staff very helpful and lovely. I come all the way from the UK to visit them because I found them very good.\u201d Rafik R., on Google Bandra West and Kemps Corner Dazzle opened in 1999 as a single-chair practice in Bandra and now has 12+ chairs across two clinics. A qualified anaesthetist gives IV sedation or general anaesthesia on request. Every instrument is sterilised in a Class B autoclave (European standard EN 13060). Since 1999 15+ dentists in seven specialties 10,000+ implants placed 10,000+ patients treated Patients from 20+ countries Dazzle Bandra 501, Notan Chambers, Above Yes Bank, Turner Road, Bandra West, Mumbai 400050 Hours Monday to Saturday, 09:00 to 18:00. Sunday closed. Phone +91 22 4149 8949 Getting here Near Tavaa Hotel, above Yes Bank. Get directions Dazzle Kemps Corner 4A, Advani Chambers, Near IOCL Petrol Pump, Kemps Corner, August Kranti Marg, Mumbai 400036 Hours Monday to Saturday, 09:00 to 18:00. Sunday closed. Phone +91 22 4149 8959 Getting here Near the IOCL petrol pump at Kemps Corner junction. Get directions A",
+      "observed_at": "2026-12-18T08:48:37.726085Z",
+      "payload": {
+        "artifact_id": "4c497d4c29ca413f92214a546145b190",
+        "title": "Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, MumbaiDazzle Dental Clinics, since 1999Dazzle Dental Clinics, since 1999",
+        "description": "Dental clinic in Mumbai since 1999, with specialists in implants, root canals, veneers, aligners and gum care at Bandra West and Kemps Corner. See prices and book.",
+        "links": [
+          "https://www.dazzle.dental/#main",
+          "https://www.dazzle.dental/",
+          "https://www.dazzle.dental/treatments/implants/",
+          "https://www.dazzle.dental/treatments/implants/single-tooth/",
+          "https://www.dazzle.dental/treatments/implants/same-day-implants/",
+          "https://www.dazzle.dental/treatments/implants/all-on-4/",
+          "https://www.dazzle.dental/treatments/implants/basal-implants/",
+          "https://www.dazzle.dental/treatments/implants/zygomatic-implants/",
+          "https://www.dazzle.dental/treatments/cosmetic/",
+          "https://www.dazzle.dental/treatments/cosmetic/smile-makeover/",
+          "https://www.dazzle.dental/treatments/cosmetic/teeth-whitening/",
+          "https://www.dazzle.dental/treatments/cosmetic/tooth-bonding/",
+          "https://www.dazzle.dental/treatments/cosmetic/veneers/",
+          "https://www.dazzle.dental/treatments/full-mouth/",
+          "https://www.dazzle.dental/treatments/orthodontics/",
+          "https://www.dazzle.dental/treatments/jaw-airway/",
+          "https://www.dazzle.dental/treatments/jaw-airway/sleep-apnea/",
+          "https://www.dazzle.dental/treatments/jaw-airway/tmj-tmd/",
+          "https://www.dazzle.dental/treatments/jaw-airway/nightguards/",
+          "https://www.dazzle.dental/treatments/general/"
+        ]
+      }
+    },
+    {
+      "id": "6b1efe490aca41688aa13c6339cd8953",
+      "tool": "extract_page",
+      "source_url": "https://www.pearlwhitedent.com/",
+      "excerpt": "Skip to content Contact +919819109920 Contact +919819109920 BOOK AN APPOINTMENT Home About Us Our Distinctive Features Sterilization & Hygiene Awards & Achievements Cutting Edge Technology Meet Our Team Dental Treatments Advanced Dental Procedures Dental Implant Painless Root Canal Treatement Laminates and Veneers Full Mouth Rehabilitations Smile Makeover Laser Treatments Smile Analysis and Designing General Dental Procedures Tooth Coloured Fillings Crowns & Bridges Invisalign Braces Teeth Whitening Gum Treatments Extractions and Surgical Dentistry Dentures Children\u2019s Dentistry Dental tourism Smile Gallery Testimonials Contact Us State-Of-The-Art Dental Equipment And Facilities book appointment World-Class Pain Free Dentistry book appointment Specialized Dental Care With An Eye For Detail book appointment Highly Qualified And Competent Dentists book appointment PEARL WHITE DENTAL CLINIC Pearl White Dental Clinic represents the ethos of cost effective, customer-friendly and complete family dental solutions. We make sure your every visit is comfortable and painless. If you are looking for a dentist near you, your search ends here because Pearl White Dental Clinic is an excellent provider of dental care in your city. read more Get Dental Treatments From The Best Dentists in Mumbai Dental Implants know more Painless Root Canal Treatment know more Laminates and Veneers know more Full Mouth Rehabilitation know more Smile Makeover know more Teeth Whitening know more Crowns and Bridges know more Dentures know more Extractions & Surgical Dentistry know more Gum Treatments know more Invisalign know more Braces know more Children\u2019s Dentistry know more Laser Treatments know more Tooth Coloured Fillings know more Smile Analysis & Designing know more Dental Implants know more Painless Root Canal Treatment know more Laminates and Veneers know more Full Mouth Rehabilitation know more Smile Makeover know more Teeth Whitening know more Crowns and Bridges know more Dentures know more Extractions and Surgical Dentistry know more Gum Treatments know more Invisalign know more Braces know more Children\u2019s Dentistry know more Laser Treatments know more Tooth Coloured Fillings know more Smile Analysis and Designing know more Our Dental Specialist Team Dr. Taronish Bharucha Read More Dr.Farzana Bharucha Read More Dr. Afaque sheikh Read More Dr. Ruquiya Unwala Read More Dr. Khushnuma Karkaria Read More Dr. Ishani Kakkar Read More Dr. Murtuza Agashewala Read More Our Dental Specialist Team Dr. Taronish Bharucha Read More Dr.Farzana Bharucha Read More Dr. Afaque sheikh Read More Dr. Ruquiya Unwala Read More Dr. Khushnuma Karkaria Read More Dr. Ishani Kakkar Read More Dr. Murtuza Agashewala Read More Our Happy Patients Testimonials I am Julia West, I came to india for dental treatment after doing a great deal of research online. I decided to get my teeth fixed at Pearl White Dental Clinic with Dr Farzana and Dr. Taronish Bharucha. I can confidently say it was one of the best decisions I made in my life. Literally every tooth in my mouth was broken down and the precision and care with which they fixed everything was just fantastic. I am going back with a full set of beautiful sparkling white teeth and at one fourth the cost compared to I would have pain in Sydney. All I can say is if you are thinking to go overseas fo your dental issues, think no further, its impossible to find better dentists and human beings than Dr. Farzana ansd Dr. Taronish Bharucha. Julia West, Sydney Australia My name is Ghaniya Radool, I am from Dubai. I have had sever tooth problems for many many years and lived in embarrassment for so long. I had almost forgotten how to smile. A cousin of mine who visited india for teeth treatment recommended Dr. Bharucha to me. My cousin had very bad teeth too but when I saw her new teeth I couldn\u2019t believe it. So I gathered a lot of courage to overcome my fear of the dentist and flew to india and met Dr. Farzana and Dr Taronish. I am not very fluent with English either so that was another inhibition I had. From the first appointment when I went to Pearl White Dental Clinic, I was so comfortable with their very kind behaviour. They spent so much time explaining everything to me. I was absolutely at ease thereon. I underwent a full mouth rehabilitation (which is actually a complex procedure), the treatment was the most comfortable ever without any pain or trouble. Now my teeth and smile are the most beautiful part of my appearance. They have truly restored my faith in doctors. Ghaniya Radool, Dubai If you could call someone a cleanliness freak that would be me. I have visited so many dentists in my life that I have lost count. My teeth have always been troublesome. If one dentist was gentle, the practice was not clean enough, if the others practice as clean, they did not pay enough attention to me. I was fed up. I then found Pearl White Dental Clinic online, the reviews seemed good to I decided to visit. I met Dr. Taronish Bharucha and Dr. Farzana Bharucha there, they seemed warm and welcoming, when I went inside I was stunned at the level of cleanliness in the clinic. It was more than my expectations. I had bleeding gums treatment- a chronic problem that I had since years, which I had even tried to get treated before, a root canal treatment, a crown on the tooth and 2 implants done to replace my lost teeth done at their clinic. There are no words to describe how WONDERFUL my experience was. I had found dentists who ticked all the boxes. Extremely gentle, everything completely sterilized and clean, excellent knowledge and skill and they gave me their full attention. My gratitude for Dr. Taronish and Dr. Farzana goes all the way to the moon and back. It\u2019s a must visit for you dental problems. Satish Mahendra, Mumbai India I flew all the way from the UK to get treated by Dr Farzana Irani Bharucha. My sister had got her veneers done from her when she was working in the UK and when she went back to india, there was no one else I could trust. So I flew all the way to get my veneers done from her and it was totally worth it. Firstly I dint even spend half the money, including my flight tickets, that I would have in UK ( and believe me I have asked around), and I cannot put into words what a wonderful job she has done with my teeth. I feel like a new person all together. I am in the glamour industry and need to be smiling and looking good day in and day out. she has very painstakingly got in every detail that I wanted in my veneers. She made changes to the veneers till I was 100% happy with them. Moreover she did not at all make me feel like I was being fussy ( which I actually was im sure). I am in awe of her professionalism and ability to execute the treatment so skillfully. I came to a dentist but left having a true friend. She is just Magic. It is an absolute must to get your cosmetic work done from her wherever in the world you are. Bob Jones, London UK I took my children to Dr. Farzana Bharucha, my younger daughter needed 4 fillings and my elder son needed a root canal and sealing of permanent teeth. It was the most comfortable experience I had as a parent. My children were so well cared for, she managed both of them differently but both so very well. She made my younger one play and let her touch everything and made the entire treatment a game. She actually enjoyed her dental visit and got all her fillings done with a smile. Its worth mentioning that Dr. also gave her an injection and even made that a play thing. My daughter did know when it was done. I was just amazed. I can say my little girl is in love with Dr. Farzana and kept asking me days after that if we could go to the dentist everyday. She treated my son who is older with so much respect and explained everything that would be done to him before she actually did it. She built in so much trust in him that he cooperated like I have never seen him do before. His root canal was a breeze. I cant thank you enough for ",
+      "observed_at": "2026-12-18T08:48:37.777465Z",
+      "payload": {
+        "artifact_id": "1a4114108700498893283c84c2b60f4b",
+        "title": "Home - Pearl White Dental Clinic",
+        "description": "Pearl White Dental Clinic represents the ethos of cost effective, customer-friendly and complete family dental solutions.",
+        "links": [
+          "https://www.pearlwhitedent.com/#main",
+          "https://www.facebook.com/pearlwhitedentalclinic",
+          "https://www.instagram.com/pearlwhitedentalclinic/",
+          "https://www.pearlwhitedent.com/",
+          "https://www.pearlwhitedent.com/book-an-appointment/",
+          "https://www.pearlwhitedent.com/about-us/",
+          "https://www.pearlwhitedent.com/our-distinctive-features/",
+          "https://www.pearlwhitedent.com/sterilization-and-hygiene/",
+          "https://www.pearlwhitedent.com/awards-and-achievements/",
+          "https://www.pearlwhitedent.com/cutting-edge-technology/",
+          "https://www.pearlwhitedent.com/meet-our-team/",
+          "https://www.pearlwhitedent.com/dental-implants/",
+          "https://www.pearlwhitedent.com/root-canal-treatment/",
+          "https://www.pearlwhitedent.com/laminates-and-veneers/",
+          "https://www.pearlwhitedent.com/full-mouth-rehabilitation/",
+          "https://www.pearlwhitedent.com/smile-makeover-smile-designing/",
+          "https://www.pearlwhitedent.com/laser-treatments/",
+          "https://www.pearlwhitedent.com/smile-analysis-and-designing/",
+          "https://www.pearlwhitedent.com/tooth-coloured-fillings/",
+          "https://www.pearlwhitedent.com/crowns-bridges/"
+        ]
+      }
+    }
+  ],
+  "steps": 5,
+  "tool_calls": 8,
+  "elapsed_ms": 37590,
+  "events": [
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 1,
+      "actions": [
+        "search_public"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "search_public",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 2,
+      "actions": [
+        "browser_open"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "browser_open",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 3,
+      "actions": [
+        "fetch_page",
+        "fetch_page",
+        "fetch_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 4,
+      "actions": [
+        "extract_page",
+        "extract_page",
+        "extract_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 5,
+      "actions": []
+    }
+  ]
+}
