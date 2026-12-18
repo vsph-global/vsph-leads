@@ -40,10 +40,12 @@ Provider keys are read from repo-root `.env` at request time; never commit them.
   and omitted from `field_evidence`). The flow prompt asks the model to fetch/extract at least three
   result pages and call `browser_open` on at least one result URL, so contacts and people come from
   page text, not just search snippets.
-- Browser usage (2026-12-18): Gemini native completed 3 leads, called `browser_open` on
-  `https://sabkadentist.com/dental-clinics-in-mumbai/`, and stored browser evidence; recorded in
-  `phase8-smoke-gemini-browser.json`. If a page blocks or times out, the tool returns an error and
-  the model can continue with the remaining evidence.
+- Browser usage (2026-12-18): the flow prompt requires `browser_open` on at least one result URL;
+  Gemini native called it and stored page evidence in both direct and `/experiment/agent` runs
+  (`phase8-smoke-gemini-browser.json`; UI run: 4 leads, 0 rejected, browser evidence present).
+  The API route runs discovery in a worker thread because Playwright's sync API cannot run inside
+  the FastAPI event loop. If a page blocks or times out, the tool returns an error and the model
+  can continue with the remaining evidence.
 - Live smoke (2026-12-17):
   - Gemini native: completed, 4–5 evidence-backed leads for "dental clinics in mumbai", 2 steps,
     1 search, ~4–9s (`phase7-smoke-gemini-native.json`).

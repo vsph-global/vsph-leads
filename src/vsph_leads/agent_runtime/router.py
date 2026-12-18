@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 WEB = Path(__file__).resolve().parents[3] / 'prototypes' / 'agent-runtime' / 'web'
 
@@ -73,7 +74,9 @@ async def agent_search(request: Request):
     try:
         provider = build_provider(provider_name, _env(), mode=mode)
         search = SearxngSearch(os.environ.get('SEARXNG_URL', 'http://127.0.0.1:8888'))
-        result = run_discovery(
+        # Sync Playwright and blocking HTTP must run off the event loop.
+        result = await run_in_threadpool(
+            run_discovery,
             query, provider, provider_name, provider.model, search,
             limits=RunLimits(max_steps=12, max_tool_calls=20),
         )
