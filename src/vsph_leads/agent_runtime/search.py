@@ -14,7 +14,7 @@ from .runtime import Tool
 class SearchArgs(BaseModel):
     model_config = ConfigDict(extra='forbid')
     query: str = Field(min_length=3, max_length=240)
-    limit: int = Field(default=5, ge=1, le=10)
+    limit: int = Field(default=10, ge=1, le=10)
 
 
 class SearxngSearch:
@@ -24,7 +24,7 @@ class SearxngSearch:
         self.base_url = base_url.rstrip('/')
         self.timeout = timeout
 
-    def search(self, query: str, limit: int = 5) -> list[dict]:
+    def search(self, query: str, limit: int = 10) -> list[dict]:
         url = self.base_url + '/search?' + urllib.parse.urlencode({'q': query, 'format': 'json'})
         req = urllib.request.Request(url, headers={'User-Agent': 'vsph-agent-runtime/0.1'})
         with urllib.request.urlopen(req, timeout=self.timeout) as resp:

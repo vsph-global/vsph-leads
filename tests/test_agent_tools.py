@@ -8,7 +8,7 @@ from vsph_leads.agent_runtime.search import SearchArgs, search_tool
 
 
 class FakeAdapter:
-    def search(self, query, limit=5):
+    def search(self, query, limit=10):
         return [
             {'rank': 1, 'title': 'Example Dental', 'url': 'https://example.test/a', 'snippet': 'Dental clinic'},
             {'rank': 2, 'title': 'Second', 'url': 'https://example.test/b', 'snippet': 'Another'},
@@ -24,6 +24,7 @@ def test_search_tool_normalizes_and_emits_evidence():
     assert len(result.evidence) == 2
     assert result.evidence[0].source_url == 'https://example.test/a'
     assert result.evidence[0].excerpt == 'Dental clinic'
+    assert SearchArgs(query='dentists mumbai').limit == 10
 
 
 def test_search_args_reject_bad_input():

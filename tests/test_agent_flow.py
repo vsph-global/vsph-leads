@@ -15,7 +15,7 @@ class ScriptedProvider:
 
 
 class FakeSearch:
-    def search(self, query, limit=5):
+    def search(self, query, limit=10):
         return [{
             'rank': 1, 'title': 'Example Dental', 'url': 'https://example.test/a',
             'snippet': 'Family dental clinic in Mumbai',
