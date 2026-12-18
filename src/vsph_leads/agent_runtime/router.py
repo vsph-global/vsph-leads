@@ -78,7 +78,7 @@ async def agent_search(request: Request):
         result = await run_in_threadpool(
             run_discovery,
             query, provider, provider_name, provider.model, search,
-            limits=RunLimits(max_steps=24, max_tool_calls=30),
+            limits=RunLimits(max_steps=32, max_tool_calls=40),
         )
     except ValueError as exc:
         return _error(422, 'invalid_input', str(exc)[:300])

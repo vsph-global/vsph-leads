@@ -165,4 +165,4 @@ def verify_leads(final: dict | None, evidence: list[Evidence]) -> tuple[list[Lea
         seen.add(key)
         leads.append(lead)
     leads.sort(key=lambda lead: (lead.name.lower(), lead.website or ''))
-    return leads, rejected
+    return leads[:15], rejected

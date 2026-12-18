@@ -1,0 +1,826 @@
+{
+  "status": "completed",
+  "reason": null,
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "leads": [
+    {
+      "name": "Aesthetic Smiles",
+      "location": "Mumbai, Maharashtra",
+      "website": "https://www.aestheticsmilesindia.com/",
+      "phone": null,
+      "email": null,
+      "person": null,
+      "role": null,
+      "linkedin": null,
+      "instagram": null,
+      "size": null,
+      "source_url": "https://www.aestheticsmilesindia.com/",
+      "notes": "Award-winning dental clinic in Mumbai focused on aesthetic and cosmetic dentistry.",
+      "field_evidence": {
+        "name": [
+          "dc7eba3c59584df79d80c3eda1ac3d25"
+        ],
+        "source_url": [
+          "dc7eba3c59584df79d80c3eda1ac3d25"
+        ],
+        "website": [
+          "dc7eba3c59584df79d80c3eda1ac3d25"
+        ],
+        "location": [
+          "dc7ed4bc552f482eab3b6374c9822716",
+          "ef749eedf75142cb89ce95cafc39a842",
+          "9e53aaf67b2f4ba698df12f311542224",
+          "dd72609d05004576b87726648f4b3d5d",
+          "d2acfe3ef5a043d6a2f268ff3c15eec9",
+          "d8f87c8059ab4d20af5654ac3f493a17",
+          "189c9bfef9f44891bec93d8d7f1d30e6",
+          "6892193252764fd3a2d486d962480d3c",
+          "21318a6ec180424d901ac1a5b2ce568c",
+          "1d7d4b6711d945c28b04e29321edebe2",
+          "7afc229652c4410c8cd04b0faf11bc52",
+          "61a8277f2a954a07b3c8af3bf478ee19",
+          "5e628c649e814965898487494d2e3a8b",
+          "dc7eba3c59584df79d80c3eda1ac3d25",
+          "5efcce7c71b7465db9e0d4e3a7ee9f82",
+          "766c32f8b5b74c6cb71dce9d5c0d2a30",
+          "4b81a2c2de994ab6a1ca05eac567b221",
+          "729ad2b7195a4fd8a28522cbc6d2aba2",
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ]
+      }
+    },
+    {
+      "name": "Apollo Dental",
+      "location": "Mumbai, Maharashtra",
+      "website": "https://apollodental.in/mumbai",
+      "phone": "18001020288",
+      "email": null,
+      "person": null,
+      "role": null,
+      "linkedin": "https://in.linkedin.com/company/apollo-dental-clinics",
+      "instagram": "https://www.instagram.com/apollodentalclinics/",
+      "size": null,
+      "source_url": "https://apollodental.in/mumbai",
+      "notes": "Part of Apollo Hospitals group, offering specialized dental care across multiple centers in Mumbai.",
+      "field_evidence": {
+        "name": [
+          "5e628c649e814965898487494d2e3a8b",
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ],
+        "source_url": [
+          "5e628c649e814965898487494d2e3a8b",
+          "7c3dbf34c0f1419d8af19f23b549023a",
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ],
+        "website": [
+          "5e628c649e814965898487494d2e3a8b",
+          "7c3dbf34c0f1419d8af19f23b549023a",
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ],
+        "location": [
+          "dc7ed4bc552f482eab3b6374c9822716",
+          "ef749eedf75142cb89ce95cafc39a842",
+          "9e53aaf67b2f4ba698df12f311542224",
+          "dd72609d05004576b87726648f4b3d5d",
+          "d2acfe3ef5a043d6a2f268ff3c15eec9",
+          "d8f87c8059ab4d20af5654ac3f493a17",
+          "189c9bfef9f44891bec93d8d7f1d30e6",
+          "6892193252764fd3a2d486d962480d3c",
+          "21318a6ec180424d901ac1a5b2ce568c",
+          "1d7d4b6711d945c28b04e29321edebe2",
+          "7afc229652c4410c8cd04b0faf11bc52",
+          "61a8277f2a954a07b3c8af3bf478ee19",
+          "5e628c649e814965898487494d2e3a8b",
+          "dc7eba3c59584df79d80c3eda1ac3d25",
+          "5efcce7c71b7465db9e0d4e3a7ee9f82",
+          "766c32f8b5b74c6cb71dce9d5c0d2a30",
+          "4b81a2c2de994ab6a1ca05eac567b221",
+          "729ad2b7195a4fd8a28522cbc6d2aba2",
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ],
+        "phone": [
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ],
+        "linkedin": [
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ],
+        "instagram": [
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ]
+      }
+    },
+    {
+      "name": "Ceramco Dental Clinic",
+      "location": "Borivali, Mumbai, Maharashtra",
+      "website": "https://www.ceramcodentalclinic.com",
+      "phone": null,
+      "email": null,
+      "person": "Dr. Uday Tamhankar",
+      "role": "Founder & Dental Specialist",
+      "linkedin": null,
+      "instagram": null,
+      "size": null,
+      "source_url": "https://www.ceramcodentalclinic.com/",
+      "notes": "Multispeciality dental clinic in Borivali, Mumbai with 24x7 emergency dental care and over 40 specialists.",
+      "field_evidence": {
+        "name": [
+          "189c9bfef9f44891bec93d8d7f1d30e6",
+          "e22fc99a27cf4460a833fab5c1e7af2e",
+          "729ad2b7195a4fd8a28522cbc6d2aba2"
+        ],
+        "source_url": [
+          "189c9bfef9f44891bec93d8d7f1d30e6",
+          "e22fc99a27cf4460a833fab5c1e7af2e",
+          "729ad2b7195a4fd8a28522cbc6d2aba2"
+        ],
+        "website": [
+          "189c9bfef9f44891bec93d8d7f1d30e6",
+          "e22fc99a27cf4460a833fab5c1e7af2e",
+          "729ad2b7195a4fd8a28522cbc6d2aba2"
+        ],
+        "location": [
+          "189c9bfef9f44891bec93d8d7f1d30e6",
+          "729ad2b7195a4fd8a28522cbc6d2aba2",
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ],
+        "person": [
+          "729ad2b7195a4fd8a28522cbc6d2aba2"
+        ],
+        "role": [
+          "5efcce7c71b7465db9e0d4e3a7ee9f82",
+          "4b81a2c2de994ab6a1ca05eac567b221",
+          "729ad2b7195a4fd8a28522cbc6d2aba2"
+        ]
+      }
+    },
+    {
+      "name": "Dazzle Dental Clinic",
+      "location": "Bandra & Kemps Corner, Mumbai, Maharashtra",
+      "website": "https://www.dazzle.dental/",
+      "phone": null,
+      "email": null,
+      "person": "Dr. Gautam Laud",
+      "role": "Oral and Maxillofacial Surgeon",
+      "linkedin": null,
+      "instagram": null,
+      "size": null,
+      "source_url": "https://www.dazzle.dental/",
+      "notes": "Dental clinics located in Bandra and Kemps Corner offering oral surgery and restorative dentistry.",
+      "field_evidence": {
+        "name": [
+          "9e53aaf67b2f4ba698df12f311542224"
+        ],
+        "source_url": [
+          "9e53aaf67b2f4ba698df12f311542224"
+        ],
+        "website": [
+          "9e53aaf67b2f4ba698df12f311542224"
+        ],
+        "location": [
+          "9e53aaf67b2f4ba698df12f311542224"
+        ],
+        "person": [
+          "9e53aaf67b2f4ba698df12f311542224"
+        ],
+        "role": [
+          "9e53aaf67b2f4ba698df12f311542224",
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ]
+      }
+    },
+    {
+      "name": "Procare Dental Clinic",
+      "location": "Mulund, Mumbai, Maharashtra",
+      "website": "https://procaredental.co.in/",
+      "phone": null,
+      "email": null,
+      "person": null,
+      "role": null,
+      "linkedin": null,
+      "instagram": null,
+      "size": null,
+      "source_url": "https://procaredental.co.in/",
+      "notes": "Specializes in dental implants and general dental treatments using advanced machinery in Mulund, Mumbai.",
+      "field_evidence": {
+        "name": [
+          "21318a6ec180424d901ac1a5b2ce568c"
+        ],
+        "source_url": [
+          "21318a6ec180424d901ac1a5b2ce568c"
+        ],
+        "website": [
+          "21318a6ec180424d901ac1a5b2ce568c"
+        ],
+        "location": [
+          "21318a6ec180424d901ac1a5b2ce568c"
+        ]
+      }
+    },
+    {
+      "name": "Sabka Dentist",
+      "location": "Mumbai, Maharashtra",
+      "website": "https://sabkadentist.com",
+      "phone": null,
+      "email": null,
+      "person": null,
+      "role": null,
+      "linkedin": null,
+      "instagram": null,
+      "size": null,
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "notes": "One of the largest dental clinic chains with multiple locations across Mumbai offering affordable dental treatments.",
+      "field_evidence": {
+        "name": [
+          "ef749eedf75142cb89ce95cafc39a842",
+          "766c32f8b5b74c6cb71dce9d5c0d2a30"
+        ],
+        "source_url": [
+          "ef749eedf75142cb89ce95cafc39a842",
+          "766c32f8b5b74c6cb71dce9d5c0d2a30"
+        ],
+        "website": [
+          "ef749eedf75142cb89ce95cafc39a842",
+          "766c32f8b5b74c6cb71dce9d5c0d2a30"
+        ],
+        "location": [
+          "dc7ed4bc552f482eab3b6374c9822716",
+          "ef749eedf75142cb89ce95cafc39a842",
+          "9e53aaf67b2f4ba698df12f311542224",
+          "dd72609d05004576b87726648f4b3d5d",
+          "d2acfe3ef5a043d6a2f268ff3c15eec9",
+          "d8f87c8059ab4d20af5654ac3f493a17",
+          "189c9bfef9f44891bec93d8d7f1d30e6",
+          "6892193252764fd3a2d486d962480d3c",
+          "21318a6ec180424d901ac1a5b2ce568c",
+          "1d7d4b6711d945c28b04e29321edebe2",
+          "7afc229652c4410c8cd04b0faf11bc52",
+          "61a8277f2a954a07b3c8af3bf478ee19",
+          "5e628c649e814965898487494d2e3a8b",
+          "dc7eba3c59584df79d80c3eda1ac3d25",
+          "5efcce7c71b7465db9e0d4e3a7ee9f82",
+          "766c32f8b5b74c6cb71dce9d5c0d2a30",
+          "4b81a2c2de994ab6a1ca05eac567b221",
+          "729ad2b7195a4fd8a28522cbc6d2aba2",
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ]
+      }
+    },
+    {
+      "name": "Smile Dental Studio",
+      "location": "Bandra West & Thane, Mumbai, Maharashtra",
+      "website": "https://www.smiledentalstudio.in/",
+      "phone": null,
+      "email": null,
+      "person": null,
+      "role": null,
+      "linkedin": null,
+      "instagram": null,
+      "size": null,
+      "source_url": "https://www.smiledentalstudio.in/",
+      "notes": "Offers implants, braces, aligners, smile makeovers, and root canals in Mumbai.",
+      "field_evidence": {
+        "name": [
+          "7afc229652c4410c8cd04b0faf11bc52"
+        ],
+        "source_url": [
+          "7afc229652c4410c8cd04b0faf11bc52"
+        ],
+        "website": [
+          "7afc229652c4410c8cd04b0faf11bc52"
+        ],
+        "location": [
+          "7afc229652c4410c8cd04b0faf11bc52"
+        ]
+      }
+    },
+    {
+      "name": "Sparkle Dental Care",
+      "location": "Mumbai, Maharashtra",
+      "website": "https://sparkledentalcare.co.in",
+      "phone": "+91 9967733736",
+      "email": "kayannush@sparkledentalcare.co.in",
+      "person": "Dr. Kayannush Dadachanji",
+      "role": "Dentist",
+      "linkedin": null,
+      "instagram": "https://www.instagram.com/craftingsmiles/",
+      "size": null,
+      "source_url": "https://sparkledentalcare.co.in/",
+      "notes": "Premium dental clinic in Mumbai offering international-standard dentistry and comprehensive oral care.",
+      "field_evidence": {
+        "name": [
+          "d2acfe3ef5a043d6a2f268ff3c15eec9",
+          "4b81a2c2de994ab6a1ca05eac567b221"
+        ],
+        "source_url": [
+          "d2acfe3ef5a043d6a2f268ff3c15eec9",
+          "9aa739e5ffe848dc94c1a6a3b3109fcc",
+          "4b81a2c2de994ab6a1ca05eac567b221"
+        ],
+        "website": [
+          "d2acfe3ef5a043d6a2f268ff3c15eec9",
+          "9aa739e5ffe848dc94c1a6a3b3109fcc",
+          "4b81a2c2de994ab6a1ca05eac567b221"
+        ],
+        "location": [
+          "dc7ed4bc552f482eab3b6374c9822716",
+          "ef749eedf75142cb89ce95cafc39a842",
+          "9e53aaf67b2f4ba698df12f311542224",
+          "dd72609d05004576b87726648f4b3d5d",
+          "d2acfe3ef5a043d6a2f268ff3c15eec9",
+          "d8f87c8059ab4d20af5654ac3f493a17",
+          "189c9bfef9f44891bec93d8d7f1d30e6",
+          "6892193252764fd3a2d486d962480d3c",
+          "21318a6ec180424d901ac1a5b2ce568c",
+          "1d7d4b6711d945c28b04e29321edebe2",
+          "7afc229652c4410c8cd04b0faf11bc52",
+          "61a8277f2a954a07b3c8af3bf478ee19",
+          "5e628c649e814965898487494d2e3a8b",
+          "dc7eba3c59584df79d80c3eda1ac3d25",
+          "5efcce7c71b7465db9e0d4e3a7ee9f82",
+          "766c32f8b5b74c6cb71dce9d5c0d2a30",
+          "4b81a2c2de994ab6a1ca05eac567b221",
+          "729ad2b7195a4fd8a28522cbc6d2aba2",
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ],
+        "phone": [
+          "4b81a2c2de994ab6a1ca05eac567b221"
+        ],
+        "email": [
+          "4b81a2c2de994ab6a1ca05eac567b221"
+        ],
+        "person": [
+          "4b81a2c2de994ab6a1ca05eac567b221"
+        ],
+        "role": [
+          "ef749eedf75142cb89ce95cafc39a842",
+          "9e53aaf67b2f4ba698df12f311542224",
+          "dd72609d05004576b87726648f4b3d5d",
+          "d8f87c8059ab4d20af5654ac3f493a17",
+          "6892193252764fd3a2d486d962480d3c",
+          "1d7d4b6711d945c28b04e29321edebe2",
+          "7afc229652c4410c8cd04b0faf11bc52",
+          "dc7eba3c59584df79d80c3eda1ac3d25",
+          "766c32f8b5b74c6cb71dce9d5c0d2a30",
+          "4b81a2c2de994ab6a1ca05eac567b221",
+          "e22fc99a27cf4460a833fab5c1e7af2e",
+          "729ad2b7195a4fd8a28522cbc6d2aba2",
+          "4dc2a886473a43f98ca33d6ef084b1cf"
+        ],
+        "instagram": [
+          "4b81a2c2de994ab6a1ca05eac567b221"
+        ]
+      }
+    }
+  ],
+  "rejected_leads": 0,
+  "evidence": [
+    {
+      "id": "dc7ed4bc552f482eab3b6374c9822716",
+      "tool": "search_public",
+      "source_url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+      "excerpt": "1,862 Dental Clinics in North Mumbai \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre \u00b7 Jawline / Milky Whites\u00a0...",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 1,
+        "title": "Dental Clinics in North Mumbai - Practo",
+        "url": "https://www.practo.com/mumbai/clinics/dental-clinics/north-mumbai",
+        "snippet": "1,862 Dental Clinics in North Mumbai \u00b7 Kids And Braces Superspeciality Dental clinic \u00b7 Bright 32 Dental Care & Orthodontic Centre \u00b7 Jawline / Milky Whites\u00a0..."
+      }
+    },
+    {
+      "id": "ef749eedf75142cb89ce95cafc39a842",
+      "tool": "search_public",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0...",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 2,
+        "title": "Best Dental Clinic In Mumbai Near Me - Sabka Dentist",
+        "url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+        "snippet": "We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you\u00a0..."
+      }
+    },
+    {
+      "id": "9e53aaf67b2f4ba698df12f311542224",
+      "tool": "search_public",
+      "source_url": "https://www.dazzle.dental/",
+      "excerpt": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0...",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 3,
+        "title": "Dazzle Dental Clinic | Dentists in Bandra, Kemps Corner, Mumbai",
+        "url": "https://www.dazzle.dental/",
+        "snippet": "The dentists at both clinics \u00b7 Dr. Gautam Laud, Oral and maxillofacial surgery \u00b7 Dr. Fauzia Khimani Naaz, Restorative dentistry \u00b7 Dr. Anirudh Rao,\u00a0..."
+      }
+    },
+    {
+      "id": "dd72609d05004576b87726648f4b3d5d",
+      "tool": "search_public",
+      "source_url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+      "excerpt": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0...",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 4,
+        "title": "Dental Hospital in Mumbai | Top Dentists & Dental Surgeons",
+        "url": "https://www.rfhospital.org/care-centres/speciality-department/dental-services",
+        "snippet": "Overview. The Department of Oral Health and Advanced Dentistry at the Sir H. N. Reliance Foundation Hospital is a state-of-the-art facility designed to offer\u00a0..."
+      }
+    },
+    {
+      "id": "d2acfe3ef5a043d6a2f268ff3c15eec9",
+      "tool": "search_public",
+      "source_url": "https://sparkledentalcare.co.in/",
+      "excerpt": "Mr. RAHUL. \u201cDr. KAYANNUSH is extremely gentle, and takes utmost care of the patient. Very clean and sterile instruments, eliminating all possibilities of an\u00a0...",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 5,
+        "title": "Sparkle Dental Care - Premium Dental Clinic in Mumbai",
+        "url": "https://sparkledentalcare.co.in/",
+        "snippet": "Mr. RAHUL. \u201cDr. KAYANNUSH is extremely gentle, and takes utmost care of the patient. Very clean and sterile instruments, eliminating all possibilities of an\u00a0..."
+      }
+    },
+    {
+      "id": "d8f87c8059ab4d20af5654ac3f493a17",
+      "tool": "search_public",
+      "source_url": "https://www.jaslokhospital.net/speciality/best-dental-clinic-in-mumbai",
+      "excerpt": "The Dental Department at Jaslok Hospital, Mumbai, provides dental care for children and adults. Services range from preventive and routine dentistry to\u00a0...",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 6,
+        "title": "Dental Clinic in Mumbai | Jaslok Hospital & Research Centre",
+        "url": "https://www.jaslokhospital.net/speciality/best-dental-clinic-in-mumbai",
+        "snippet": "The Dental Department at Jaslok Hospital, Mumbai, provides dental care for children and adults. Services range from preventive and routine dentistry to\u00a0..."
+      }
+    },
+    {
+      "id": "189c9bfef9f44891bec93d8d7f1d30e6",
+      "tool": "search_public",
+      "source_url": "https://www.ceramcodentalclinic.com/",
+      "excerpt": "At Ceramco Dental Clinic, we treat every patient like family. With the latest dental technology, modern facilities, and strict sterilization standards, we\u00a0...",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 7,
+        "title": "Ceramco Dental Clinic \u2013 Best Dental Care in Borivali, Mumbai",
+        "url": "https://www.ceramcodentalclinic.com/",
+        "snippet": "At Ceramco Dental Clinic, we treat every patient like family. With the latest dental technology, modern facilities, and strict sterilization standards, we\u00a0..."
+      }
+    },
+    {
+      "id": "6892193252764fd3a2d486d962480d3c",
+      "tool": "search_public",
+      "source_url": "https://www.smileagain.in/",
+      "excerpt": "Smile Again is a well-known Dental Clinic run by the Best Dentist in Mumbai, DR Amit Chavan, who is an expert in the field of oral wellness. With an outstanding\u00a0...",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 8,
+        "title": "Smile Again Dental Clinic: Best Dentist in Mumbai",
+        "url": "https://www.smileagain.in/",
+        "snippet": "Smile Again is a well-known Dental Clinic run by the Best Dentist in Mumbai, DR Amit Chavan, who is an expert in the field of oral wellness. With an outstanding\u00a0..."
+      }
+    },
+    {
+      "id": "21318a6ec180424d901ac1a5b2ce568c",
+      "tool": "search_public",
+      "source_url": "https://procaredental.co.in/",
+      "excerpt": "Procare \u2013 Dental Clinic in Mumbai, Mulund, believe in providing quality dental implants and all dental treatment using state-of-the-art machinery and products.",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 9,
+        "title": "Procare Dental Clinic: Best Dental Clinic in Mumbai",
+        "url": "https://procaredental.co.in/",
+        "snippet": "Procare \u2013 Dental Clinic in Mumbai, Mulund, believe in providing quality dental implants and all dental treatment using state-of-the-art machinery and products."
+      }
+    },
+    {
+      "id": "1d7d4b6711d945c28b04e29321edebe2",
+      "tool": "search_public",
+      "source_url": "https://www.nanavatimaxhospital.org/our-specialities/nanavati-dentistry",
+      "excerpt": "Nanavati Max Super Speciality Hospital in Vile Parle (W), Mumbai, has a state of art dental department with ultra modern equipments and a panel of experienced\u00a0...",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 10,
+        "title": "Best Dental Hospital in Mumbai, India",
+        "url": "https://www.nanavatimaxhospital.org/our-specialities/nanavati-dentistry",
+        "snippet": "Nanavati Max Super Speciality Hospital in Vile Parle (W), Mumbai, has a state of art dental department with ultra modern equipments and a panel of experienced\u00a0..."
+      }
+    },
+    {
+      "id": "7afc229652c4410c8cd04b0faf11bc52",
+      "tool": "search_public",
+      "source_url": "https://www.smiledentalstudio.in/",
+      "excerpt": "Gentle, expert dental care in Bandra West and Thane, Mumbai. Implants, braces & aligners, smile makeovers and root canals. Book your visit today.",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 11,
+        "title": "Smile Dental Studio: Dentist in Bandra & Thane, Mumbai",
+        "url": "https://www.smiledentalstudio.in/",
+        "snippet": "Gentle, expert dental care in Bandra West and Thane, Mumbai. Implants, braces & aligners, smile makeovers and root canals. Book your visit today."
+      }
+    },
+    {
+      "id": "61a8277f2a954a07b3c8af3bf478ee19",
+      "tool": "search_public",
+      "source_url": "https://cghshospitals.com/dental-clinics/mumbai",
+      "excerpt": "7 CGHS Empanelled Dental Clinics in Mumbai \u00b7 CCosmos Imaging CentreSarvodaya Hospital Premises, Lal Bahadur Shastri Marg, near Ghatkopar Metro Station,\u00a0...",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 12,
+        "title": "CGHS Empanelled Dental Clinics in Mumbai \u2014 7 Facilities (2026)",
+        "url": "https://cghshospitals.com/dental-clinics/mumbai",
+        "snippet": "7 CGHS Empanelled Dental Clinics in Mumbai \u00b7 CCosmos Imaging CentreSarvodaya Hospital Premises, Lal Bahadur Shastri Marg, near Ghatkopar Metro Station,\u00a0..."
+      }
+    },
+    {
+      "id": "5e628c649e814965898487494d2e3a8b",
+      "tool": "search_public",
+      "source_url": "https://apollodental.in/mumbai",
+      "excerpt": "Apollo Dental's centres of excellence encompass a vast array of surgical procedures, including some very unique and uncommon procedures that are performed\u00a0...",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 13,
+        "title": "Best Dental Clinic in Mumbai, India | Apollo Dental",
+        "url": "https://apollodental.in/mumbai",
+        "snippet": "Apollo Dental's centres of excellence encompass a vast array of surgical procedures, including some very unique and uncommon procedures that are performed\u00a0..."
+      }
+    },
+    {
+      "id": "dc7eba3c59584df79d80c3eda1ac3d25",
+      "tool": "search_public",
+      "source_url": "https://www.aestheticsmilesindia.com/",
+      "excerpt": "Since the year 2016, Aesthetic Smiles dental clinic Mumbai has been winning awards. Starting with PRACTICE OF THE YEAR 2015-2016, the journey is never ending.",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 14,
+        "title": "Best Dental Clinic in Mumbai India | Top Dentist in Mumbai India",
+        "url": "https://www.aestheticsmilesindia.com/",
+        "snippet": "Since the year 2016, Aesthetic Smiles dental clinic Mumbai has been winning awards. Starting with PRACTICE OF THE YEAR 2015-2016, the journey is never ending."
+      }
+    },
+    {
+      "id": "5efcce7c71b7465db9e0d4e3a7ee9f82",
+      "tool": "search_public",
+      "source_url": "https://www.bombayhospital.com/services/dental-speciality",
+      "excerpt": "Dental Speciality Clinic takes end-to-end dental care with the most sophisticated & modern equipment which are at par with the latest techniques used globally.",
+      "observed_at": "2026-12-18T10:34:21.807954Z",
+      "payload": {
+        "rank": 15,
+        "title": "Dental specialist | Bombay Multispeciality Hospital | Mumbai",
+        "url": "https://www.bombayhospital.com/services/dental-speciality",
+        "snippet": "Dental Speciality Clinic takes end-to-end dental care with the most sophisticated & modern equipment which are at par with the latest techniques used globally."
+      }
+    },
+    {
+      "id": "766c32f8b5b74c6cb71dce9d5c0d2a30",
+      "tool": "browser_open",
+      "source_url": "https://sabkadentist.com/dental-clinics-in-mumbai/",
+      "excerpt": "Dental Treatments FAQs Blogs Book an Appointment Careers Dental Clinics in Mumbai About Sabka dentist Dental Clinic in Mumbai Hello Mumbai people, A good-looking smile enhances one\u2019s face value. However, a stained and discoloured set of teeth can make us diffident and cognizant while smiling. A bad set of teeth can also be a result of medicine especially consisting of antibiotics, sequence smoking, habitual intake of alcohol, coffee or tea obsession, etc. However, do not drop heart as effective teeth whitening are now possible, and also affordable by visiting our dental clinic in Mumbai. With the advancement in technology and dentistry, our dental clinic in Mumbai have the latest equipment that enable us to provide dental treatments at affordable cost. Although these dental treatments used to be very costly till some time back, they are now extremely reasonable. Besides, with more advanced technology and techniques being used, the result is very much close to the usual look. Hurry up and visit our dentist in Mumbai and get yourself a perfect set of teeth to smile like you have never before! Some of the most popular and effective dental treatments available in Sabka dentist Dental cleanings: A teeth cleaning done by a certified dental hygienist aims to detach plaque around the gum margins, calculus and stains that have gradually gathered on the teeth. Even after doing the routine; brushing and flossing your teeth and gums, calculus can develop and can create advanced dental problem. Fillings: A filing is done when your dentist will detach the decayed portion of the tooth and then refill the area of the tooth where the decayed material was once. Fillings are also used to rebuild cracked or broken teeth and teeth that have been worn down from mishap. Fillings help to replace teeth damaged by decay back to their normal functionality, and can put a stop to further problems. Dentist will reconsider a number of factors when choosing which type of filling material is best for you. It includes gold, silver, coloured material, porcelain, and a special type of glass depending on your budget and requirement. Root Canal: A root canal helps you to save your natural tooth by getting rid of infected tooth as it removes infected pulp from inside of the tooth and then its cleaned, filled and sealed. Getting a root canal is one of the most effective and painless dental treatment in the long run. Teeth Whitening: A teeth whitening lightens teeth and helps to remove stains and discoloration. Teeth whitening is the most requested treatment. Whitening is among the most popular cosmetic dental procedures because it improves how your teeth look. Under this process the teeth will appear whiter. This is often achieved by using bleaching and non-bleaching products. Implants: A dental implant is a tooth root that is positioned into the jawbone beneath the gum line to replace lost tooth in that area. Dental implants also benefit general oral health because they do not have to be secured to other teeth, like bridges. Implants have an advantage as it looks like natural teeth. It can fill the gap between the teeth. It can help you to eat in an easy way. Bridges: A bridge is made up of two crowns one on each tooth on either side of the gap. These two securing teeth are used most commonly to entirely cover a damaged tooth by putting a cap. It strengthens the tooth and improves the tooth\u2019s appearance. Orthodontics: An orthodontist is a type of dentist who specializes in straightening the teeth position. A dentist can fill cavities and encourage you to floss, but an orthodontist can help straighten teeth. If you have a problem while eating or have spacing issue, this process may involve braces for further procedure. Nutritional counselling: A nutrition counselling is an ongoing process in which a health professional, usually a registered dietitian, works with an individual to assess his or her usual dietary intake and identify areas where change is needed. Nutritional counselling is important for daily lifestyle as it helps to maintain better set of teeth for a long run. Other Treatments: Teeth Scailing, Braces , cosmetic dentistry and Dental Crown. Factors to consider before choosing a dental clinic in Mumbai Training:The extent of training and clinical experience that a prospective dentist has, particularly with regard to specialty procedures. Dental Treatments offered:If you are looking for a specific treatment or product brand, it is crucial that you inquire as to whether a given practice serves to it. Referrals:If you are in a scenario in which you are asked to refer another patient for treatment, you should inquire as to the specifics of the referral process. Dental Technologies:Is your dentist investing in new technologies to help improve the patient experience and enhance the treatment process? Although these technologies will not necessarily improve treatment outcome, they can have an impact on aspects of the treatment experience. Contradicting our previous statements where we say because of modern technology, we charge less. Patient Comforts:Dental anxiety is common to the point that many practices offer a variety of services catered towards patient comfort. Ask your patient what comforts them and try offering that during initial consultation. Cost:The cost of dental care can fluctuate significantly from person to person and case to case, based on a variety of factors. How can Sabka dentist in Mumbai help? If you are still searching for the best dentist near me and still confused where to go. We are here to serve you the best, as Sabka Dentist has more than 100 dental clinics across Mumbai, Navi Mumbai, Thane, Dombivli and Kalyan. We have treated more than 1 million patients with more than 2,00,000 Root Canals, 2,50,000 Crowns and Bridges, 10,000 Implants and more than 20,000 Braces or orthodontic treatments. We have expert dentists who are specialised in each of the above services at all our dental clinics. Sabka Dentist Dental Clinic in Mumbai offer: Best Dental Treatments Affordable Low Costs No Cost EMI Facility Free Dental Check up Our aim is to provide the best dental treatments experience to all of our patients. We want to make sure that all of our patients walk out of our clinic fully satisfied and with a good set of teeth to smile and shine. We can assure you that Sabka Dentist is one of the best dental clinic in Mumbai with excellent dentist to serve you according to your needs and make sure you don\u2019t feel insecure about your smile. We try to provide good service to all of our clients. We are a middle-class company with middle-class values. Our core principles are based on middle-class values \u2013 hard work, self-discipline, thrift, honesty, aspiration, and ambition. Our culture empowers and equips our Dentists to provide quality treatment to all our patients. We ensure that everyone within the organization has a level playing field. We focus is on quality and not on simply following the crowd to be popular. We promote continuous transformation, research, networking coupled with knowledge sharing and collaboration. Sabka dentist helps to excel and introduce internal development along with good leadership values and virtues. In order to spread public awareness, we provide free dental check-ups even for Children. We are here to create a better world by improving one smile at a time! Tell me more about Sabka dentist dental clinic in Mumbai In case you are particular about your dental hygiene, you must choose the best when it pertains to oral checkups and treatments. Sabka Dentist is consistently ranked as one of the best dental clinics in Mumbai. At Sabka Dentist, patients not just obtain top-notch dental treatment for their oral problems, but also get to experience among the best in-clinic patient experience across India. Regardless of the background or occupation of an individual, we ensure that all of our patients feel comfortable and experience absolutely no challeng",
+      "observed_at": "2026-12-18T10:34:41.053838Z",
+      "payload": {
+        "title": "Best Dental Clinic In Mumbai Near Me | Dental Hospital In Mumbai, India",
+        "status": 200
+      }
+    },
+    {
+      "id": "9aa739e5ffe848dc94c1a6a3b3109fcc",
+      "tool": "fetch_page",
+      "source_url": "https://sparkledentalcare.co.in/",
+      "excerpt": "<!DOCTYPE html>\n<!--[if lt IE 7]>      <html class=\"no-js lt-ie9 lt-ie8 lt-ie7\"> <![endif]-->\n<!--[if IE 7]>         <html class=\"no-js lt-ie9 lt-ie8\"> <![endif]-->\n<!--[if IE 8]>         <html class=\"no-js lt-ie9\"> <![endif]-->\n<!--[if gt IE 8]><!--> <html class=\"no-js\"> <!--<![endif]-->\n <head>\n  ",
+      "observed_at": "2026-12-18T10:34:43.412317Z",
+      "payload": {
+        "artifact_id": "f64524ecd2b24aef96a37057a912d753",
+        "status": 200
+      }
+    },
+    {
+      "id": "4b81a2c2de994ab6a1ca05eac567b221",
+      "tool": "extract_page",
+      "source_url": "https://sparkledentalcare.co.in/",
+      "excerpt": "kayannush@sparkledentalcare.co.in +91 99677 33736 +91 99677 33736 Toggle navigation Home The Practice Treatments All Services Dental Pain & Infection Dental Decay (Carious Teeth) Sensitive Teeth Missing Teeth Discoloured Teeth Smile Designing and Cosmetic Dentistry Gum Problems and Bad Breath Difficulty in Chewing due to Worn Teeth Broken Teeth Crooked Teeth Pediatric Dentistry Preventive Care Dental Care Routine Dental Emergencies Other Dental Problems Sedation Dentistry Dental Tourism Smile Gallery Image Gallery Video Gallery Request an Appointment Search the Site Best Dental Care For Your Family We know you get busy with the day-to-day tasks of raising a family. Please keep their dental health at the top of your priority list! A One stop Smile Shop is everything you need. Healthy Mouth leads to Healthy Body A healthy mouth is more important than you might think. Taking good care of your mouth and teeth throughout your whole life can help prevent problems as you get older. Good oral health isn\u2019t hard to achieve but it does take discipline. Our customized plans and treatments help you achieve it. What's in your mouth reveals much about your health What does the health of your mouth have to do with your overall health? In a word, plenty. A look inside or a swab of saliva can tell your doctor volumes about what's going on inside your body. Don't wait! Call us right away or book an appoitment with us. Why Sparkle Dental Care... Thank you for considering us to take care of your family's and your dental needs... We shall deliver! 01 Top of the line Dentistry at par with International standards State of the art equipments, materials and procedures ensuring high quality dental treatment that is quick, safe and practically painless Personal safety is our priority. We use autoclave sterilization and disposable/non-contamination techniques to ensure highest international hygiene standards Customized treatment plan, design and implementation for each patient to ensure maximum quality treatment Affordable pricing system allows to go for necessary treatments required to main dental health Testimonials What our clients have to say... \u201cI am delighted to write this testimonial for you. My experience with Dr. Kayannush has been the best of all. It is low stress from beginning to end. Scheduling, reminders, location and most important, the results are always first rate. The whole clinic has a very \u2018family\u2019 feel from your first visit, and you\u2019ll be included in. I have nothing but praise for Dr. Kayannush, his dental practice offers a skilled, respectful and comprehensive approach with every encounter. The dentistry is methodical and in-depth. Communication is ever-present and patiently addressing questions and concerns as they arise, receiving excellent clinical care, genuine compassion and interest in our well-being. I felt very comfortable and confident knowing I was in well trained hands. You can feel confident with the dental care you will receive. I am completely happy with the results you have given me and my husband, we sincerely appreciate the professionalism and high quality dental care, truly epitomizes the highest standards of service oriented, efficient and patient centered care. We have traveled countless times from Dubai to see you and are so happy we have. You have extraordinary skill, knowledge and talent. I have utmost confidence and respect in your professional decisions. I know you as a kind, caring man who is very much concerned with the well-being of your patients. I have received excellent professional care at Sparkle Dental Care, friendly, helpful and kind, always making a visit to the clinic a pleasant experience.\u201d ZINNIA DORDI DUBAI, UNITED ARAB EMIRATES \u201cI had some cleaning and dental work done last year at Sparkle Dental Care, during my visit to Mumbai. I was very impressed with Dr. Kayannush Dadachanji\u2019s work. The doctor was very attentive to my comfort throughout the process. He also gave me good advice on maintaining good oral hygiene. Not only was the required job done well but I left feeling informed about my teeth and gums. His clinic is well equipped with the latest instruments. I loved the little monitor where you can see first-hand the before and after pictures of one\u2019s teeth. He and his staff are professional and personable. If you are looking for a dentist give Dr. Kayannush Dadachanji a try. I sure will be visiting Sparkle Dental Care on my trips to Mumbai.\u201d BINAIFER KEKOBAD DALLAS, UNITED STATES OF AMERICA \u201cFor someone like me who literally dreads a visit to a dentist - the visit to Dr Kayannush's clinic was an absolute pleasure. My words can't thank him enough for the work he has done for my wisdom tooth extraction. His care, empathy and patience is just commendable. He ensures that person understands the whole procedure and makes you feel comfortable. Definitely a thumbs up for the quality service and advice regarding dental care. Thanks Dr Kayannush for crafting smiles ;)\u201d Ms. RAJSHREE PAUL \u201cPetrified! That\u2019s what I was when I realized I have a Dental Problem... The dental chair was always a monster and the Dentist Evil. I was taken by surprise, as I climbed the stairways into this Sparkling Clean Clinic. Not only was there Positivity in the Air, But a very friendly and understanding doctor waiting by the Dental Chair\u2026He asked me all my problems and listened to each one of them with patience and attention, He was also very gentle I have to mention...He made sure the chair was at proper height, my neck wasn't hurting and I was ready and comfortable, He should get the \"Best Dentist Label\". Dr. Kayannush worked on my rotten tooth with such ease, I felt pampered and my problems seemed to cease...All the equipment was very clean and sterilized There was no chance of contracting any disease. The Clinic, Equipment and treatment is all Very fine. Dr. Kayannush is the most kind, humble, soft spoken, caring and gentle doctor I have come across...Thank you Sparkle Dental Care for changing my opinion about Dental Clinics. Dr. Kayannush Dadachanji you work like a therapist... :) \u201d RUKHSHEEN VAJIFDAR MODEL \u201cDr.Kayannush is a very experienced dentist. Root canal procedures are very painfull and that is what every family member and friend had advised. Dr.Kayannush artistic painless dentistry proved all wrong. The procedure was like a walk in the park and Kaynnush's analysis before treatment was bang on target !!! Two Root canals down and few cavities left and i will have healthy teeth in no time. I would recommend Dr.Kayannush any day for any dental procedure.\u201d KAYOMARZ MAGRA \u201cHappy with Doctor friendliness, Explanation of the health issue, Treatment satisfaction. This was by far the most painless experience at a dental clinic for me! I'd definitely visit again. Thanks a ton!\u201d Ms. VISHAKA JHAVERI \u201cHappy with Doctor friendliness, Explanation of the health issue, Treatment satisfaction, Value for money, Wait time. Amazing experience... felt like family. The detailed explanation really felt very good. His patience for listening and answering was very explanatory for the kids too. I would recommend him 10/10 \u201d Mrs. GANDHI \u201cI entered the clinic with jitters , imagining all the pain and torment I would have to go through ...When the treatment started, the doctor made me feel at ease and the occasional cracking of jokes made my nervousness go away and the cleaning went on smoothly. I left the clinic with a broad smile literally !!!\u201d Mrs. FEROZA BHARUCHA \u201cGiven long term nature of treatment, I evaluated many dental clinics in Mumbai and chose Sparkle dental care due to my previous experience with Dr Kayannush. The treatment has been painless and progress has been good. The staff is extremely courteous and accommodating to my requirements.\u201d Mr. TARUN SHARMA \u201cWonderful treatment. Experienced no pain whatsoever. Superb clinic and very knowledgeable doctor, explained everything patiently, and has a very light hand. Didn't feel anything. Root canal pro",
+      "observed_at": "2026-12-18T10:34:44.443418Z",
+      "payload": {
+        "artifact_id": "f64524ecd2b24aef96a37057a912d753",
+        "title": "Sparkle Dental Care - Premium Dental Clinic in Mumbai",
+        "description": "We serve all services for tooth or dental care with our top of he line Dentistry at par with international standards",
+        "links": [
+          "https://wa.me/919967733736",
+          "https://www.facebook.com/CraftingSmiles",
+          "https://www.instagram.com/craftingsmiles/",
+          "https://twitter.com/CraftingSmiles",
+          "https://g.page/CraftingSmiles",
+          "https://www.youtube.com/channel/UC_j1ZErm_ZOndxQ3zfjsEmw/featured",
+          "https://sparkledentalcare.co.in/",
+          "https://sparkledentalcare.co.in/Best-Dental-Clinic-in-Mumbai",
+          "https://sparkledentalcare.co.in/The-Practice-at-Sparkle-Dental-Care",
+          "https://sparkledentalcare.co.in/page/allservices",
+          "https://sparkledentalcare.co.in/Dental-pain-and-infection-treatment-in-mumbai",
+          "https://sparkledentalcare.co.in/Dental-decay-carious-teeth",
+          "https://sparkledentalcare.co.in/Do-you-have-sensitive-tooth-problem",
+          "https://sparkledentalcare.co.in/Missing-teeth-replacement-specialist-in-mumbai",
+          "https://sparkledentalcare.co.in/Discoloured-teeth-visit-us",
+          "https://sparkledentalcare.co.in/Best-Cosmetic-dentist-in-mumbai",
+          "https://sparkledentalcare.co.in/Do-you-have-gum-and-bad-breath-problems",
+          "https://sparkledentalcare.co.in/Difficulty-in-chweing-due-to-worn-teeth",
+          "https://sparkledentalcare.co.in/Broken-teeth-repair-specialist-in-mumbai",
+          "https://sparkledentalcare.co.in/Crooked-teeth-malalinged-teeth-specialist-in-mumbai"
+        ]
+      }
+    },
+    {
+      "id": "e22fc99a27cf4460a833fab5c1e7af2e",
+      "tool": "fetch_page",
+      "source_url": "https://www.ceramcodentalclinic.com/",
+      "excerpt": "<!DOCTYPE html>\r\n<html lang=\"en\">\r\n\r\n<head>\r\n    <title>Best Dental Clinic for Complete Dental Care | Ceramco</title>\r\n    <meta name=\"keywords\" content=\"\" />\r\n    <meta name=\"description\" content=\"Get expert dental care, advanced treatments, and 24x7 emergency support from experienced dentists at C",
+      "observed_at": "2026-12-18T10:34:47.343408Z",
+      "payload": {
+        "artifact_id": "e4624b4fd93444b5b385466c1989db30",
+        "status": 200
+      }
+    },
+    {
+      "id": "729ad2b7195a4fd8a28522cbc6d2aba2",
+      "tool": "extract_page",
+      "source_url": "https://www.ceramcodentalclinic.com/",
+      "excerpt": "About Clinic Doctors Dr. Uday Tamhankar Dr. Monali Tamhankar Dental Technology Treatments Surgical & Restorative Dental Implants Basal Implants Full Mouth Rehabilitation Crowns & Bridges Root Canal Treatment Dentures Oral Surgery Orthognathic Surgery Specialist & Advanced Sleep Dentistry 24x7 Emergency Dental Care Dental Trauma Care TMJ / Jaw Joint Treatment Oral Cancer Screening & Biopsy Wisdom Teeth Removal Bruxism & Night Grinding Tobacco Deaddiction NRI Dental Care Preventive & General Professional Teeth Cleaning Specialist Gum Treatment Children's Dentistry Habit Breaking Appliance Cosmetic Dentistry Smile Design Ceramic Veneers Teeth Whitening Gummy Smile Correction Orthodontics Braces & Clear Aligners Ceramco Align Media & Awards Blog Contact us Open on Sundays About Us Clinic Doctors Dr. Uday Tamhankar Dr. Monali Tamhankar Dental Technology Treatments Surgical & Restorative Dental Implants Basal Implants Full Mouth Rehabilitation Crowns & Bridges Root Canal Treatment Dentures Oral Surgery Orthognathic Surgery Specialist & Advanced Sleep Dentistry 24x7 Emergency Dental Care Dental Trauma Care TMJ / Jaw Joint Treatment Oral Cancer Screening & Biopsy Wisdom Teeth Removal Bruxism & Night Grinding Tobacco Deaddiction NRI Dental Care Preventive & General Professional Teeth Cleaning Specialist Gum Treatment Children's Dentistry Habit Breaking Appliance Cosmetic Dentistry Smile Design Ceramic Veneers Teeth Whitening Gummy Smile Correction Orthodontics Braces & Clear Aligners Ceramco Align Media & Awards Blog Contact us Follow Us India's Biggest Private Dental Clinic \u2014 Since 1984 Painless Dental Care in Borivali \u2014 Open 24x7, 365 Days Multispeciality Dental Clinic in Borivali Serving smiles 3,200+ Google Reviews ISO Certified Internationally Awarded Dental Clinic 25 Chair Multispeciality Setup Book an Appointment WhatsApp Now Emergency Dental Care Available 40+ Dental Specialists 1,00,000+ Happy Patients 42+ Years of Legacy 5,000+ sq ft State-of-art clinic 24x7 Care & Support Meet the Doctors Expert Doctors, Recognized Excellence Dr. Uday Tamhankar BDS (Govt. Dental College Mumbai) \u00b7 Advanced Training \u2014 NYU & Tufts University, USA \u00b7 43+ Years in Practice Read Full Profile Dr. Monali Tamhankar Advanced Training \u2014 University of Leeds, UK \u00b7 Endodontics \u00b7 Cosmetic Dentistry \u00b7 Mini Implants Read Full Profile Toothache at 2 AM? We're open 24/7. Walk in anytime. No Waiting In-house Lab Immediate Care Call Now 022-6833 6833 Open 24 Hours . 365 Days Features & Excellence Our Globally Awarded Infrastructure As a top-rated dental clinic in Borivali, Ceramco invests in equipment most local clinics simply do not have. From AI-assisted diagnostics to painless treatment, every piece of infrastructure makes visits faster and more comfortable. Use of A.I. technology in Dentistry Painless Treatment Intra-oral Camera Child Friendly Pediatric Department Cerec Crown Cad Cam Technology 3D Printer Bleaching & Whitening Machine Designed for Precision. Priced for Value. Every aligner is manufactured in-house and inspected through a consistent quality control process, helping us maintain quality while keeping costs straightforward. Completely Invisible Discrete design for everyday confidence Precision Engineered Advanced technology for predictable, accurate results. Comfortable & Removable Designed for perfect fit and easy lifestyle. Know More All specialities under 1 roof As Mumbai's most trusted multispeciality dental practice, Ceramco offers every major dental specialty under one roof, removing the need to be referred elsewhere for treatment. Each department is staffed by dedicated specialists rather than general dentists covering multiple areas. Exclusive Orthodontics Department Exclusive Surgical Department Endodontics Department Exclusive Implant Department Exclusive Cap - Denture Department Exclusive Periodontic Department Exclusive Child Friendly Pediatric Department Exclusive Orthodontics Department Straight teeth are about more than appearances. Misaligned teeth are harder to clean, and if placed uneven pressure on your jaw, it can lead to long-term problems that go well beyond aesthetics. Ceramco's Orthodontics Department offers the full range of alignment solutions, from traditional metal braces to ceramic braces, lingual braces, and CERAMCO Clear aligners, so the choice of treatment is yours, not a limitation of what the clinic can offer. Our orthodontist plans every case individually, accounting for jaw structure, bite alignment, and long-term stability. Read More Exclusive Surgical Departments At Ceramco, every branch of dentistry is handled by a dedicated specialist, not a general dentist filling in. Our surgical departments are structured so that the doctor you see for your treatment has spent years doing exactly that work, every single day. Whether it is a root canal, an implant placement, a gum correction, or a pediatric treatment, you are not walking into a general clinic. You are walking into a space built for that one thing, and the difference shows. Read More Endodontics Department Root canal treatment at Ceramco's dedicated Endodontics Department is performed by a specialist endodontist using rotary instruments, apex locators, and advanced irrigation protocols, making the procedure faster, more comfortable, and far more predictable than what most patients expect. Most cases are completed in a single sitting. If a tooth can be saved, the endodontist will save it. Read More Exclusive Implant Department Ceramco's Implant Department is one of the most experienced implant setups in Mumbai. Dr. Uday Tamhankar has been placing implants since 2002, well before implants became mainstream in India, and the department reflects that depth of experience. From single tooth replacements to full mouth rehabilitation with basal or zygomatic implants, every case is planned using 3D imaging and executed with surgical precision. If you have been told implants are not possible for you, it is worth getting a second opinion here. Read More Exclusive Cap - Denture Department A cap or a denture is only as good as the hands that design it and the materials used to make it. Ceramco's dedicated Prosthodontics and Denture Department combines digital impressions, shade-matched ceramics, and clinical expertise to ensure that your restoration looks natural and lasts. Whether you need a single crown, a bridge, a partial denture, or a full set, the work is done with care for both function and aesthetics, because a restoration should not look like a restoration. Read More Exclusive Periodontic Department Gum disease is the most overlooked dental problem in India, and often the most damaging. Ceramco's Periodontics Department treats the full spectrum of gum conditions, from early-stage gingivitis to advanced periodontitis, using treatments that range from deep cleaning and root planing to laser gum therapy and flap surgery. Our periodontist also handles cases of receding gums, mobile teeth, and gum corrections for aesthetic purposes. If your gums bleed when you brush, that is your mouth asking for attention, and this is the right place to start. Read More Exclusive Child Friendly Pediatric Department Children remember their first dental visit for a long time, which is exactly why Ceramco's pediatric department was designed to make that memory a good one. The space is child-friendly, the team is trained in behavior management, and the approach is always gentle and non-threatening. From milk tooth treatments and fluoride applications to space maintainers, habit-breaking appliances, and pediatric orthodontics, every service your child needs through their growing years is available here. This is a department that understands children are not just small adults. Read More Technology & Equipment Every treatment at Ceramco is backed by equipment most clinics simply do not invest in. From digital scanning to same-day crowns, the technology shortens treatment time without cutting corners on accura",
+      "observed_at": "2026-12-18T10:34:49.724050Z",
+      "payload": {
+        "artifact_id": "e4624b4fd93444b5b385466c1989db30",
+        "title": "Best Dental Clinic for Complete Dental Care | Ceramco",
+        "description": "Get expert dental care, advanced treatments, and 24x7 emergency support from experienced dentists at Ceramco.",
+        "links": [
+          "https://www.ceramcodentalclinic.com/index.php",
+          "https://www.ceramcodentalclinic.com/about-us.php",
+          "https://www.ceramcodentalclinic.com/",
+          "https://www.ceramcodentalclinic.com/dr-uday-tamhankar.php",
+          "https://www.ceramcodentalclinic.com/dr-monali-tamhankar.php",
+          "https://www.ceramcodentalclinic.com/dental-technology.php",
+          "https://www.ceramcodentalclinic.com/dental-implants.php",
+          "https://www.ceramcodentalclinic.com/basal-implants.php",
+          "https://www.ceramcodentalclinic.com/full-mouth-rehabilitation.php",
+          "https://www.ceramcodentalclinic.com/crowns-bridges.php",
+          "https://www.ceramcodentalclinic.com/root-canal-treatment.php",
+          "https://www.ceramcodentalclinic.com/dentures.php",
+          "https://www.ceramcodentalclinic.com/oral-surgery.php",
+          "https://www.ceramcodentalclinic.com/orthognathic-surgery.php",
+          "https://www.ceramcodentalclinic.com/sleep-dentistry.php",
+          "https://www.ceramcodentalclinic.com/emergency-dental-care.php",
+          "https://www.ceramcodentalclinic.com/dental-trauma.php",
+          "https://www.ceramcodentalclinic.com/tmj-treatment.php",
+          "https://www.ceramcodentalclinic.com/oral-cancer-screening.php",
+          "https://www.ceramcodentalclinic.com/wisdom-teeth-removal.php"
+        ]
+      }
+    },
+    {
+      "id": "7c3dbf34c0f1419d8af19f23b549023a",
+      "tool": "fetch_page",
+      "source_url": "https://apollodental.in/mumbai",
+      "excerpt": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no\" >\n<link rel=\"icon\" t",
+      "observed_at": "2026-12-18T10:34:54.853431Z",
+      "payload": {
+        "artifact_id": "d3b66e9fbdc243d99b9c330b14283f19",
+        "status": 200
+      }
+    },
+    {
+      "id": "4dc2a886473a43f98ca33d6ef084b1cf",
+      "tool": "extract_page",
+      "source_url": "https://apollodental.in/mumbai",
+      "excerpt": "18001020288 About Us Specialties Cosmetic Dentistry Digital Smile Design Smile Makeover Designing Aesthetic restorations Endodontics Pulp Therapies Inlay and Onlays Conservative Dentistry \u2013 Preserving Teeth Orthodontics Sinus Lift Procedure Root Canal Treatment Endodontic Emergencies Micro Endodontics Endodontics Root Canal Treatments Single-Visit RCT Implantology Tooth Replacement with Implant Dental Implant Procedure Oral Surgery Frenectomy Tooth Extractions Wisdom Tooth Removal Wisdom Teeth Facial Trauma Orthognathic Surgery Orthodontics Orthodontics in Adults Interceptive Orthodontics Surgical Orthodontics Types of Malocclusions cured by Orthodontics Treatment Types of Malocclusion Braces and Aligners Types of Dental Implants Periodontics Regenerative Procedures Bone Augmentation Enamel / Tooth Contouring Gum Contouring Reshaping Procedure Prosthodontics Dental Veneers / Laminates Bridges and Crowns Dentures Tooth Supported FPD DMLS Crowns Zirconium Crowns Treatments Dental Fillings / Teeth Fillings Root Canal Treatment (RCT) Dental Braces & Aligners Dental Bridges Hybrid Dentures Kids Dentistry Mouth Ulcers Laser Gum Treatment Dental Implants All On 4 Implants All On 6 Implants Full Mouth Implants Dental Crowns Laser Dentistry GBT Cleaning Laser Teeth Cleaning Contact-less Screening 3D Digital Screening Preventive Dentistry Dental Clinics Our Doctors Franchise Blog Mumbai Mumbai About Us Specialties Cosmetic Dentistry Digital Smile Design Smile Makeover Designing Aesthetic restorations Endodontics Pulp Therapies Inlay and Onlays Conservative Dentistry \u2013 Preserving Teeth Orthodontics Sinus Lift Procedure Root Canal Treatment Endodontic Emergencies Micro Endodontics Endodontics Root Canal Treatments Single-Visit RCT Implantology Tooth Replacement with Implant Dental Implant Procedure Oral Surgery Frenectomy Tooth Extractions Wisdom Tooth Removal Wisdom Teeth Facial Trauma Orthognathic Surgery Orthodontics Orthodontics in Adults Interceptive Orthodontics Surgical Orthodontics Types of Malocclusions cured by Orthodontics Treatment Types of Malocclusion Braces and Aligners Types of Dental Implants Periodontics Regenerative Procedures Bone Augmentation Enamel / Tooth Contouring Gum Contouring Reshaping Procedure Prosthodontics Dental Veneers / Laminates Bridges and Crowns Dentures Tooth Supported FPD DMLS Crowns Zirconium Crowns Treatments Dental Clinics Our Doctors Franchise Blog Locate Clinic Visit Now Find A Dentist Dental Experts Dental Tourism Book Now Our Specialities Cosmetic Dentistry Endodontics Implantology Oral Surgery Orthodontics Periodontics Prosthodontics Our Doctors Apollo Dental's centres of excellence encompass a vast array of surgical procedures, including some very unique and uncommon procedures that are performed exclusively at Apollo Dental, in India. Dr. Punam Nagori BDS General Dentist 34 Years Experience Mumbai-Prabhadevi Book Appointment Dr. Kunal Banavali BDS Prosthodontics & Oral Implantologist 15 Years Experience Mumbai-Prabhadevi Book Appointment Dr. Kartik S. Poonja BDS, MDS Oral and Maxillofacial Surgeon 12 Years Experience Mumbai-Prabhadevi Book Appointment Dr. Siddharth Baror BDS, MDS (Conservative Dentistry and Endodontics) Endodontics 7 Years Experience Mumbai-Nagpur Book Appointment Dr. Mohini Daultani BDS, MDS Prosthodontist And Implantologist 10 Years Experience Mumbai-Chembur Book Appointment Dr. Shradha Unadkat BDS General Dentist 6 Years Experience Mumbai-Chembur Book Appointment Dr. Tulika Diwan BDS, MDS Oral Surgeon 4 Years Experience Mumbai-Chembur Book Appointment Dr. Heemanshu Dave BDS, MDS Orthodontist 13 Years Experience Mumbai-Prabhadevi Book Appointment Dr. Amit Ashwin Raja BDS, MDS Dental Surgeon/Orthodontist 15 Years Experience Mumbai-CBD Belapur Book Appointment Dr. Amit Ashwin Raja BDS, MDS Orthodontist 17 Years Experience Mumbai-Chembur Book Appointment Dr. Archie Khera BDS, MDS Conservative Dentist and Endodontist 4 Years Experience Mumbai-Navi Mumbai Book Appointment Dr. Vividha Singhania BDS, MDS Oral and Maxillofacial Surgeon 15 Years Experience Mumbai-Chembur Book Appointment Dr. Tulika Avinash Diwan BDS, MDS, FAM Oral and Maxillofacial Surgeon 5 Years Experience Mumbai-Navi Mumbai Book Appointment Dr. Devika Dhawan BDS, MDS Endodontics 10+ Years Experience Mumbai-Chembur Book Appointment Dr. Komal Ganani BDS, MDS Pedodontist 11 Years Experience Mumbai-Navi Mumbai Book Appointment Dr. Matin Salim Zari BDS, MDS Pedodontist 3 Years Experience Mumbai-Chembur Book Appointment Dr. Bhagyashree Bidari BDS General Dentist 4 Years Experience Mumbai-Chembur Book Appointment Dr. Samiksha Acharya BDS, MDS, FAGE Oral Medicine & Radiology 12 Years Experience Mumbai-Borivali East Book Appointment Dr. Rinal Modi BDS Cosmetic Dental Surgeon 11 Years Experience Mumbai-Tardeo Book Appointment About Apollo Dental Welcome to our state-of-the-art dental centers, the dental vertical of the globally renowned health care giant Apollo Hospitals, Apollo Dental is the most trusted chain of dental clinics in India with over 220+ Centres in 45 cities across the country, aiming to bring world class dental care within reach of every Indian. Our commitment to evidence-based, updated treatments is reflected in our well-equipped centers, which feature the most ergonomic dental chairs, cutting-edge LASERS, globally acclaimed dental implants, digital X-rays, and branded consumables. The use of dental microscopes, world-class CAD-CAM crown machines from Germany, Cone Beam CT, and other top-of-the-line equipment, which ensure continuous improvement of the quality of treatment delivery. Read More.. 3000000+ Happy Patients 1400+ Specialists 45 Cities 220+ Locations Our Patients Speaks Our Blogs View All Clear Aligners: Latest Innovations and Future Trends in Teeth Straightening Innovations, in the world of dental medicine and restorative treatments, are rapidly improving patient outcomes. Now, more than ever before, people Root Canal (RCT) Recovery: Essential Tips for Healing and Aftercare A root canal treatment is dreaded by almost everyone, because of the anxieties surrounding it, and the apprehension about the pain and discomfort. < Top 5 Tips for a Healthy and Clean Tongue We often use phrases like \" hold your tongue \", \" tongue-in-cheek humour \" or \" a sharp tongue \" Children\u2019s Dental Care Tips: How to Keep Your Kids Teeth Strong? Raising a child comes with its own set of challenges\u2014but ensuring that your children stay healthy, strong, and confident with bright, happy s Awards We're honored to be recognized for the work we do on behalf of our customers, employees, and communities around the world. Our Presence Andhra Pradesh Asaripallam Bengaluru Bhopal Bhubaneswar Bihar Chengalpattu Chennai Chhattisgarh Coimbatore Cuddalore Dindigul Durgapur Erode Guntur Gurugram Guwahati Hennur Hosur Hyderabad Indore Jabalpur Kanchipuram Kannur Kanpur Kochi Kolkata Krishnagiri Kurnool Madurai Malda Mohali Mumbai Mysore Nagpur Nashik Nathdwara Navi Mumbai Nellore New Delhi Noida Panchkula Port Blair Puducherry Pune Rajahmundry Ranchi Rourkela Salem Silchar Tamluk Tenkasi Thanjavur Theni Thiruvananthapuram Thoothukudi Tirunelveli Tirupati Tirupur Trichy Vellore Vijayawada Visakhapatnam Warangal ABOUT US About Us Our Chairman Management Team Blog Contact Us Why Apollo Dental News & Media QUICK LINKS Dental Clinics Franchise Enquiry Our Doctors Our Specialities Dental Tourism Testimonials Technologies SPECIALITIES Cosmetic Dentistry Endodontics General Dentistry Implantology Oral Surgery Orthodontics Pedodontics Periodontics Prosthodontics CONTACT US Apollo Dental ( Corporate Office ) 7th Floor, Imperial Towers, Ameerpet Above South India Shopping Mall, Hyderabad, Telangana \u2013 500016 Toll free: 18001020288 Copyright \u00a92026 Alliance Dental Care Limited, All Rights Reserved. Privacy Policy Sitemap Appointment Call US WhatsApp Locations All Cities Andhra Pradesh Asaripallam Bengaluru Bhopal Bhubaneswar Bihar Chengalpattu Chennai Chhattisgarh Coimba",
+      "observed_at": "2026-12-18T10:34:56.269212Z",
+      "payload": {
+        "artifact_id": "d3b66e9fbdc243d99b9c330b14283f19",
+        "title": "Best Dental Clinic in Mumbai, India | Apollo Dental",
+        "description": "Apollo Dental is the leading dental clinic / hospital in Mumbai, India for Implants, Braces, Bridges, Laser RCT, Cosmetic Dentistry & Dental Surgeries.",
+        "links": [
+          "https://www.facebook.com/ApollodentalIndia",
+          "https://twitter.com/ApolloWhiteDen2",
+          "https://in.linkedin.com/company/apollo-dental-clinics",
+          "https://www.instagram.com/apollodentalclinics/",
+          "https://www.youtube.com/c/ApolloWhite/",
+          "https://apollodental.in/mumbai",
+          "https://apollodental.in/about-us",
+          "https://apollodental.in/specialties",
+          "https://apollodental.in/mumbai/chembur/specialty/cosmetic-dentistry",
+          "https://apollodental.in/mumbai/chembur/treatment/digital-smile-design",
+          "https://apollodental.in/mumbai/chembur/treatment/smile-makeover-designing",
+          "https://apollodental.in/mumbai/chembur/treatment/aesthetic-restorations",
+          "https://apollodental.in/mumbai/chembur/specialty/endodontics",
+          "https://apollodental.in/mumbai/chembur/treatment/pulp-therapies",
+          "https://apollodental.in/mumbai/chembur/treatment/inlay-and-onlays",
+          "https://apollodental.in/mumbai/chembur/treatment/conservative-dentistry-preserving-teeth",
+          "https://apollodental.in/mumbai/chembur/treatment/orthodontics",
+          "https://apollodental.in/mumbai/chembur/treatment/sinus-lift-procedure",
+          "https://apollodental.in/mumbai/chembur/treatment/root-canal-treatment",
+          "https://apollodental.in/mumbai/chembur/treatment/endodontic-emergencies"
+        ]
+      }
+    }
+  ],
+  "steps": 9,
+  "tool_calls": 8,
+  "elapsed_ms": 41197,
+  "events": [
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 1,
+      "actions": [
+        "search_public"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "search_public",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 2,
+      "actions": [
+        "browser_open"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "browser_open",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 3,
+      "actions": [
+        "fetch_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 4,
+      "actions": [
+        "extract_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 5,
+      "actions": [
+        "fetch_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 6,
+      "actions": [
+        "extract_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 7,
+      "actions": [
+        "fetch_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "fetch_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 8,
+      "actions": [
+        "extract_page"
+      ]
+    },
+    {
+      "type": "TOOL_COMPLETED",
+      "tool": "extract_page",
+      "status": "ok"
+    },
+    {
+      "type": "MODEL_COMPLETED",
+      "step": 9,
+      "actions": []
+    }
+  ]
+}

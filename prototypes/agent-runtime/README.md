@@ -60,12 +60,14 @@ Provider keys are read from repo-root `.env` at request time; never commit them.
   tokens consumed most of the budget and truncated the final JSON. FreeAI's `auto/chat:free` routed
   to `nemotron-3.5-lightning-free`; a full run is slow (~4 min). Recorded in
   `phase8-smoke-freeai-native.json`. One earlier 8192-token attempt hit the old 12-step budget while
-  still exploring pages, so the discovery flow now allows 24 steps / 30 tool calls and up to 10
-  leads; `search_public` defaults to 10 results.
-- Ten-lead cap (2026-12-18): prompt and search default raised from 5 to 10, with discovery limits
-  of 24 steps / 30 tool calls. Live Gemini native run: completed, 8 evidence-backed leads, 0
-  rejected, 10 steps, 9 tools, ~55s (`phase9-smoke-gemini-10.json`). The cap is "up to 10"; the
-  model returns only businesses with tool evidence, so counts can be lower.
+  still exploring pages.
+- Lead range (2026-12-18): prompt asks for five to fifteen evidence-backed businesses, `search_public`
+  defaults to 15 results, and `verify_leads` hard-caps verified leads at 15. Discovery limits are
+  32 steps / 40 tool calls. The five-lead minimum is a prompt target only: if fewer than five
+  businesses have tool evidence, the run returns fewer instead of inventing or padding leads.
+  Earlier ten-lead live Gemini run: completed, 8 evidence-backed leads, 0 rejected, 10 steps,
+  9 tools, ~55s (`phase9-smoke-gemini-10.json`). Live 5–15 run: completed, 8 evidence-backed
+  leads, 0 rejected, 9 steps, 8 tools, ~41s (`phase9-smoke-gemini-5-15.json`).
 - OpenRouter native (2026-12-18): completed, 4 evidence-backed leads, 10 steps, 9 tools, ~100s,
   with browser evidence (`phase8-smoke-openrouter-native.json`). Two causes: the worktree `.env`
   still held the placeholder key, and `z-ai/glm-5.3:free` returned an upstream 429 from OpenRouter's

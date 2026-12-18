@@ -16,10 +16,11 @@ SYSTEM = (
     'user query and gather rich lead details. IMPORTANT: you MUST call browser_open on at least one '
     'result URL before the final answer, and do not return the final JSON until browser_open has '
     'run. After searching, call browser_open on the first result URL, and fetch/extract at least '
-    'three result URLs — more when needed to verify up to ten businesses — (call fetch_page then '
+    'three result URLs — more when needed to verify up to fifteen businesses — (call fetch_page then '
     'extract_page) before giving the final answer. Fill fields from the extracted or rendered page '
-    'text, not just search snippets. Return up to ten '
-    'real businesses from the search results and opened pages. Use browser_open when a page is '
+    'text, not just search snippets. Return between five and fifteen '
+    'real businesses from the search results and opened pages (at least five when the evidence '
+    'supports them; never pad the list). Use browser_open when a page is '
     'JavaScript-heavy or fetch_page returns no useful text. Only report facts supported by tool '
     'evidence. Unknown fields stay null; never invent names, websites, phones, emails, people, '
     'profiles or locations. Final answer: one JSON object {"leads": [{"name": "...", '
@@ -93,12 +94,12 @@ def run_discovery(
         browser_tool(browser),
     ]
     runtime = AgentRuntime(
-        provider, model, tools, limits=limits or RunLimits(max_steps=24, max_tool_calls=30),
+        provider, model, tools, limits=limits or RunLimits(max_steps=32, max_tool_calls=40),
         store=store, run_id=run_id,
     )
     started = time.perf_counter()
     result: RunResult = runtime.run(
-        f'{SYSTEM}\n\nUser query: {query}\nFind up to ten real businesses matching this query.',
+        f'{SYSTEM}\n\nUser query: {query}\nFind between five and fifteen real businesses matching this query.',
         cancel=None,
     )
     leads, rejected = validate_leads(result.final, result.evidence)

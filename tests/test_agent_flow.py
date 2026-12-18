@@ -15,7 +15,7 @@ class ScriptedProvider:
 
 
 class FakeSearch:
-    def search(self, query, limit=10):
+    def search(self, query, limit=15):
         return [{
             'rank': 1, 'title': 'Example Dental', 'url': 'https://example.test/a',
             'snippet': 'Family dental clinic in Mumbai',
@@ -75,6 +75,18 @@ def test_validate_leads_is_deterministic_and_dedupes():
 
     assert [lead.name for lead in first] == ['A Dental', 'B Dental']
     assert first == second
+    assert rejected == 0
+
+
+def test_validate_leads_caps_at_fifteen():
+    now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+    names = [f'Biz {i:02d} Dental' for i in range(18)]
+    evidence = [Evidence(id='e1', tool='search_public', source_url='https://example.test/a', observed_at=now, excerpt=' '.join(names))]
+    final = {'leads': [{'name': name, 'source_url': 'https://example.test/a'} for name in names]}
+
+    leads, rejected = validate_leads(final, evidence)
+
+    assert len(leads) == 15
     assert rejected == 0
 
 
