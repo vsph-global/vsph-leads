@@ -23,8 +23,9 @@ on branch `experiment/agent-runtime` (worktree `vsph-leads-agentflow`).
 ## Run locally
 
 1. Start SearXNG: `docker start vsph-searxng` (or run the container with `searxng/settings.yml`).
-2. Start the app: `uv run vsph-leads --db <path> serve` or existing dev server.
-3. Open `http://127.0.0.1:8765/experiment/agent`, pick a provider and tool protocol, run a query.
+2. Install dependencies and the Chromium binary used by `browser_open`: `uv sync` then `uv run playwright install chromium`.
+3. Start the app: `uv run vsph-leads --db <path> serve` or existing dev server.
+4. Open `http://127.0.0.1:8765/experiment/agent`, pick a provider and tool protocol, run a query.
 
 Provider keys are read from repo-root `.env` at request time; never commit them.
 
