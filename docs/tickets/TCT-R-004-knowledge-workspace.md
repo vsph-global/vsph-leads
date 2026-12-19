@@ -1,9 +1,11 @@
 # TCT-R-004 — Manage versioned organizational knowledge with document-like editors
 
 - Milestone / track: TCT-R / Frontend redesign
-- Status: OPEN (pending backlog integration and applicable prerequisites)
-- Owner: Unassigned
-- Blocked by: [TCT-R-001](TCT-R-001-overview-shell.md)
+- Status: DONE (merged)
+- Owner: @hardik0924
+- Branch: `tct/TCT-R-004-knowledge-workspace`
+- Base: `d4d2f19` (merged into `main` via PR #38)
+- Blocked by: [TCT-R-001](TCT-R-001-overview-shell.md) — resolved and merged
 - Suggested parallel partner: Another feature-local TCT-R slice after R-001, subject to overlap check
 - Shared-file writer: Feature-local; no schema or shared writer by default
 

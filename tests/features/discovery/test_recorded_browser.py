@@ -290,6 +290,10 @@ def test_recorded_discovery_browser(tmp_path):
                 # The side-by-side selected-row hover assertion requires desktop.
                 page.get_by_role('button', name='Cedar & Vale Dental and Community', exact=False).click()
                 expect(page.get_by_role('region', name='Intelligence snapshot')).to_be_visible()
+                dossier = page.get_by_role('region', name='Business detail')
+                sections = dossier.get_by_role('group', name='Dossier section')
+                expect(sections.get_by_role('button', name='Operations', exact=True)).to_be_disabled()
+                expect(dossier.get_by_role('heading', name='Local operations')).to_have_count(0)
                 expect(page.locator('.profile-identity .business-avatar svg[data-icon="health"]')).to_be_visible()
                 selected_card = rows.locator('.company-card[aria-pressed=true]')
                 selected_card.hover()

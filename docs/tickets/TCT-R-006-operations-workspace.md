@@ -1,9 +1,11 @@
 # TCT-R-006 — Manage system operations in an organized administration workspace
 
 - Milestone / track: TCT-R / Frontend redesign
-- Status: OPEN (pending backlog integration and applicable prerequisites)
-- Owner: Unassigned
-- Blocked by: [TCT-R-001](TCT-R-001-overview-shell.md)
+- Status: DONE (merged)
+- Owner: @hardik0924
+- Branch: `tct/TCT-R-006-operations-workspace`
+- Base: `acb9899` (merged into `main` via PR #39)
+- Blocked by: [TCT-R-001](TCT-R-001-overview-shell.md) — resolved and merged
 - Suggested parallel partner: Another feature-local TCT-R slice after R-001, subject to overlap check
 - Shared-file writer: Feature-local; coordinate provider entry link/shared shell if needed
 

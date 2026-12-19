@@ -18,13 +18,14 @@ import {AdaptiveSection} from '../adaptive-research/AdaptiveSection';
 import {ReviewSection} from '../review-collections/ReviewSection';
 import {ExportPanel} from '../review-export/ExportPanel';
 import {KnowledgeSection} from '../knowledge-versioning/KnowledgeSection';
+import {OperationsSection} from '../features/operations/OperationsSection';
 
-const domainSections={Intelligence:['Overview','Knowledge'],Evidence:['Evidence','History'],Research:['Audit','Contacts','Investigation'],Opportunity:['Opportunity','Review']} as const;
+const domainSections={Intelligence:['Overview','Knowledge'],Evidence:['Evidence','History'],Research:['Audit','Contacts','Investigation'],Opportunity:['Opportunity','Review'],Operations:['Operations']} as const;
 export type Section=typeof domainSections[keyof typeof domainSections][number];
 export const profileSections:readonly Section[]=Object.values(domainSections).flat();
 type Result = {id: string; attempt: number; company: Company} | {id: string; attempt: number; error: string};
-type Domain='Intelligence'|'Evidence'|'Research'|'Opportunity';
-const domains:readonly (readonly [Domain,string])[]=[['Intelligence','Intelligence'],['Evidence','Evidence'],['Research','Research'],['Opportunity','Opportunity']];
+type Domain=keyof typeof domainSections;
+const domains:readonly (readonly [Domain,string])[]=[['Intelligence','Intelligence'],['Evidence','Evidence'],['Research','Research'],['Opportunity','Opportunity'],['Operations','Operations']];
 const domainFor=(s:Section):Domain=>domains.find(([d])=>(domainSections[d] as readonly Section[]).includes(s))?.[0]??'Intelligence';
 type ProfileContext={summary?:CompanySummary;previewAssessment?:Opportunity;onResearch?:(target:{id:string;name:string},skill?:ResearchSkill)=>void;assessmentRevision?:number};
 const messages = {
@@ -210,7 +211,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
     {error && <><p className="notice" role="alert">{error}</p><button className="secondary" onClick={() => {setAttempt(n=>n+1); heading.current?.focus();}}>Retry</button></>}
     {company && <><p className="profile-status"><span>{identityStatus(company)}</span><span>{siteStatus(company)}</span></p>
       <nav aria-label="Company detail sections"><GlidingControl<Domain> className="profile-sections" options={domains} value={domain} onChange={openDomain} label="Dossier section" disabledOptions={domains.filter(([d])=>!domainSections[d].some(available)).map(([d])=>d)}/>
-      {(domain!=='Intelligence'||section==='Knowledge')&&<div className="profile-subnav" aria-label={domain+' sections'}>{domainSections[domain].filter(s=>s!==domain).map(s=><button key={s} type="button" className="secondary" aria-pressed={section===s} disabled={!available(s)} onClick={()=>chooseSection(s)}>{s==='Overview'?'Intelligence brief':s}</button>)}{domain==='Evidence'&&section==='History'&&<button className="secondary" onClick={()=>chooseSection('Evidence')}>Source evidence</button>}{domain==='Opportunity'&&section==='Review'&&<button className="secondary" onClick={()=>chooseSection('Opportunity')}>Assessment</button>}</div>}</nav>
+      {domain!=='Operations'&&(domain!=='Intelligence'||section==='Knowledge')&&<div className="profile-subnav" aria-label={domain+' sections'}>{domainSections[domain].filter(s=>s!==domain).map(s=><button key={s} type="button" className="secondary" aria-pressed={section===s} disabled={!available(s)} onClick={()=>chooseSection(s)}>{s==='Overview'?'Intelligence brief':s}</button>)}{domain==='Evidence'&&section==='History'&&<button className="secondary" onClick={()=>chooseSection('Evidence')}>Source evidence</button>}{domain==='Opportunity'&&section==='Review'&&<button className="secondary" onClick={()=>chooseSection('Opportunity')}>Assessment</button>}</div>}</nav>
       <div className="profile-body">
         {section === 'Overview' && <Overview company={company} summary={summary?.id===company.id?summary:undefined} onSection={chooseSection} readOnly={readOnly} previewAssessment={previewAssessment} onResearch={onResearch} revision={assessmentRevision}/>}
         {domain==='Research'&&target&&onResearch&&<div className="profile-context-tools"><button className="secondary" onClick={()=>onResearch(target,'website_audit')}>Configure website audit</button><button className="secondary" onClick={()=>onResearch(target,'contact_research')}>Configure contact research</button><button className="secondary" onClick={()=>onResearch(target,'deep_investigation')}>Configure investigation</button></div>}
@@ -225,6 +226,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
         {section === 'Investigation' && (readOnly?<section><h3>Deep investigation</h3><p>No stored investigation in this preview. Configure investigation to inspect its plan.</p></section>:<AdaptiveSection companyId={company.id} initialRunId={initialSection === 'Investigation' ? initialRunId : undefined}/>)}
         {section === 'Review' && <><ReviewSection companyId={company.id}/><ExportPanel companyId={company.id}/></>}
         {section === 'Knowledge' && <KnowledgeSection/>}
+        {section === 'Operations' && !readOnly && <OperationsSection/>}
       </div>
     </>}
   </div>;
