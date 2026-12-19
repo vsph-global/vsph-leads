@@ -63,6 +63,8 @@ def test_export_panel_download_and_focus(tmp_path):
                 page.on('request', lambda r: posts.append(r.url) if r.method == 'POST' else None)
                 page.goto(BASE + '/?company=' + company['id'])
                 detail = page.get_by_role('region', name='Business detail')
+                if not detail.get_by_role('button', name='Review', exact=True).is_visible():
+                    detail.get_by_role('button', name='Opportunity', exact=True).click()
                 detail.get_by_role('button', name='Review', exact=True).click()
                 panel = detail.get_by_role('region', name='Export stored opportunities')
                 trigger = panel.get_by_role('button', name='Export opportunities', exact=True)

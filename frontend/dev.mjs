@@ -1,5 +1,5 @@
 import {spawn} from 'node:child_process';
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {createServer as createNetServer} from 'node:net';
 import {request} from 'node:http';
 import {dirname, delimiter, join, resolve} from 'node:path';
@@ -13,6 +13,23 @@ const python = join(root, '.venv', windows ? 'Scripts' : 'bin', windows ? 'pytho
 const viteEntry = join(frontend, 'node_modules', 'vite', 'bin', 'vite.js');
 const url = 'http://localhost:5173/';
 let backend, vite, stopping = false, shutdown;
+
+function loadEnv() {
+  const envPath = join(root, '.env');
+  if (!existsSync(envPath)) return {};
+  const text = readFileSync(envPath, 'utf-8');
+  const env = {};
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    const value = trimmed.slice(eq + 1).trim();
+    if (key) env[key] = value;
+  }
+  return env;
+}
 
 function assertFree(port,hostname='127.0.0.1') {
   return new Promise((ok, fail) => {
@@ -96,8 +113,9 @@ try {
   await assertFree(8765);
   await assertFree(5173,'localhost');
   if(!stopping){
+    const envVars = loadEnv();
     backend=launch(python,['-m','vsph_leads.cli','serve'],root,{
-      ...process.env,PYTHONPATH:[join(root,'src'),process.env.PYTHONPATH].filter(Boolean).join(delimiter)
+      ...process.env,...envVars,PYTHONPATH:[join(root,'src'),process.env.PYTHONPATH].filter(Boolean).join(delimiter)
     });
     await ready(backend,8765,'/api/session','127.0.0.1:8765');
   }

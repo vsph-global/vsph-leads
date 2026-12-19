@@ -2,6 +2,8 @@
 import json
 import sqlite3
 from contextlib import closing
+from datetime import datetime, timedelta, timezone
+from itertools import count
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -9,6 +11,7 @@ import pytest
 
 from vsph_leads.app import create_app
 from vsph_leads.db import initialize
+from vsph_leads.http_audit import service as http_audit_service
 from vsph_leads.overview.contracts import OverviewRead
 
 BASE = 'http://127.0.0.1:8765'
@@ -53,15 +56,31 @@ def test_empty_workspace_has_real_zero_counts(workspace):
     assert dump(db) == before
 
 
-def test_distinct_companies_attempts_evidence_and_run_states(workspace):
+def test_distinct_companies_attempts_evidence_and_run_states(workspace, monkeypatch):
     db, client, overview = workspace
     h = headers(client)
     assert client.post('/api/companies/import', json=ASTER, headers=h).status_code == 200
     missing = client.post('/api/companies/import', json={'business_name': 'Missing (fictional)'}, headers=h).json()['business']
-    for request_id, fixture in (('overview-healthy', 'healthy'), ('overview-blocked', 'blocked')):
-        response = client.post(f'/api/companies/{ASTER_ID}/audits', headers=h,
-            json={'confirmed': True, 'request_id': request_id, 'fixture': fixture})
-        assert response.status_code == 200, response.text
+    # Exercise strictly ordered completion times independently of host clock resolution.
+    # The production history uses audit ID as the tie-breaker for equal timestamps.
+    start = datetime.now(timezone.utc).replace(microsecond=0)
+    ticks = count()
+
+    class AuditClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            instant = start + timedelta(microseconds=next(ticks))
+            return instant.astimezone(tz) if tz is not None else instant.replace(tzinfo=None)
+
+    with monkeypatch.context() as clock:
+        clock.setattr(http_audit_service, 'datetime', AuditClock)
+        audits = []
+        for request_id, fixture in (('overview-healthy', 'healthy'), ('overview-blocked', 'blocked')):
+            response = client.post(f'/api/companies/{ASTER_ID}/audits', headers=h,
+                json={'confirmed': True, 'request_id': request_id, 'fixture': fixture})
+            assert response.status_code == 200, response.text
+            audits.append(response.json())
+    assert datetime.fromisoformat(audits[0]['completed_at']) < datetime.fromisoformat(audits[1]['completed_at'])
     draft = client.post('/api/durable/drafts', headers=h, json={
         'draft': {'schema_version': 1, 'skill_id': 'website_audit', 'skill_version': 1,
                   'inputs': {'company_id': ASTER_ID}}, 'fixture': 'healthy', 'request_limit': 8})

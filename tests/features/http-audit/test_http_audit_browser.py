@@ -45,6 +45,7 @@ def test_contextual_synthetic_audit(tmp_path):
                 expect(card).to_be_enabled()
                 card.focus();page.keyboard.press('Enter')
                 detail=page.get_by_role('region',name='Business detail')
+                detail.get_by_role('button',name='Research',exact=True).click()
                 tab=detail.get_by_role('button',name='Audit',exact=True)
                 tab.focus();page.keyboard.press('Enter')
                 expect(detail.get_by_text('No stored audits on this page.')).to_be_visible()
@@ -61,7 +62,9 @@ def test_contextual_synthetic_audit(tmp_path):
                 detail.get_by_role('button',name='Back to results').click()
                 expect(card).to_be_focused()
                 page.goto(base+'/?company='+company['id'])
-                detail.get_by_role('button',name='Audit',exact=True).click()
+                if not detail.get_by_role('button', name='Audit', exact=True).is_visible():
+                    detail.get_by_role('button', name='Research', exact=True).click()
+                detail.get_by_role('button', name='Audit', exact=True).click()
                 expect(detail.get_by_text('1 stored audits',exact=True)).to_be_visible()
                 assert len(writes)==1 and not external and not errors
                 page.set_viewport_size({'width':1440,'height':900})

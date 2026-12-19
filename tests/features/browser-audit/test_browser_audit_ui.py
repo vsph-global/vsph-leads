@@ -47,7 +47,9 @@ def test_contextual_browser_audit(tmp_path):
                 expect(card).to_be_enabled()
                 card.focus();page.keyboard.press('Enter')
                 detail=page.get_by_role('region',name='Business detail')
-                detail.get_by_role('button',name='Audit',exact=True).click()
+                if not detail.get_by_role('button', name='Audit', exact=True).is_visible():
+                    detail.get_by_role('button', name='Research', exact=True).click()
+                detail.get_by_role('button', name='Audit', exact=True).click()
                 section=detail.get_by_role('region',name='Browser audit')
                 expect(section.get_by_text('No stored browser audits.')).to_be_visible()
                 button=section.get_by_role('button',name='Run browser audit',exact=True)
@@ -70,7 +72,9 @@ def test_contextual_browser_audit(tmp_path):
                 detail.get_by_role('button',name='Back to results').click()
                 expect(card).to_be_focused()
                 page.goto(base+'/?company='+company['id'])
-                detail.get_by_role('button',name='Audit',exact=True).click()
+                if not detail.get_by_role('button', name='Audit', exact=True).is_visible():
+                    detail.get_by_role('button', name='Research', exact=True).click()
+                detail.get_by_role('button', name='Audit', exact=True).click()
                 expect(section.get_by_text('1 stored browser audits',exact=True)).to_be_visible()
                 page.set_viewport_size({'width':1440,'height':900})
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

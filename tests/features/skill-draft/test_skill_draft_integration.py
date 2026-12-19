@@ -122,18 +122,20 @@ def test_skill_draft_production_browser(tmp_path):
                     };
                 """)
                 page.goto(BASE + '/?q=Aster')
-                launcher = page.get_by_role('region', name='Research skills')
-                trigger = launcher.get_by_role('button', name='Business discovery', exact=True)
-                expect(trigger).to_be_visible()
                 card = page.get_by_role('button', name=SEED['business_name'], exact=False)
                 expect(card).to_be_enabled()
                 card.click()
                 profile = page.get_by_role('region', name='Business detail')
                 expect(profile.get_by_role('heading', name=SEED['business_name'])).to_be_visible()
                 saved_url = page.url
+                profile.get_by_role('button', name='Research business', exact=True).click()
+                launcher = page.get_by_role('region', name='Research skills')
+                trigger = launcher.get_by_role('button', name='Business discovery', exact=True)
+                expect(trigger).to_be_visible()
+                expect(launcher.get_by_role('region', name='Effective research plan')).to_have_count(0)
                 trigger.focus()
                 page.keyboard.press('Enter')
-                expect(launcher.get_by_role('heading', name='Business discovery · draft')).to_be_focused()
+                expect(launcher.get_by_role('heading', name='Business discovery')).to_be_focused()
                 assert not writes
                 submit = launcher.get_by_role('button', name='Preview effective plan')
                 submit.click()
@@ -142,7 +144,7 @@ def test_skill_draft_production_browser(tmp_path):
                 query.fill(' Forge ')
                 submit.click()
                 expect(launcher.get_by_text('Valid configuration · execution unavailable')).to_be_visible()
-                expect(launcher.get_by_role('button', name='Start research (unavailable)')).to_be_disabled()
+                expect(launcher.get_by_role('button', name='Start research (unavailable)')).to_have_count(0)
                 expect(launcher.get_by_text('forge', exact=True)).to_be_visible()
                 page.screenshot(path=str(tmp_path / 'desktop-plan.png'), full_page=True)
                 # An old discovery result must not appear beneath Website audit.
@@ -150,6 +152,7 @@ def test_skill_draft_production_browser(tmp_path):
                 submit.click()
                 # Locator assertions poll without evaluating a JS string under CSP.
                 expect(page.locator('html')).to_have_attribute('data-test-preview', 'held')
+                launcher.get_by_role('button', name='All tasks', exact=True).click()
                 launcher.get_by_role('button', name='Website audit', exact=True).click()
                 page.evaluate("""async () => {
                     window.holdPreview = false;
@@ -158,14 +161,18 @@ def test_skill_draft_production_browser(tmp_path):
                     // checking that the superseded preview cannot reappear.
                     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
                 }""")
-                expect(launcher.get_by_text('No current preview.', exact=False)).to_be_visible()
+                expect(launcher.get_by_role('region', name='Effective research plan')).to_have_count(0)
+                expect(launcher.get_by_text(SEED['business_name'], exact=True)).to_be_visible()
+                launcher.get_by_text('Enter business ID', exact=True).click()
                 expect(launcher.get_by_label('Stored company ID (required)')).to_have_value(company['id'])
+                launcher.get_by_text('Enter business ID', exact=True).click()
                 submit.click()
                 expect(launcher.get_by_text('Website identity is not verified', exact=False)).to_be_visible()
                 expect(launcher.get_by_text('Stored website:', exact=False)).to_be_visible()
+                launcher.get_by_role('button', name='All tasks', exact=True).click()
                 trigger.click()
                 expect(query).to_have_value(' Forge ')
-                expect(launcher.get_by_text('No current preview.', exact=False)).to_be_visible()
+                expect(launcher.get_by_role('region', name='Effective research plan')).to_have_count(0)
                 page.set_viewport_size({'width': 390, 'height': 844})
                 submit.click()
                 expect(launcher.get_by_text('Valid configuration · execution unavailable')).to_be_visible()
@@ -173,7 +180,8 @@ def test_skill_draft_production_browser(tmp_path):
                 page.screenshot(path=str(tmp_path / 'narrow-plan.png'), full_page=True)
                 page.keyboard.press('Escape')
                 expect(trigger).to_be_focused()
-                expect(launcher.get_by_role('heading', name='Business discovery · draft')).to_have_count(0)
+                expect(launcher.get_by_role('heading', name='Business discovery')).to_have_count(0)
+                page.get_by_role('button', name='Close research', exact=True).click()
                 expect(profile.get_by_role('heading', name=SEED['business_name'])).to_be_visible()
                 assert page.url == saved_url
                 expect(page.get_by_label('Search by business, website, industry or location')).to_have_value('Aster')

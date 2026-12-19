@@ -1,10 +1,15 @@
 import {useEffect, useId, useRef, useState} from 'react';
-import {choices, evaluate, page, type Choices, type Opportunity, type Outcome, type Page} from './api';
+import {choices, evaluate, page, type Choices, type Opportunity, type Outcome, type Page, outcomes, outcomeLabel} from './api';
+import {BusinessAvatar} from '../ui/BusinessAvatar';
+import {Icon} from '../ui/Icon';
+import {defaultFilters,filterKeys,MAX_SEARCH_OFFSET,type Filters} from '../search-compare/api';
 import './qualification.css';
+import {ScoreInterval} from './ScoreInterval';
+import {formatObservedAt} from '../company-profile/intelligence';
 
 const human = (value: string) => value.replaceAll('_',' ');
 const score = (v: Opportunity) => v.lower === v.upper ? String(v.lower) : v.lower+'–'+v.upper;
-const time = (v: string) => new Date(v).toISOString();
+const time = formatObservedAt;
 export function OpportunitySummary({value:v}: {value:Opportunity}) {
   return <><strong>{v.business_name ?? 'Unknown business'}</strong>
     <span>{v.service_label} · {human(v.outcome)} · {human(v.priority)}</span>
@@ -36,37 +41,57 @@ function Details({value:v}: {value:Opportunity}) {
   </div>;
 }
 
-export function RankedOpportunities({refresh,onOpen,register}: {refresh:number; onOpen:(id:string)=>void; register:(id:string,button:HTMLButtonElement|null)=>void}) {
-  const [result,setResult] = useState<Page|null>(null);
-  const [filter,setFilter] = useState<Outcome|''>('');
-  const [offset,setOffset] = useState(0);
-  const [error,setError] = useState('');
-  const [retry,setRetry] = useState(0);
-  const id = useId();
+function OutcomeLabel({value}:{value:Opportunity}){
+  return <span className="rank-outcome" data-outcome={value.outcome}><Icon name={value.outcome==='qualified'?'check':value.outcome==='rejected'?'close':'uncertain'}/>{outcomeLabel(value.outcome)}</span>;
+}
+function AssessmentBrief({value}:{value:Opportunity}){
+  return <div className="assessment-brief">
+    <div className="assessment-heading"><span>Qualification outcome</span><OutcomeLabel value={value}/></div>
+    <p>{value.service_label}</p><p>{value.service_rationale}</p><ScoreInterval value={value}/>
+    {value.gates.some(g=>g.status!=='pass')&&<section aria-label="Evidence gaps"><h4>Unresolved or failed conditions</h4><ul>{value.gates.filter(g=>g.status!=='pass').map(g=><li key={g.gate}>{human(g.gate)} — {g.status}</li>)}</ul></section>}
+    <p className="assessment-scope">Synthetic assessment, not a verified sales opportunity.</p>
+    <details><summary>Qualification rationale</summary><div className="qualification-summary"><OpportunitySummary value={value}/></div><Details value={value}/></details>
+  </div>;
+}
+export function PreviewOpportunity({value}:{value:Opportunity}){return <section aria-label="Opportunity assessment"><AssessmentBrief value={value}/></section>;}
+
+const RANKED_PAGE_SIZE=10;
+export function RankedOpportunities({refresh,onOpen,register,compact=false,onBrowse,previewItems,previewIndustries,query='',filters=defaultFilters,outcome,selectedId}: {previewItems?:readonly Opportunity[];previewIndustries?:Record<string,string|null>;refresh:number;onOpen:(id:string)=>void;register:(id:string,button:HTMLButtonElement|null)=>void;compact?:boolean;onBrowse?:()=>void;query?:string;filters?:Filters;outcome?:Outcome|'';selectedId?:string|null}) {
+  const [result,setResult]=useState<{scope:string;page:Page}|null>(null);
+  const [localOutcome,setLocalOutcome]=useState<Outcome|''>('');
+  const filter=outcome??localOutcome;
+  const scope=JSON.stringify([query,filterKeys.map(key=>filters[key]),filter]);
+  const [pagination,setPagination]=useState({scope,offset:0});
+  const offset=pagination.scope===scope?pagination.offset:0;
+  useEffect(()=>{setPagination({scope,offset:0});},[scope]);
+  const requestKey=JSON.stringify([scope,offset,refresh]);
+  const current=result?.scope===requestKey?result.page:null;
+  const [error,setError]=useState('');
+  const [retry,setRetry]=useState(0);
+  const id=useId();
   useEffect(()=>{
     const controller=new AbortController();
     setResult(null);setError('');
-    page({outcome:filter || undefined,offset,limit:10},controller.signal).then(r=>{if(!controller.signal.aborted)setResult(r);})
+    const selected=previewItems?.filter(v=>!filter||v.outcome===filter);
+    const request=selected?Promise.resolve({items:selected.slice(offset,offset+RANKED_PAGE_SIZE),total:selected.length,limit:RANKED_PAGE_SIZE,offset,company_industries:previewIndustries}):page({q:query,filters,outcome:filter||undefined,offset,limit:RANKED_PAGE_SIZE},controller.signal);
+    request.then(p=>{if(!controller.signal.aborted)setResult({scope:requestKey,page:p});})
       .catch(()=>{if(!controller.signal.aborted)setError('Stored opportunities could not be loaded.');});
     return ()=>controller.abort();
-  },[refresh,filter,offset,retry]);
-  return <section className="qualification-ranked" aria-label="Ranked opportunities">
-    <h3>Ranked synthetic opportunities</h3><p>All stored assessments, independent of the business search. Qualified opportunities are ranked by conservative lower bound.</p>
-    <label htmlFor={id}>Qualification outcome</label>
-    <select id={id} value={filter} onChange={e=>{const v=e.target.value;setFilter(v==='qualified'||v==='inconclusive'||v==='rejected'?v:'');setOffset(0);}}>
-      <option value="">All outcomes</option><option value="qualified">Qualified</option><option value="inconclusive">Inconclusive</option><option value="rejected">Rejected</option>
-    </select>
-    {error && <><p role="alert" className="notice">{error}</p><button className="secondary" onClick={()=>setRetry(n=>n+1)}>Retry opportunities</button></>}
-    {!error && !result && <p role="status">Loading stored opportunities…</p>}
-    {result && <><p role="status">{result.total} current opportunity assessments</p>
-      {!result.items.length && <p>No stored opportunities in this view. Select a business and its Opportunity section to evaluate stored research.</p>}
-      <ul className="cards">{result.items.map(v=><li key={v.id}>
-        <button className="company-card" ref={b=>register(v.company_id,b)} onClick={()=>onOpen(v.company_id)}><OpportunitySummary value={v}/></button>
-        <details><summary>Qualification rationale</summary><Details value={v}/></details>
+  },[requestKey,retry,previewItems,previewIndustries]);
+  return <section className={'qualification-ranked'+(compact?' qualification-compact':'')} aria-label="Ranked opportunities" aria-busy={!current&&!error}>
+    {!compact&&<><h3>Ranked synthetic opportunities</h3><p>Qualified opportunities are ranked by conservative lower bound.</p>
+      <div className="ranked-toolbar"><label htmlFor={id}>Qualification outcome</label><select id={id} value={filter} onChange={e=>setLocalOutcome(outcomes.find(o=>o===e.target.value)??'')}><option value="">All outcomes</option>{outcomes.map(o=><option key={o} value={o}>{outcomeLabel(o)}</option>)}</select></div></>}
+    {error&&<div className="discover-empty ranked-empty"><p role="alert">{error}</p><button className="secondary" onClick={()=>setRetry(n=>n+1)}>Retry opportunities</button></div>}
+    {!error&&!current&&<div className="discover-skeleton" role="status" aria-label="Loading stored opportunities">{Array.from({length:3},(_,i)=><div key={i}><span/><span/><span/></div>)}</div>}
+    {current&&<><p className={compact?'discover-sr-only':undefined} role="status">{current.total} current opportunity assessments</p>
+      {!current.items.length&&<div className="discover-empty ranked-empty"><h3>{filter||query||filterKeys.some(k=>filters[k]!==null)?'No matching assessments':'No opportunities assessed'}</h3>{onBrowse&&<button className="secondary" onClick={onBrowse}>Browse businesses</button>}</div>}
+      <ul className="cards">{current.items.map(v=><li key={v.id} className={compact?'result-row ranked-row':undefined} data-selected={selectedId===v.company_id}>
+        <button className="company-card" aria-pressed={selectedId===v.company_id} ref={b=>register(v.company_id,b)} onClick={()=>onOpen(v.company_id)}>
+          {compact?<><BusinessAvatar id={v.company_id} name={v.business_name??'Unknown business'} industry={current.company_industries?.[v.company_id]??null}/><span className="discover-row-content"><strong>{v.business_name??'Unknown business'}</strong><span>{v.service_label}</span></span><span className="rank-meta"><OutcomeLabel value={v}/><span>{v.coverage}% coverage</span></span><span className="rank-coverage" aria-hidden="true"><span style={{width:v.coverage+'%'}}/></span></>:<OpportunitySummary value={v}/>}
+        </button>
+        {!compact&&<details><summary>Qualification rationale</summary><Details value={v}/></details>}
       </li>)}</ul>
-      {result.total > 10 && <div className="pagination"><button className="secondary" disabled={offset===0} onClick={()=>setOffset(n=>n-10)}>Previous opportunities</button>
-        <span>{offset+1}–{Math.min(offset+10,result.total)} of {result.total}</span>
-        <button className="secondary" disabled={offset+10>=result.total || offset>=10000} onClick={()=>setOffset(n=>n+10)}>Next opportunities</button></div>}
+      {current.total>RANKED_PAGE_SIZE&&<div className="pagination"><button className="secondary" disabled={offset===0} onClick={()=>setPagination({scope,offset:offset-RANKED_PAGE_SIZE})}>Previous</button><span>{offset+1}–{Math.min(offset+RANKED_PAGE_SIZE,current.total)} of {current.total}</span><button className="secondary" disabled={offset+RANKED_PAGE_SIZE>=current.total||offset>=MAX_SEARCH_OFFSET} onClick={()=>setPagination({scope,offset:offset+RANKED_PAGE_SIZE})}>Next</button></div>}
     </>}
   </section>;
 }
@@ -100,6 +125,7 @@ export function QualificationSection({companyId,onChanged}: {companyId:string;on
     <h3>Evidence-backed opportunity</h3><p>Evaluate stored synthetic research only. This does not run an audit, contact collection or model inference.</p>
     {error && <><p role="alert" className="notice">{error}</p><button className="secondary" disabled={busy} onClick={()=>{setSelection({http:'',browser:'',adaptive:''});setReload(n=>n+1);}}>Reload stored research</button></>}
     {!loaded&&!error&&<p role="status">Loading qualification scope…</p>}
+    {current&&<AssessmentBrief value={current}/>}
     {options&&loaded&&<form onSubmit={e=>{e.preventDefault();void submit();}} className="qualification-form">
       <label htmlFor={id+'-http'}>Stored HTTP audit</label><select id={id+'-http'} disabled={busy} value={selection.http} onChange={e=>setSelection({http:e.target.value,browser:'',adaptive:''})}>
         <option value="">No audit selected</option>{options.http.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select>
@@ -110,7 +136,6 @@ export function QualificationSection({companyId,onChanged}: {companyId:string;on
       <p>Existing public contact records are read automatically. Missing contact or audit data remains unknown.</p>
       <button type="submit" disabled={busy}>{busy?'Evaluating stored evidence…':'Evaluate selected synthetic records'}</button>
     </form>}
-    {current ? <><div className="company-card qualification-summary"><OpportunitySummary value={current}/></div><Details value={current}/></>
-      : loaded&&<p role="status">Never evaluated.</p>}
+    {!current&&loaded&&<p role="status">Never evaluated.</p>}
   </section>;
 }

@@ -1,0 +1,3 @@
+.business-avatar{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:5px;font-size:12px;font-weight:600;line-height:1}
+.business-avatar.business-avatar-large{width:48px;height:48px;border-radius:8px;font-size:18px}
+.business-avatar>svg,.discover-page button .business-avatar>svg{width:60%;height:60%}

@@ -98,6 +98,7 @@ class OpportunityRead(BaseModel):
 
 class OpportunityPage(BaseModel):
     items: list[OpportunityRead]
+    company_industries: dict[str, str | None] = Field(default_factory=dict)
     total: int = Field(ge=0)
     limit: int
     offset: int

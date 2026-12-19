@@ -15,3 +15,22 @@
 .compare-card h3{margin:0 0 12px;font-size:16px}
 .compare-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:720px){.result-row .company-card{padding:10px}.compare-select{margin-top:12px}.facet{flex-basis:100%}}
+
+/* Continuous corners are a workspace-wide enhancement, not a new radius scale.
+   The original border-radius remains the fallback and square edges stay square. */
+@supports (corner-shape: squircle) {
+  :where(.workspace-shell, .workspace-shell *) {
+    corner-shape: squircle;
+  }
+  /* Capsules, checked circles and quantitative tracks retain their geometry. */
+  :where(.workspace-shell) :is(
+    .discover-arrival-ideas button,
+    .compare-select:checked + .discover-check-shape,
+    .rank-coverage,
+    .ov-coverage, .ov-coverage span,
+    .ov-interval-track, .ov-interval-track span,
+    [data-corner-shape="round"]
+  ) {
+    corner-shape: round;
+  }
+}

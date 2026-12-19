@@ -9,3 +9,18 @@
 .qualification-ranked details {margin:.35rem .25rem .75rem;}
 .qualification-ranked summary,.qualification-details summary {cursor:pointer;}
 .qualification-ranked .cards>li {min-width:0;}
+
+.rank-outcome{display:inline-flex;align-items:center;gap:5px;font-weight:500}
+.rank-outcome svg{width:16px;height:16px;flex:none}
+.rank-outcome[data-outcome=qualified]{color:var(--ov-green,#34754a)}
+.rank-outcome[data-outcome=inconclusive]{color:var(--ov-amber,#854a0e)}
+.rank-outcome[data-outcome=rejected]{color:#a34545}
+.assessment-brief{display:grid;gap:12px;min-width:0;padding-block:12px;animation:assessment-reveal 180ms ease-out}
+.assessment-brief p,.assessment-brief h4,.assessment-brief ul{margin:0}
+.assessment-heading{display:grid;gap:4px}
+.assessment-heading>span:first-child,.assessment-scope{font-size:12px;color:var(--ov-muted)}
+.assessment-heading .rank-outcome{font-size:20px;font-weight:600}
+.assessment-brief details{border-top:1px solid var(--ov-line);padding-top:12px}
+.assessment-brief .qualification-summary{margin-top:12px}
+@keyframes assessment-reveal{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.assessment-brief{animation:none}}

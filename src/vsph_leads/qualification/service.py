@@ -373,20 +373,42 @@ class QualificationService:
 
     def page(self, *, company_id: str | None = None, outcome: Outcome | None = None,
              limit: int = 25, offset: int = 0, opportunity_id: str | None = None,
-             history: bool = False) -> OpportunityPage:
+             history: bool = False, q: str = '', industry: str | None = None,
+             city: str | None = None, region: str | None = None, country: str | None = None,
+             website: str | None = None) -> OpportunityPage:
         if not 1 <= limit <= 100 or not 0 <= offset <= 10000:
             raise ValueError('Invalid opportunity page bounds')
         if history and opportunity_id is None:
             raise ValueError('History must be scoped to an opportunity')
+        if any(len(v) > 200 for v in (q, industry, city, region, country) if v is not None):
+            raise ValueError('Opportunity search bounds exceeded')
+        if website not in (None, 'candidate_unverified', 'not_discovered'):
+            raise ValueError('Unsupported website filter')
         params = dict(company_id=company_id, outcome=outcome.value if outcome else None,
-                      opportunity_id=opportunity_id, limit=limit, offset=offset)
+                      opportunity_id=opportunity_id, limit=limit, offset=offset, q=q.strip(),
+                      industry=industry, city=city, region=region, country=country, website=website)
         scope = '''WITH records AS (SELECT *, ROW_NUMBER() OVER
                     (PARTITION BY opportunity_id ORDER BY evaluated_at DESC,id DESC) AS position
                     FROM opportunity_assessments),
-                    selected AS (SELECT * FROM records WHERE
-                    (:company_id IS NULL OR company_id=:company_id)
+                    selected AS (SELECT records.*, c.industry AS company_industry
+                    FROM records LEFT JOIN companies c ON c.id=records.company_id WHERE
+                    (:company_id IS NULL OR records.company_id=:company_id)
                     AND (:opportunity_id IS NULL OR opportunity_id=:opportunity_id)
-                    AND (:outcome IS NULL OR outcome=:outcome)'''
+                    AND (:outcome IS NULL OR outcome=:outcome)
+                    AND (:q='' OR instr(lower(coalesce(c.business_name,'')),lower(:q))>0
+                        OR instr(lower(coalesce(c.website_url,'')),lower(:q))>0
+                        OR instr(lower(coalesce(c.industry,'')),lower(:q))>0
+                        OR instr(lower(coalesce(c.city,'')),lower(:q))>0
+                        OR instr(lower(coalesce(c.region,'')),lower(:q))>0
+                        OR instr(lower(coalesce(c.country,'')),lower(:q))>0
+                        OR instr(lower(coalesce(json_extract(records.snapshot_json,'$.service_label'),'')),lower(:q))>0)
+                    AND (:industry IS NULL OR lower(c.industry)=lower(trim(:industry)))
+                    AND (:city IS NULL OR lower(c.city)=lower(trim(:city)))
+                    AND (:region IS NULL OR lower(c.region)=lower(trim(:region)))
+                    AND (:country IS NULL OR lower(c.country)=lower(trim(:country)))
+                    AND (:website IS NULL OR (c.id IS NOT NULL AND
+                         ((:website='candidate_unverified' AND c.website_url IS NOT NULL)
+                         OR (:website='not_discovered' AND c.website_url IS NULL))))'''
         scope += ')' if history else ' AND position=1)'
         order = ('evaluated_at DESC,id DESC' if history else
                  "CASE outcome WHEN 'qualified' THEN 0 WHEN 'inconclusive' THEN 1 ELSE 2 END,"
@@ -394,10 +416,11 @@ class QualificationService:
         with self.engine.connect() as conn:
             conn.exec_driver_sql('BEGIN')
             total = conn.execute(text(scope+' SELECT COUNT(*) FROM selected'), params).scalar_one()
-            rows = conn.execute(text(scope+' SELECT snapshot_json FROM selected ORDER BY '+order+
-                                     ' LIMIT :limit OFFSET :offset'), params).scalars().all()
-        return OpportunityPage(items=[OpportunityRead.model_validate_json(row) for row in rows],
-                               total=total, limit=limit, offset=offset)
+            rows = conn.execute(text(scope+' SELECT snapshot_json,company_id,company_industry FROM selected ORDER BY '+order+
+                                     ' LIMIT :limit OFFSET :offset'), params).all()
+        return OpportunityPage(items=[OpportunityRead.model_validate_json(row.snapshot_json) for row in rows],
+                               total=total, limit=limit, offset=offset,
+                               company_industries={row.company_id: row.company_industry for row in rows})
 
     def get(self, opportunity_id: str) -> OpportunityRead:
         page = self.page(opportunity_id=opportunity_id, limit=1)

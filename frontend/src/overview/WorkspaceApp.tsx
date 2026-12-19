@@ -9,6 +9,8 @@ import type {DraftRequest} from '../skill-draft/api';
 import './overview.css';
 import {makePreviewData, previewScenario} from './previewData';
 import {Icon} from '../ui/Icon';
+import {makeDiscoverPreview} from '../discovery/previewData';
+import {readWorkspace,workspaceUrl} from '../company-profile/profile';
 
 type Surface='overview'|'discover'|'campaigns'|'knowledge'|'assistant'|'operations';
 const destinations: {id: Surface; label: string}[] = [
@@ -33,7 +35,8 @@ const selectedCampaign=()=>{
 
 export function WorkspaceApp() {
   const [scenario] = useState(()=>previewScenario(new URL(window.location.href).searchParams.get('scenario')));
-  const [previewData] = useState(()=>window.location.pathname.replace(/\/$/,'')==='/preview'?makePreviewData(scenario):undefined);
+  const [discoverPreview] = useState(()=>window.location.pathname.replace(/\/$/,'')==='/preview' && new URL(window.location.href).searchParams.get('view')==='discover' ? makeDiscoverPreview(new URL(window.location.href).searchParams.get('scenario')) : undefined);
+  const [previewData] = useState(()=>window.location.pathname.replace(/\/$/,'')==='/preview'&&!discoverPreview?makePreviewData(scenario):undefined);
   const [previewSelection,setPreviewSelection] = useState<string|null>(null);
   const [sidebarCollapsed,setSidebarCollapsed] = useState(()=>{
     try {return window.localStorage.getItem('vsph.sidebar.collapsed')==='true';}
@@ -43,23 +46,30 @@ export function WorkspaceApp() {
     try {window.localStorage.setItem('vsph.sidebar.collapsed',String(sidebarCollapsed));}
     catch { /* Navigation still works if storage is unavailable. */ }
   },[sidebarCollapsed]);
-  const [surface, setSurface] = useState<Surface>(()=>previewData?'overview':view());
+  const [surface, setSurface] = useState<Surface>(()=>discoverPreview?'discover':previewData?'overview':view());
   const [compareOpen, setCompareOpen] = useState(false);
   const [campaignSkill,setCampaignSkill]=useState<DraftRequest|undefined>();
   const [campaignKey,setCampaignKey]=useState(0);
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
-    const pop = () => {if(previewData)return;setSurface(view());setCampaignSkill(undefined);setCampaignKey(n=>n+1);};
+    const pop = () => {if(previewData||discoverPreview)return;setSurface(view());setCampaignSkill(undefined);setCampaignKey(n=>n+1);};
     window.addEventListener('popstate', pop);
     return () => window.removeEventListener('popstate', pop);
-  }, [previewData]);
+  }, [previewData,discoverPreview]);
   function navigate(next: Surface, target?: {id: string; section: string; runId?: string}) {
+    // Preview record inspection must stay in its own fictional dataset.
+    if(!target&&(previewData||discoverPreview)&&(next==='discover'||next==='overview')&&surface!==next){
+      const url=new URL(window.location.href);url.search='';url.searchParams.set('view',next);
+      window.location.assign(url.href);return;
+    }
+    if(discoverPreview){setPreviewSelection(next==='discover'?null:'This destination is outside the read-only preview.');return;}
     if(previewData){
       const company=target&&(previewData.recent_companies.find(c=>c.id===target.id)??previewData.qualification.ranked.find(c=>c.company_id===target.id));
       setPreviewSelection(company&&target?company.business_name+' · '+target.section+(target.runId?' · '+target.runId:''):next==='overview'?null:'This destination is outside the read-only preview.');
       return;
     }
-    const url = new URL(window.location.href);
+    let url = new URL(window.location.href);
+    if(next==='discover'&&!target&&surface!==next)url=workspaceUrl(url,{...readWorkspace(url),companyId:null});
     url.searchParams.set('view',next);
     if (target) {
       setCompareOpen(false);
@@ -103,7 +113,7 @@ export function WorkspaceApp() {
       </nav>
     </aside>
     <div className="workspace-body">
-      {surface!=='overview'&&<header className="workspace-topbar"><strong>{destinations.find(item=>item.id===surface)?.label}</strong></header>}
+      {surface!=='overview'&&surface!=='discover'&&<header className="workspace-topbar"><strong>{destinations.find(item=>item.id===surface)?.label}</strong></header>}
       <div id="workspace-content" className="workspace-content" tabIndex={-1}>
     {surface==='overview'?<Overview {...callbacks} previewData={previewData} previewScenario={scenario}/>:surface==='campaigns'?
       <Campaigns key={campaignKey} initialSkill={campaignSkill} initialRunId={campaignSkill?undefined:selectedCampaign()}
@@ -111,11 +121,11 @@ export function WorkspaceApp() {
       surface==='knowledge'?<KnowledgeSection/>:
       surface==='assistant'?<AssistantSection/>:
       surface==='operations'?<OperationsSection/>:
-      <Discover compareOpen={compareOpen} setCompareOpen={setCompareOpen} onCampaign={skill=>{
+      <Discover preview={discoverPreview} compareOpen={compareOpen} setCompareOpen={setCompareOpen} onCampaign={skill=>{
         setCampaignSkill(skill);setCampaignKey(n=>n+1);navigate('campaigns');
       }}/>}
 
-      {previewData&&previewSelection&&<aside className="ov-preview-inspector" role="status"><div><strong>Preview selection</strong><p>{previewSelection}</p><small>Example only. No live record was opened.</small></div><button className="secondary" onClick={()=>setPreviewSelection(null)}>Close</button></aside>}
+      {(previewData||discoverPreview)&&previewSelection&&<aside className="ov-preview-inspector" role="status"><div><strong>Preview selection</strong><p>{previewSelection}</p><small>Example only. No live record was opened.</small></div><button className="secondary" onClick={()=>setPreviewSelection(null)}>Close</button></aside>}
       </div>
     </div>
   </div>;

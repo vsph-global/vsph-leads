@@ -72,6 +72,8 @@ def test_review_queue_persists_after_reopen(tmp_path):
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(base+'/?company='+company['id'])
                 detail = page.get_by_role('region', name='Business detail')
+                if not detail.get_by_role('button', name='Review', exact=True).is_visible():
+                    detail.get_by_role('button', name='Opportunity', exact=True).click()
                 detail.get_by_role('button', name='Review', exact=True).click()
                 review = detail.get_by_role('region', name='Review queue')
                 expect(review.get_by_text('No reviews recorded for this company.')).to_be_visible()
@@ -91,6 +93,8 @@ def test_review_queue_persists_after_reopen(tmp_path):
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(base+'/?company='+company['id'])
                 detail = page.get_by_role('region', name='Business detail')
+                if not detail.get_by_role('button', name='Review', exact=True).is_visible():
+                    detail.get_by_role('button', name='Opportunity', exact=True).click()
                 detail.get_by_role('button', name='Review', exact=True).click()
                 review = detail.get_by_role('region', name='Review queue')
                 current = review.locator('div:has(> h4:has-text("Current review"))')

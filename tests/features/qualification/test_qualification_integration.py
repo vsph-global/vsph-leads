@@ -86,7 +86,7 @@ def test_scoped_ranking_idempotent_unknown_and_restart(tmp_path, monkeypatch):
             'commercial_potential', 'contact_availability'}
         assert any(e['check_id'] == 'A-07' and e['status'] == 'finding' for e in qualified['evidence'])
         assert evaluate(client, broken) == qualified
-        other = post(client, '/api/companies/import', {'business_name': 'Unresolved fictional company'})['business']
+        other = post(client, '/api/companies/import', {'business_name': 'Unresolved fictional company', 'industry': 'Manufacturing', 'city': 'Other City'})['business']
         other_path = '/api/companies/' + other['id']
         unresolved = evaluate(client, path=other_path)
         assert unresolved['outcome'] == 'inconclusive'
@@ -96,6 +96,13 @@ def test_scoped_ranking_idempotent_unknown_and_restart(tmp_path, monkeypatch):
         results = client.get('/api/opportunities', params={'limit': 1}).json()
         assert results['total'] == 2 and results['items'] == [qualified]
         assert client.get('/api/opportunities', params={'limit': 1, 'offset': 1}).json()['items'] == [unresolved]
+        scoped = client.get('/api/opportunities', params={'q': 'UNRESOLVED', 'limit': 1}).json()
+        assert scoped['total'] == 1 and scoped['items'] == [unresolved]
+        assert scoped['company_industries'] == {other['id']: 'Manufacturing'}
+        assert client.get('/api/opportunities', params={'industry': 'manufacturing', 'city': 'Other City', 'website': 'not_discovered'}).json()['items'] == [unresolved]
+        assert client.get('/api/opportunities', params={'q': '%'}).json()['total'] == 0
+        assert client.get('/api/opportunities', params={'q': 'x'*201}).status_code == 422
+        assert client.get('/api/opportunities', params={'q': 'Unresolved', 'outcome': 'qualified'}).json()['total'] == 0
         blocked = audit(client, 'blocked')
         inconclusive = evaluate(client, blocked)
         assert inconclusive['outcome'] == 'inconclusive'
