@@ -2,7 +2,9 @@
 import ipaddress
 import re
 import unicodedata
-from urllib.parse import urlsplit
+from datetime import timezone
+from html.parser import HTMLParser
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from .contracts import Evidence
 from .flow import Lead, MAX_LIVE_LEADS
@@ -356,3 +358,163 @@ def filter_hiring_sources(leads: list[Lead], evidence: list[Evidence], role: str
             lead.field_evidence.pop('role',None)
         kept.append(lead)
     return kept,len(leads)-len(kept)
+
+
+# Deliberately separate the human-readable, ephemeral projection from raw tool
+# evidence and persisted field links. A fetch receipt, arbitrary payload value,
+# or an unrelated observation at the same URL is never a public excerpt.
+MAX_PUBLIC_EVIDENCE = 12
+MAX_PUBLIC_EXCERPT = 360
+_SECRET_TEXT = re.compile(
+    r"(?i)\b(?:bearer\s+[^\s,;]+|(?:api[_ -]?key|access[_ -]?token|authorization|password|secret)"
+    r"\s*[:=]\s*[^\s,;]+|(?:sk-(?:proj-)?|gsk_|nvapi-|AIza|gh[pousr]_)[A-Za-z0-9_-]{12,})")
+
+
+class _PublicText(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ('script', 'style', 'noscript', 'template'):
+            self.skip += 1
+
+    def handle_endtag(self, tag):
+        if tag in ('script', 'style', 'noscript', 'template') and self.skip:
+            self.skip -= 1
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.parts.append(data)
+
+
+def _public_text(value, secrets: tuple[str, ...]) -> str:
+    if not isinstance(value, str):
+        return ''
+    parser = _PublicText()
+    try:
+        parser.feed(value[:8000])
+        parser.close()
+    except ValueError:
+        return ''
+    text = ' '.join(parser.parts)
+    # Keep prose, not markup, controls, bidi overrides, or actual API keys.
+    text = ''.join(c if not unicodedata.category(c).startswith('C') else ' ' for c in text)
+    text = ' '.join(text.replace('<', ' ').replace('>', ' ').split())
+    for secret in secrets:
+        text = text.replace(secret, '[redacted]')
+    return _SECRET_TEXT.sub('[redacted]', text)
+
+
+def _window_fields(item: Evidence, text: str, possible: list[str], public: dict) -> list[str]:
+    # Do not claim that the excerpt shows a field if verification relied on a
+    # different part of the observation (such as a hidden link in payload).
+    projected = item.model_copy(update={'excerpt': text, 'payload': {}})
+    supports = []
+    for field in possible:
+        value = public[field]
+        if field == 'name':
+            matched = _name_supported(value, text)
+        elif field == 'website':
+            host = _host(value)
+            matched = bool(host and re.search(r'(?<![\w.-])(?:www\.)?' + re.escape(host) + r'(?![\w.-])', text, re.I))
+        else:
+            matched = bool(_field_support(field, value, [projected]))
+        if matched:
+            supports.append(field)
+    if 'name' in supports and item.source_url == public['source_url']:
+        supports.append('source_url')
+    return supports
+
+
+def _excerpt_url_allowed(url: str, secrets: tuple[str, ...]) -> bool:
+    # Keep legacy field sources untouched; don't duplicate links with
+    # credentials in the new excerpt payload.
+    decoded = unquote(url)
+    if any(secret in decoded for secret in secrets) or _SECRET_TEXT.search(decoded):
+        return False
+    parts = urlsplit(url)
+    credential_names = {'key', 'apikey', 'accesskey', 'secret', 'token', 'accesstoken',
+                        'refreshtoken', 'password', 'authorization', 'auth', 'signature', 'sig'}
+    return not any(re.sub(r'[^a-z]', '', name.casefold()) in credential_names
+                   for query in (parts.query, parts.fragment) for name, _ in parse_qsl(query))
+
+
+def public_evidence(public: dict, fields: dict[str, list[Evidence]],
+                    field_sources: dict[str, list[str]], secrets: tuple[str, ...] = ()) -> list[dict]:
+    """Return bounded, attributed, actual text excerpts from supported public sources.
+
+    The caller has already validated each source URL. Only IDs used to verify
+    identity or an optional field qualify, and the displayed text must itself
+    show the attributed field. No source_url-only evidence or receipt text.
+    """
+    by_id: dict[str, tuple[Evidence, list[str]]] = {}
+    for field, items in fields.items():
+        if field == 'source_url' or not public.get(field):
+            continue
+        for item in items:
+            if not item.source_url or item.source_url not in field_sources.get(field, ()) or not _excerpt_url_allowed(item.source_url, secrets):
+                continue
+            entry = by_id.setdefault(item.id, (item, []))
+            if field not in entry[1]:
+                entry[1].append(field)
+    candidates = []
+    for item, possible in by_id.values():
+        if item.tool not in ('search_public', 'extract_page', 'browser_open'):
+            continue
+        if item.observed_at.tzinfo is None:
+            continue
+        kind = 'search_snippet' if item.tool == 'search_public' else 'fetched_page'
+        observed_text = [_public_text(item.payload.get('title'), secrets), _public_text(item.excerpt, secrets)]
+        if item.tool == 'extract_page':
+            observed_text.append(_public_text(item.payload.get('description'), secrets))
+        # Search and extract windows cover long content without returning the
+        # full page. Overlap allows longer exact field values to survive a cut.
+        windows = []
+        for part in observed_text:
+            for offset in range(0, len(part), 160):
+                end = min(offset + MAX_PUBLIC_EXCERPT, len(part))
+                # Avoid attributing a value that only appears because a word
+                # was split artificially at either edge of a window.
+                start = offset
+                if start and part[start-1] != ' ':
+                    boundary = part.find(' ', start, end)
+                    if boundary != -1:
+                        start = boundary + 1
+                    else:
+                        continue
+                if end < len(part) and part[end] != ' ':
+                    boundary = part.rfind(' ', start, end)
+                    if boundary != -1:
+                        end = boundary
+                    else:
+                        continue
+                window = part[start:end].strip()
+                if window:
+                    supported = _window_fields(item, window, possible, public)
+                    if supported:
+                        windows.append((window, supported))
+                if offset + MAX_PUBLIC_EXCERPT >= len(part):
+                    break
+        # Prefer the title or excerpt that demonstrates most verified fields,
+        # and emit additional windows only when they add field coverage.
+        represented = set()
+        for window, supported in sorted(windows, key=lambda x: (-len(x[1]), -int('name' in x[1]))):
+            if set(supported) <= represented:
+                continue
+            represented.update(supported)
+            candidates.append({'url': item.source_url, 'kind': kind, 'excerpt': window,
+                'fields': supported, 'observed_at': item.observed_at.astimezone(timezone.utc).isoformat()})
+    # Protect the identity proof even when enrichment yields many attributed
+    # pages. Deduplicate exact repeated text observed by multiple search calls.
+    output = []
+    seen = set()
+    for entry in sorted(candidates, key=lambda e: -int('name' in e['fields'])):
+        key = (entry['url'], entry['kind'], entry['excerpt'], tuple(entry['fields']))
+        if key not in seen:
+            seen.add(key)
+            output.append(entry)
+        if len(output) == MAX_PUBLIC_EVIDENCE:
+            break
+    return output

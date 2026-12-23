@@ -216,6 +216,18 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             expect(source).to_have_css('outline-style','solid')
             expect(source).to_have_css('outline-width','2px')
             expect(live.get_by_text('Unsupported fabricated clinic', exact=True)).to_have_count(0)
+            evidence=live.locator('details.live-evidence')
+            expect(evidence.locator('summary')).to_have_text('Source evidence · 1 excerpt')
+            expect(evidence.locator('blockquote')).to_be_hidden()
+            evidence.locator('summary').click()
+            expect(evidence.get_by_text('Search snippet',exact=True)).to_be_visible()
+            expect(evidence.locator('blockquote')).to_contain_text(NAME)
+            expect(evidence.locator('blockquote')).to_contain_text(EMAIL)
+            expect(evidence.get_by_role('link',name='Evidence source 1: westhill.example.test (opens in new tab)')).to_have_attribute('href',URL)
+            expect(evidence.locator('.live-evidence-fields')).to_contain_text('Email')
+            expect(evidence.locator('.live-evidence-fields')).not_to_contain_text('Phone')
+            expect(evidence.get_by_text('Excerpts from this search. Saving retains the business details and source links, not these excerpts.',exact=True)).to_be_visible()
+            evidence.locator('summary').click()
             assert searches == [QUERY] and providers == ['groq']
             assert len(live_bodies) == 1
             assert live_bodies[0]['query'] == QUERY and live_bodies[0]['limit'] == 50
@@ -256,6 +268,7 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             observations = company['source_details']['observations']
             assert any(o['source_url'] == URL and o['live_details']['email'] == EMAIL
                        and o['live_details']['field_sources']['email'] == [URL] for o in observations)
+            assert all('evidence' not in o.get('live_details',{}) for o in observations)
             assert not homepage_requests
 
             prompt.fill('Retry dental clinics')

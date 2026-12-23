@@ -72,7 +72,7 @@ def test_live_research_browser(tmp_path, monkeypatch):
 
     def offline_search(self, search_query, limit=15):
         searches.append(search_query)
-        return [{'rank': 1, 'title': name, 'url': url, 'snippet': name + ', Sample City.'}]
+        return [{'rank': 1, 'title': name, 'url': url, 'snippet': name + ', Sample City. <img src=x onerror=window.evidenceInjected=true> ' + 'Public directory listing. ' * 24}]
 
     monkeypatch.setattr('vsph_leads.agent_runtime.providers.build_provider', build_fixture)
     monkeypatch.setattr('vsph_leads.agent_runtime.search.SearxngSearch.search', offline_search)
@@ -162,6 +162,25 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(live.get_by_role('link', name='Source: north-loop.example.test for '+name+' (opens in new tab)', exact=True)).to_have_attribute('href', url)
             expect(page.get_by_text('Unsupported lead', exact=True)).to_have_count(0)
             expect(live.get_by_role('link', name='Location evidence 1 (opens in new tab)', exact=True)).to_have_attribute('href',url)
+            expect(live.get_by_role('region',name='Web search results').get_by_text('1 source',exact=True)).to_be_visible()
+            evidence=live.locator('.live-evidence')
+            summary=evidence.locator(':scope > summary')
+            expect(summary).to_have_text('Source evidence · 1 excerpt')
+            expect(evidence.locator('blockquote')).not_to_be_visible()
+            summary.focus()
+            summary.press('Enter')
+            expect(evidence).to_have_attribute('open','')
+            expect(evidence.get_by_text('Search snippet',exact=True)).to_be_visible()
+            expect(evidence.get_by_role('link',name='Evidence source 1: north-loop.example.test (opens in new tab)',exact=True)).to_have_attribute('href',url)
+            expect(evidence.locator('blockquote')).to_contain_text(name+', Sample City.')
+            assert len(evidence.locator('blockquote').inner_text()) <= 360
+            expect(evidence.get_by_text('Source supports:',exact=False)).to_contain_text('Location')
+            expect(evidence.get_by_text('Saving retains the business details and source links, not these excerpts.',exact=False)).to_be_visible()
+            expect(evidence.locator('img,script')).to_have_count(0)
+            assert page.evaluate('window.evidenceInjected') is None
+            page.screenshot(path=str(tmp_path/'source-evidence-desktop.png'))
+            summary.press('Space')
+            expect(evidence.locator('blockquote')).not_to_be_visible()
             sort=live.get_by_label('Order by')
             expect(sort).to_have_css('border-radius','8px')
             sort.select_option('readiness')
@@ -213,7 +232,11 @@ def test_live_research_browser(tmp_path, monkeypatch):
             card.click()
             expect(live.get_by_role('heading',name=name,exact=True)).to_be_focused()
             expect(cards).not_to_be_visible()
+            summary.click()
+            expect(evidence.locator('blockquote')).to_be_visible()
+            assert summary.bounding_box()['height'] >= 44
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.screenshot(path=str(tmp_path/'source-evidence-mobile.png'))
             live.get_by_role('button',name='Back to results',exact=True).click()
             expect(card).to_be_focused()
             page.set_viewport_size({'width':1440,'height':900})

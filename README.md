@@ -54,7 +54,7 @@ Cloud providers can incur charges; supported models and limits depend on your ac
 ### 3. Find, review and export leads
 
 1. Enter a business search such as "dental clinics in Gorakhpur" and select Find leads.
-2. Inspect the returned businesses and source links. Missing or unsupported contact details are not invented; a live run may return no results or fewer than requested.
+2. Inspect the returned businesses and source links. Result cards show the number of distinct sources. Open **Source evidence** on the selected result to see bounded excerpts from search snippets or fetched public pages, observation dates and the fields supported by those excerpts. Excerpts are available for the current live result; saving retains verified business details and source links, not the excerpt text. Missing or unsupported contact details are not invented; a live run may return no results or fewer than requested.
 3. Save selected businesses to the local workspace. Existing stored results stay separate from preview and recorded examples.
 4. Inspect and review the stored businesses and available assessments; download displayed results as CSV or Excel (.xlsx). Public business contact values are available where supported by evidence, not guessed. Assessment snapshot exports represent the displayed assessments, not a current review decision.
 

@@ -415,3 +415,64 @@ def test_cancel_delayed_provider_no_new_work_no_new_cache_and_previous_result_su
         fresh=c.post(ROUTE,headers=signed,json={**QUERY,'request_id':str(uuid4())})
         assert fresh.json()['status']=='completed'
         assert provider_calls[-1]=='fresh'
+
+
+def test_live_evidence_only_displays_attributed_safe_actual_text(app, hardik):
+    """A mocked flow returns real verifier IDs; only attributable excerpts leave the API."""
+    from vsph_leads.agent_runtime.verify import verify_leads
+
+    _, run = hardik
+    date = datetime(2026, 12, 20, 10, 45, tzinfo=timezone.utc)
+    contact = 'https://example.test/contact'
+    token_url = 'https://example.test/office?access_token=not-for-client'
+    unrelated = 'https://unrelated.example.test/'
+    records = [
+        Evidence(id='identity',tool='search_public',source_url=SOURCE,
+                 excerpt='<b>Example Dental</b> in Example Borough. <script>secret script</script> Public.',
+                 payload={'title':'Example Dental','internal':SECRET},observed_at=date),
+        Evidence(id='detail',tool='extract_page',source_url=contact,
+                 excerpt=' '.join(['Public information']*30)+' Phone +91 98765 43210. '+SECRET+' API key: nonsense-private',
+                 payload={'title':'Example Dental','artifact_id':SECRET},observed_at=date),
+        Evidence(id='same-url-unrelated',tool='search_public',source_url=SOURCE,
+                 excerpt='Not this company. Other Practice in West Town. Other private observation.',
+                 observed_at=date),
+        Evidence(id='different-url',tool='search_public',source_url=unrelated,
+                 excerpt='Example Dental has unrelated evidence that should not leak.',observed_at=date),
+        Evidence(id='token-url',tool='extract_page',source_url=token_url,
+                 excerpt='Example Dental 123 staff',observed_at=date),
+        Evidence(id='receipt',tool='fetch_page',source_url=SOURCE,excerpt='Retrieved public page (HTTP 200)',observed_at=date),
+    ]
+    leads,_=verify_leads({'leads':[{'name':'Example Dental','source_url':SOURCE,'website':'https://example.test/',
+                                  'location':'Example Borough','phone':'+91 98765 43210','size':'123 staff'}]}, records)
+    assert len(leads)==1 and leads[0].size=='123 staff'
+    run.return_value=FlowResult(status='completed',provider='groq',model='test',leads=leads,evidence=records)
+    with client(app) as c:
+        r=c.post(ROUTE,headers=headers(c),json=QUERY)
+        assert r.status_code==200
+        lead=r.json()['leads'][0]
+        excerpts=lead['evidence']
+        assert len(excerpts)<=12 and all(0<len(e['excerpt'])<=360 for e in excerpts)
+        assert any(e['kind']=='search_snippet' and 'name' in e['fields'] and 'Example Dental' in e['excerpt'] for e in excerpts)
+        assert any(e['kind']=='fetched_page' and 'phone' in e['fields'] and '+91 98765 43210' in e['excerpt'] for e in excerpts)
+        assert all(e['observed_at']==date.isoformat() for e in excerpts)
+        assert not any(e['url'] in (unrelated,token_url) for e in excerpts)
+        joined=str(excerpts)
+        for prohibited in (SECRET,'secret script','Other private observation','unrelated evidence','Retrieved public page','nonsense-private','<b>','<script>'):
+            assert prohibited not in joined
+        assert all('source_url' not in e['fields'] or 'name' in e['fields'] for e in excerpts)
+        assert all(set(e)=={'url','kind','excerpt','fields','observed_at'} for e in excerpts)
+        cache=app.state.live_results[r.json()['run_id']]['leads'][lead['lead_id']]
+        assert 'evidence' not in cache
+
+
+def test_public_evidence_bounded_across_many_verified_candidates():
+    from vsph_leads.agent_runtime.verify import public_evidence
+
+    date=datetime(2026,12,20,tzinfo=timezone.utc)
+    samples=[Evidence(id=f'source-{i}',tool='search_public',source_url=f'https://site{i}.example.test/',
+             excerpt=f'Example Dental public listing {i}',observed_at=date) for i in range(30)]
+    public={'name':'Example Dental','source_url':samples[0].source_url}
+    urls=[e.source_url for e in samples][:15]
+    result=public_evidence(public,{'name':samples},{'name':urls})
+    assert len(result)==12
+    assert all(e['url'] in urls and e['kind']=='search_snippet' for e in result)

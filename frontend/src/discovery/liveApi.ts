@@ -1,7 +1,10 @@
 const endpoint = '/api/discovery/live';
 
 const contactFields = ['location', 'website', 'phone', 'email', 'person', 'role', 'linkedin', 'instagram', 'size'] as const;
-export type LiveLead = {name: string; source_url: string; lead_id?: string;field_sources?:Record<string,string[]>} & Partial<Record<typeof contactFields[number], string | null>>;
+const evidenceFields = ['name', 'source_url', ...contactFields] as const;
+export type LiveEvidenceField = typeof evidenceFields[number];
+export type LiveEvidence = {url:string; kind:'search_snippet'|'fetched_page'; excerpt:string; fields:LiveEvidenceField[]; observed_at:string};
+export type LiveLead = {name: string; source_url: string; lead_id?: string;field_sources?:Record<string,string[]>;evidence?:LiveEvidence[]} & Partial<Record<typeof contactFields[number], string | null>>;
 export type LiveStatus = {enabled: boolean; provider: string|null; model: string|null; reason: string|null};
 export type LiveSearchMetrics = {proposedCount:number|null;verifiedCount:number|null;rejectedCount:number|null;searchCalls:number|null;stopReason:'model_finished'|null};
 export type LiveSearchResult = {leads: LiveLead[]; runId: string|null; provider:string|null; model:string|null; requestedCount:number|null;metrics:LiveSearchMetrics|null};
@@ -18,9 +21,25 @@ export function webUrl(value: unknown): value is string {
   } catch { return false; }
 }
 
+const isEvidence = (value:unknown):value is LiveEvidence => record(value) && webUrl(value.url) &&
+  (value.kind==='search_snippet'||value.kind==='fetched_page') && typeof value.excerpt==='string' && Boolean(value.excerpt.trim()) && [...value.excerpt].length<=360 &&
+  Array.isArray(value.fields) && value.fields.length>0 && value.fields.length<=evidenceFields.length && value.fields.every(field=>evidenceFields.includes(field)) &&
+  typeof value.observed_at==='string' && value.observed_at.length<=40 && Number.isFinite(Date.parse(value.observed_at));
+
 const isLead = (value: unknown): value is LiveLead => record(value) && typeof value.name === 'string' && Boolean(value.name.trim()) &&
   webUrl(value.source_url) && (value.lead_id === undefined || identifier(value.lead_id)) &&
   contactFields.every(key => value[key] == null || typeof value[key] === 'string') && (value.field_sources===undefined || record(value.field_sources)&&Object.values(value.field_sources).every(urls=>Array.isArray(urls)&&urls.every(webUrl)));
+
+// Excerpts are ancillary. A malformed optional item must not destroy a verified
+// lead, and a field can only be attributed to its already verified source URL.
+function withEvidence(lead:LiveLead):LiveLead {
+  const {evidence,...base}=lead;
+  if(!Array.isArray(evidence)||evidence.length>12)return base;
+  return {...base,evidence:evidence.filter(isEvidence).flatMap(item=>{
+    const fields=[...new Set(item.fields)].filter(field=>field!=='source_url'&&Boolean(lead[field]?.trim())&&lead.field_sources?.[field]?.includes(item.url));
+    return fields.length?[{...item,fields}]:[];
+  })};
+}
 
 export async function liveStatus(signal: AbortSignal): Promise<LiveStatus> {
   const r = await fetch(endpoint, {signal, cache: 'no-store', redirect: 'error'});
@@ -98,7 +117,7 @@ export async function searchLive(query: string, signal: AbortSignal, limit=25, r
   const requestedCount=typeof value.requested_count==='number'&&Number.isInteger(value.requested_count)&&value.requested_count>=1&&value.requested_count<=50?value.requested_count:null;
   const count=(candidate:unknown)=>typeof candidate==='number'&&Number.isSafeInteger(candidate)&&candidate>=0?candidate:null;
   const metrics:LiveSearchMetrics={proposedCount:count(value.proposed_count),verifiedCount:count(value.verified_count)===value.leads.length?value.leads.length:null,rejectedCount:count(value.rejected_count),searchCalls:count(value.search_calls),stopReason:value.stop_reason==='model_finished'?'model_finished':null};
-  return {leads:value.leads, runId:identifier(value.run_id)?value.run_id:null, provider:value.provider??null, model:value.model??null, requestedCount,metrics:Object.values(metrics).some(item=>item!==null)?metrics:null};
+  return {leads:value.leads.map(withEvidence), runId:identifier(value.run_id)?value.run_id:null, provider:value.provider??null, model:value.model??null, requestedCount,metrics:Object.values(metrics).some(item=>item!==null)?metrics:null};
 }
 
 export async function cancelLive(requestId:string,signal:AbortSignal):Promise<'cancel_requested'|'finished'> {

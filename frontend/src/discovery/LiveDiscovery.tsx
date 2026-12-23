@@ -35,12 +35,14 @@ function providerDescription(status:LiveStatus|null) {
 }
 
 const leadKey=(lead:LiveLead)=>lead.lead_id??JSON.stringify([lead.source_url,lead.name]);
+const sourceCount=(lead:LiveLead)=>new Set([lead.source_url,...Object.values(lead.field_sources??{}).flat()]).size;
+const evidenceLabels = {name:'Business name',source_url:'Source',...fields};
 
 function LeadCard({lead,active,selectable,checked,saved,locked,onToggle,onInspect,preview,industry}: {lead:LiveLead;preview:boolean;industry:string|null;active:boolean;selectable:boolean;checked:boolean;saved:boolean;locked:boolean;onToggle:()=>void;onInspect:(button:HTMLButtonElement)=>void}) {
   return <li className="result-row live-card-row" data-selected={active}>
     {selectable?<label className="discover-compare-toggle"><input className="compare-select" type="checkbox" checked={checked} disabled={saved||locked} aria-label={'Select '+lead.name+' to save'} onChange={onToggle}/><span className="discover-check-shape" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" focusable="false"><path d="M3.5 8.1l3 3 6-6" pathLength="1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span></label>:<span/>}
     <button type="button" className="company-card" aria-pressed={active} onClick={e=>onInspect(e.currentTarget)}>
-      <BusinessAvatar id={leadKey(lead)} name={lead.name} industry={industry}/><span className="discover-row-content"><strong>{lead.name}</strong><span className="discover-row-meta"><span>{lead.location||'Location not found'}</span><span className="discover-domain" title={new URL(lead.source_url).hostname}>{preview?'Example directory':new URL(lead.source_url).hostname}</span>{saved&&<span className="live-card-saved">Saved</span>}</span></span>
+      <BusinessAvatar id={leadKey(lead)} name={lead.name} industry={industry}/><span className="discover-row-content"><strong>{lead.name}</strong><span className="discover-row-meta"><span>{lead.location||'Location not found'}</span><span className="discover-domain" title={new URL(lead.source_url).hostname}>{preview?'Example directory':`${sourceCount(lead)} ${sourceCount(lead)===1?'source':'sources'}`}</span>{saved&&<span className="live-card-saved">Saved</span>}</span></span>
     </button>
   </li>;
 }
@@ -53,6 +55,13 @@ function LeadDetails({lead,heading,onBack,preview,industry}: {lead:LiveLead;head
     <div className="live-detail-identity"><BusinessAvatar id={leadKey(lead)} name={lead.name} industry={industry} large/><div><h4 ref={heading} tabIndex={-1}>{lead.name}</h4>{lead.location&&<p>{lead.location}</p>}</div></div>
     {preview?<span className="live-source" aria-label={'Example source: '+host+' for '+lead.name}><Icon name="evidence"/>{host}</span>:<a className="live-source" href={lead.source_url} target="_blank" rel="noopener noreferrer" aria-label={'Source: '+host+' for '+lead.name+' (opens in new tab)'}><Icon name="evidence"/>{host}</a>}
     <section className="live-detail-fields" aria-label="Business details"><h5>Business details</h5>{details.length===0?<p>No additional business details were verified.</p>:<dl>{details.map(key=><div key={key}><dt>{fields[key]}</dt><dd>{!preview&&['website','linkedin','instagram'].includes(key)&&webUrl(lead[key])?<a href={lead[key]} target="_blank" rel="noopener noreferrer">{lead[key]}</a>:lead[key]}{!preview&&lead.field_sources?.[key]?.map((url,index)=><a key={url} className="live-field-source" href={url} target="_blank" rel="noopener noreferrer" aria-label={fields[key]+' evidence '+(index+1)+' (opens in new tab)'}>Source {lead.field_sources![key].length>1?index+1:''}</a>)}</dd></div>)}</dl>}</section>
+    {!preview&&<details className="live-evidence" key={leadKey(lead)}><summary>Source evidence{lead.evidence?.length?` · ${lead.evidence.length} ${lead.evidence.length===1?'excerpt':'excerpts'}`:''}</summary>
+      {lead.evidence?.length?<><p>Excerpts from this search. Saving retains the business details and source links, not these excerpts.</p><ul>{lead.evidence.map((item,index)=><li key={`${item.url}-${item.kind}-${index}`}>
+        <div className="live-evidence-meta"><strong>{item.kind==='search_snippet'?'Search snippet':'Fetched page'}</strong><time dateTime={item.observed_at} title={item.observed_at}>{item.observed_at.slice(0,10)}</time></div>
+        <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Evidence source ${index+1}: ${new URL(item.url).hostname} (opens in new tab)`}>{item.url}</a>
+        <blockquote>{item.excerpt}</blockquote><p className="live-evidence-fields">Source supports: {item.fields.map(field=>evidenceLabels[field]).join(', ')}</p>
+      </li>)}</ul></>:<p>No text excerpts were retained for this result. Review the source links above.</p>}
+    </details>}
   </section>;
 }
 

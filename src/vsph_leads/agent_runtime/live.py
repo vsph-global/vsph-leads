@@ -14,6 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from .router import _env, _error
 from .contracts import ProviderError, provider_failure_reason, PROVIDER_FAILURE_REASONS
 from .flow import DEFAULT_LIVE_LEADS, MAX_LIVE_LEADS
+from .verify import public_evidence
 
 router = APIRouter()
 _live_job = Lock()
@@ -215,6 +216,7 @@ def _execute_live(request, query, env, provider, model, mode, limit, control):
         leads = []
         verified = {}
         evidence = {item.id: item for item in result.evidence}
+        key_secrets = tuple(value for name, value in env.items() if name.endswith('_API_KEY') and value)
         for lead in result.leads[:limit]:
             if control.signal.is_set():
                 return finish(_cancelled())
@@ -229,6 +231,7 @@ def _execute_live(request, query, env, provider, model, mode, limit, control):
                                     if eid in evidence and _browser_link(evidence[eid].source_url)]
             # Runtime verifies each field. Retain the verified evidence links,
             # not model notes, raw page text, credentials, or provider traces.
+            # Human-readable excerpts are separately bounded and ephemeral.
             core = [e for e in fields.get('name', []) if e.source_url == links['source_url']]
             source = [e for e in fields.get('source_url', []) if e.source_url == links['source_url']]
             if not core or not source:
@@ -239,7 +242,8 @@ def _execute_live(request, query, env, provider, model, mode, limit, control):
             lead_id = uuid4().hex
             field_sources = {field: sorted({e.source_url for e in items})[:15]
                              for field, items in fields.items() if public.get(field) and items}
-            leads.append({**public, 'lead_id': lead_id, 'field_sources': field_sources})
+            excerpts = public_evidence(public, fields, field_sources, key_secrets)
+            leads.append({**public, 'lead_id': lead_id, 'field_sources': field_sources, 'evidence': excerpts})
             verified[lead_id] = {**public, 'field_sources': field_sources,
                 'observed_at': core[0].observed_at.astimezone(timezone.utc).isoformat()}
         run_id = str(uuid4())

@@ -26,3 +26,28 @@ test('hiring evidence must support employer and role, not just a generic employe
     return true;
   });
 });
+
+
+test('bounded public evidence is accepted, legacy results stay valid, unsafe malformed evidence is ignored without losing leads', async t=>{
+  const url='https://north-loop.example.test/about';
+  const lead={name:'North Loop Sample Dental',source_url:url,field_sources:{name:[url]}};
+  const evidence={url,kind:'search_snippet',excerpt:'North Loop Sample Dental: literal <img> text',fields:['name'],observed_at:'2026-12-23T05:00:00+00:00'};
+  let returned={...lead,evidence:[evidence]};
+  t.mock.method(globalThis,'fetch',async path=>path==='/api/session'?Response.json({csrf_token:'fixture'}):Response.json({status:'completed',leads:[returned]}));
+  const run=()=>searchLive('Sample dental',new AbortController().signal,25);
+  assert.deepEqual((await run()).leads[0].evidence,[evidence]);
+  returned=lead;
+  assert.equal((await run()).leads[0].evidence,undefined);
+  for(const invalid of [{...evidence,url:'javascript:alert(1)'},{...evidence,kind:'provider_notes'},{...evidence,excerpt:'x'.repeat(361)},{...evidence,fields:['unknown']},{...evidence,observed_at:'not-a-date'}]){
+    returned={...lead,evidence:[invalid]};
+    const [retained]=(await run()).leads;
+    assert.equal(retained.name,lead.name);
+    assert.deepEqual(retained.evidence,[]);
+  }
+  returned={...lead,evidence:[{...evidence,fields:['name','location','source_url']}]};
+  assert.deepEqual((await run()).leads[0].evidence,[evidence]);
+  returned={...lead,evidence:[{...evidence,url:'https://unassociated.example.test/'}]};
+  assert.deepEqual((await run()).leads[0].evidence,[]);
+  returned={...lead,evidence:Array.from({length:13},()=>evidence)};
+  assert.equal((await run()).leads[0].evidence,undefined);
+});
