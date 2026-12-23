@@ -11,6 +11,8 @@ from fastapi import APIRouter, Request
 from starlette.concurrency import run_in_threadpool
 
 from .router import _env, _error
+from .contracts import ProviderError, provider_failure_reason, PROVIDER_FAILURE_REASONS
+from .flow import DEFAULT_LIVE_LEADS, MAX_LIVE_LEADS
 
 router = APIRouter()
 _live_job = Lock()
@@ -71,16 +73,21 @@ def _browser_link(value: str | None) -> str | None:
         return None
 
 
-def _run_live(query, env, provider_name, model, mode):
+def _run_live(query, env, provider_name, model, mode, limit):
     from .contracts import RunLimits
     from .flow import run_discovery
     from .providers import build_provider
     from .search import SearxngSearch
 
     provider = build_provider(provider_name, env, model=model, mode=mode)
+    # A larger requested result needs space for up to 50 verified JSON rows.
+    # This changes only this explicit live run, not connection probes or the
+    # legacy experiment, and does not retry or switch providers.
+    if limit > 15 and hasattr(provider, 'max_tokens'):
+        provider.max_tokens = max(provider.max_tokens, 8192)
     search = SearxngSearch(env.get('SEARXNG_URL', 'http://127.0.0.1:8888'))
     return run_discovery(query, provider, provider_name, provider.model, search,
-        limits=RunLimits(max_steps=32, max_tool_calls=40))
+        limits=RunLimits(max_steps=32, max_tool_calls=40), limit=limit)
 
 
 _cache_lock = Lock()
@@ -100,19 +107,23 @@ def _cache(request):
     return cache
 
 
-def _execute_live(request, query, env, provider, model, mode):
+def _execute_live(request, query, env, provider, model, mode, limit):
     if not _live_job.acquire(blocking=False):
         return _error(429, 'live_search_busy', 'A live search is already running. Try again when it finishes.')
     try:
-        result = _run_live(query, env, provider, model, mode)
+        result = _run_live(query, env, provider, model, mode, limit)
         if result.status != 'completed':
-            reason = ('search_unavailable' if result.reason == 'search_unavailable' else
-                      'provider_rate_limited' if 'HTTP 429' in (result.reason or '') else 'live_search_failed')
+            reason = result.reason or ''
+            if reason.startswith('provider_error: '):
+                reason = provider_failure_reason(reason)
+            elif reason not in PROVIDER_FAILURE_REASONS | {
+                    'search_unavailable', 'step_budget', 'tool_budget', 'no_progress', 'no_action', 'invalid_final'}:
+                reason = 'live_search_failed'
             return {'status': 'failed', 'reason': reason, 'leads': []}
         leads = []
         verified = {}
         evidence = {item.id: item for item in result.evidence}
-        for lead in result.leads[:15]:
+        for lead in result.leads[:limit]:
             links = {name: _browser_link(getattr(lead, name)) for name in _LINK_FIELDS}
             if not links['source_url']:
                 continue
@@ -145,7 +156,10 @@ def _execute_live(request, query, env, provider, model, mode):
             cache[run_id] = {'created': monotonic(), 'query': query, 'provider': result.provider,
                              'model': result.model, 'leads': verified}
         return {'status': 'completed', 'reason': None, 'leads': leads, 'run_id': run_id,
-                'provider': result.provider, 'model': result.model}
+                'provider': result.provider, 'model': result.model,
+                'requested_count': limit, 'returned_count': len(leads)}
+    except ProviderError as exc:
+        return {'status': 'failed', 'reason': provider_failure_reason(exc), 'leads': []}
     except Exception:
         return _error(502, 'live_search_failed', 'Live discovery could not complete. Try again later.')
     finally:
@@ -169,15 +183,18 @@ async def live_search(request: Request):
         body = await request.json()
     except ValueError:
         body = None
-    if not isinstance(body, dict) or set(body) != {'query'}:
+    if not isinstance(body, dict) or 'query' not in body or not set(body) <= {'query', 'limit'}:
         return _error(422, 'invalid_input', 'Enter a public business search between 3 and 240 characters.')
     query = body['query']
     if not isinstance(query, str) or not 3 <= len(query.strip()) <= 240:
         return _error(422, 'invalid_input', 'Enter a public business search between 3 and 240 characters.')
+    limit = body.get('limit', DEFAULT_LIVE_LEADS)
+    if type(limit) is not int or not 1 <= limit <= MAX_LIVE_LEADS:
+        return _error(422, 'invalid_input', 'Choose a requested count between 1 and 50.')
     runtime_env = {'SEARXNG_URL': env.get('SEARXNG_URL', 'http://127.0.0.1:8888')}
     if key:
         runtime_env[PROVIDERS[provider]['key_env']] = key
-    return await run_in_threadpool(_execute_live, request, query.strip(), runtime_env, provider, model, mode)
+    return await run_in_threadpool(_execute_live, request, query.strip(), runtime_env, provider, model, mode, limit)
 
 
 @router.post('/api/discovery/live/save')
@@ -192,7 +209,7 @@ async def live_save(request: Request):
         return _error(422, 'invalid_input', 'Select results from one live search.')
     run_id, ids = body['run_id'], body['lead_ids']
     if (not isinstance(run_id, str) or not 1 <= len(run_id) <= 64
-            or not isinstance(ids, list) or not 1 <= len(ids) <= 15
+            or not isinstance(ids, list) or not 1 <= len(ids) <= MAX_LIVE_LEADS
             or any(not isinstance(i, str) or not 1 <= len(i) <= 64 for i in ids)
             or len(set(ids)) != len(ids)):
         return _error(422, 'invalid_input', 'Select results from one live search.')

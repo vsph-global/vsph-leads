@@ -103,8 +103,10 @@ def _field_support(field: str, value: str, evidence: list[Evidence]) -> list[str
     return []
 
 
-def verify_leads(final: dict | None, evidence: list[Evidence]) -> tuple[list[Lead], int]:
+def verify_leads(final: dict | None, evidence: list[Evidence], limit: int = 50) -> tuple[list[Lead], int]:
     """Keep leads whose core fields are evidence-backed; drop unsupported optional fields."""
+    if type(limit) is not int or not 1 <= limit <= 50:
+        raise ValueError('Requested lead count must be between 1 and 50.')
     if not isinstance(final, dict) or not isinstance(final.get('leads'), list):
         return [], 0
     by_url: dict[str, list[Evidence]] = {}
@@ -192,4 +194,4 @@ def verify_leads(final: dict | None, evidence: list[Evidence]) -> tuple[list[Lea
         seen.add(key)
         leads.append(lead)
     leads.sort(key=lambda lead: (lead.name.lower(), lead.website or ''))
-    return leads[:15], rejected
+    return leads[:limit], rejected

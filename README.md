@@ -29,7 +29,7 @@ The default database is `~/.vsph-leads/workspace.sqlite3` (under your Windows us
 
 ## Live lead generation (bring your own key)
 
-Live discovery uses the agent runtime to search public sources and return grounded business results. **Discover** opens directly to **Web search**. Enter a business type and location and select **Find leads**. Use the compact result filters to require available website, phone, email or LinkedIn details; changing these filters does not run another web search. Switch to **Saved businesses** in the same screen to view or search local records without contacting a provider.
+Live discovery uses the agent runtime to search public sources and return grounded business results. **Discover** opens directly to **Web search**. Enter a business type and location, choose a lead target (25 by default, up to 50), and select **Find leads**. This is a target, not a guaranteed count: the bounded research run may return fewer businesses that can actually be verified. Use the compact result filters to require available website, phone, email or LinkedIn details; changing these filters does not run another web search. Switch to **Saved businesses** in the same screen to view or search local records without contacting a provider.
 
 ### 1. Start a local search service
 
@@ -43,13 +43,13 @@ On later sessions, run `docker start vsph-searxng` instead of creating another c
 
 ### 2. Choose your own provider and model
 
-Open **Model provider settings** from Live discovery or workspace settings. Choose your provider, paste your API key, and select **Save API key**. Then enter a model ID or select **Discover models**, choose the model, and select **Save model**. All normal setup happens in the application; no configuration files are needed.
+Open **Model provider settings** from Live discovery or workspace settings. Choose your provider, paste your API key, and select **Save API key**. Then enter a model ID or select **Discover models**, choose the model, and select **Save model**. All normal setup happens in the application; no configuration files are needed. You can save keys for different providers and explicitly switch between saved providers in Settings. The app retains each provider’s chosen model and tool-calling mode. Switching does not call a provider or fall back to another account; a session-only key must be entered again after the app restarts.
 
 Supported providers: Groq, Google Gemini, OpenAI, NVIDIA, OpenRouter, FreeAI, Kilo Gateway and local Ollama. Ollama requires no API key; run it at `http://127.0.0.1:11434`, select **Connect Ollama** and choose an installed model.
 
 On supported Windows devices, **Remember key on this device** is selected by default and keeps the key in secure device storage. Uncheck it if you prefer a session-only key. On other systems, the key stays only in server memory for the current session and must be entered again after restarting. A saved key is never returned to the browser. The optional connection test makes one small model request; use **Advanced** to change tool calling for models that require JSON actions instead of native function calls.
 
-Cloud providers can incur charges; supported models and limits depend on your account. No provider requests are made merely by starting the application or browsing stored leads. Explicit search/connection operations use the configured account without automatically switching providers.
+Cloud providers can incur charges; supported models and limits depend on your account. No provider requests are made merely by starting the application or browsing stored leads. Explicit search/connection operations use the configured account without automatically switching providers. Provider failures distinguish invalid keys, access, model or request problems, rate limits, timeouts and temporary service issues from a local SearXNG search-service failure. No external error body or credential is displayed.
 
 ### 3. Find, review and export leads
 

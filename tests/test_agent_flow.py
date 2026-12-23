@@ -78,16 +78,18 @@ def test_validate_leads_is_deterministic_and_dedupes():
     assert rejected == 0
 
 
-def test_validate_leads_caps_at_fifteen():
+def test_validate_leads_caps_at_fifty_and_respects_explicit_smaller_count():
     now = datetime(2026, 12, 17, tzinfo=timezone.utc)
-    names = [f'Biz {i:02d} Dental' for i in range(18)]
+    names = [f'Biz {i:02d} Dental' for i in range(55)]
     evidence = [Evidence(id='e1', tool='search_public', source_url='https://example.test/a', observed_at=now, excerpt=' '.join(names))]
     final = {'leads': [{'name': name, 'source_url': 'https://example.test/a'} for name in names]}
 
     leads, rejected = validate_leads(final, evidence)
 
-    assert len(leads) == 15
+    assert len(leads) == 50
     assert rejected == 0
+    smaller, _ = validate_leads(final, evidence, limit=3)
+    assert len(smaller) == 3
 
 
 def test_validate_leads_rejects_missing_source_and_bad_website():
@@ -247,3 +249,33 @@ def test_failed_page_cannot_support_extracted_lead():
     result = extract_tool(fetcher).handler(ExtractArgs(artifact_id='a'))
     assert result.status == 'error'
     assert result.evidence == []
+
+def test_flow_uses_multiple_explicit_pages_and_respects_requested_count():
+    calls = []
+    rows = [{'name':f'Fixture Clinic {i:02d}', 'source_url':f'https://clinic-{i}.test/'}
+            for i in range(30)]
+
+    class PagedSearch:
+        def search(self, query, limit=15, page=1):
+            calls.append((query, limit, page))
+            return [{'rank':i+1,'title':row['name'],'url':row['source_url'],'snippet':row['name']}
+                    for i,row in enumerate(rows[(page-1)*15:page*15])]
+
+    query = 'dental clinics in fixture town'
+    provider = ScriptedProvider([
+        ModelResponse(actions=[ActionProposal(tool='search_public', args={'query':query,'page':1})]),
+        ModelResponse(actions=[ActionProposal(tool='search_public', args={'query':query,'page':2})]),
+        ModelResponse(final={'leads':rows}),
+    ])
+    original = provider.complete
+    prompts = []
+    def complete(request):
+        prompts.append(request.messages[0]['content'])
+        return original(request)
+    provider.complete = complete
+    result = run_discovery(query, provider, 'fixture','fixture-model',PagedSearch(),limit=25)
+    assert result.status == 'completed'
+    assert result.requested_count == 25 and len(result.leads)==25
+    assert calls == [(query,15,1),(query,15,2)]
+    assert 'Requested count: 25' in prompts[0]
+    assert result.tool_calls == 2 and result.steps == 3

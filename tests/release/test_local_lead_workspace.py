@@ -126,7 +126,7 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
         try:
             context = browser.new_context(viewport={'width': 1440, 'height': 900},
                                           accept_downloads=True)
-            blocked, posts, errors = [], [], []
+            blocked, posts, errors, live_bodies = [], [], [], []
 
             def dispatch(route):
                 request = route.request
@@ -139,6 +139,8 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
                            if k in ('content-type', 'origin', 'sec-fetch-site', 'x-csrf-token')}
                 if request.method not in ('GET', 'HEAD'):
                     posts.append(path)
+                if request.method == 'POST' and path == '/api/discovery/live':
+                    live_bodies.append(request.post_data_json)
                 response = api.request(request.method, path, headers=headers,
                                        content=request.post_data_buffer)
                 return route.fulfill(status=response.status_code, body=response.content,
@@ -198,11 +200,16 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             expect(live.get_by_role('button', name='Find leads', exact=True)).to_be_enabled()
             expect(live.get_by_role('button', name=re.compile(r'^(Open )?[Pp]rovider settings$'))).to_have_count(0)
             expect(live.get_by_text('Provider ready · Groq', exact=True)).to_have_count(0)
+            target = live.get_by_label('Target number of leads', exact=True)
+            expect(target).to_have_value('25')
+            target.select_option('50')
             live.get_by_role('button', name='Find leads', exact=True).click()
             expect(live.get_by_role('heading', name=NAME, exact=True)).to_be_visible(timeout=20_000)
             expect(live.get_by_role('link', name='Source: westhill.example.test for '+NAME+' (opens in new tab)')).to_have_attribute('href', URL)
             expect(live.get_by_text('Unsupported fabricated clinic', exact=True)).to_have_count(0)
             assert searches == [QUERY] and providers == ['groq']
+            assert live_bodies == [{'query': QUERY, 'limit': 50}]
+            expect(live.get_by_text('1 of 50 requested leads found. Only results supported by sources are shown.', exact=True)).to_be_visible()
             assert api.get('/api/companies').json()['total'] == 0
 
             # Verified evidence reaches the actual downloads. Contact share is explicit.

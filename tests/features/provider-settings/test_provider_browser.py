@@ -116,3 +116,105 @@ def test_settings_ui_explicit_mocked_preflight(tmp_path, monkeypatch):
                 assert len(writes) == 4
             finally:
                 browser.close()
+
+
+def test_switch_saved_providers_without_repasting(tmp_path, monkeypatch):
+    """Two independently saved configurations, switching and key expiry through the real UI/API."""
+    from contextlib import ExitStack
+    import vsph_leads.app as application
+
+    db=tmp_path/'saved-providers.db'
+    initialize(db)
+    for env in ('GROQ_API_KEY','GEMINI_API_KEY','GOOGLE_API_KEY'):
+        monkeypatch.delenv(env,raising=False)
+    base='http://127.0.0.1:8765'
+    keys=('fixture-groq-key-for-ui-only','fixture-gemini-key-for-ui-only')
+    with ExitStack() as stack, sync_playwright() as p:
+        app=application.create_app(db,8765)
+        api=stack.enter_context(TestClient(app,base_url=base))
+        browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+        try:
+            page=browser.new_page(viewport={'width':390,'height':844})
+            external=[]; writes=[]; errors=[]
+            page.on('pageerror',lambda e:errors.append(str(e)))
+            def dispatch(route):
+                req=route.request
+                if not req.url.startswith(base+'/'):
+                    external.append(req.url);route.abort();return
+                url=urlsplit(req.url)
+                path=url.path+('?' + url.query if url.query else '')
+                if req.method not in ('GET','HEAD'):
+                    writes.append(path)
+                headers={k:v for k,v in req.all_headers().items() if k in ('content-type','origin','sec-fetch-site','x-csrf-token')}
+                response=api.request(req.method,path,headers=headers,content=req.post_data_buffer)
+                route.fulfill(status=response.status_code,body=response.content,content_type=response.headers.get('content-type','application/octet-stream'))
+            page.route('**/*',dispatch)
+            page.goto(base+'/?view=settings')
+            panel=page.get_by_role('region',name='Model provider settings')
+            provider=panel.get_by_label('Provider',exact=True)
+            secret=panel.get_by_label('API key',exact=True)
+            model=panel.get_by_label('Model ID',exact=True)
+            remember=panel.get_by_role('checkbox',name='Remember key on this device')
+            def save(provider_id,key,model_id):
+                provider.select_option(provider_id)
+                if remember.count(): remember.uncheck()
+                secret.fill(key)
+                panel.get_by_role('button',name='Save API key',exact=True).click()
+                expect(panel.get_by_text('API key saved.',exact=True)).to_be_visible()
+                model.fill(model_id)
+                panel.get_by_role('button',name='Save model',exact=True).click()
+                expect(panel.get_by_text('Provider and model saved. Ready to run research.',exact=True)).to_be_visible()
+            save('groq',keys[0],'groq-fixture-model')
+            panel.get_by_text('Advanced',exact=True).click()
+            mode=panel.get_by_label('Tool calling')
+            mode.select_option('json')
+            panel.get_by_role('button',name='Save tool calling').click()
+            expect(panel.get_by_role('button',name='Save tool calling')).to_be_disabled()
+            save('gemini',keys[1],'gemini-fixture-model')
+            expect(provider.locator('option[value=groq]')).to_have_text('Groq · Saved')
+            expect(provider.locator('option[value=gemini]')).to_have_text('Google Gemini · Active')
+            provider.select_option('groq')
+            expect(panel.locator('.provider-current')).to_have_text('Active provider: Google Gemini · gemini-fixture-model')
+            expect(panel.locator('.saved-provider')).to_contain_text('groq-fixture-model · JSON actions')
+            expect(secret).to_have_value('')
+            before=len(writes)
+            panel.get_by_role('button',name='Use saved provider',exact=True).click()
+            expect(panel.locator('.provider-current')).to_have_text('Active provider: Groq · groq-fixture-model')
+            expect(model).to_have_value('groq-fixture-model')
+            expect(mode).to_have_value('json')
+            assert writes[before:]==['/api/provider-settings/activate']
+            page.reload()
+            expect(model).to_have_value('groq-fixture-model')
+            provider.select_option('gemini')
+            before=len(writes)
+            panel.get_by_role('button',name='Use saved provider',exact=True).click()
+            expect(panel.locator('.provider-current')).to_have_text('Active provider: Google Gemini · gemini-fixture-model')
+            expect(model).to_have_value('gemini-fixture-model')
+            assert writes[before:]==['/api/provider-settings/activate']
+            # An explicit connection test can fail without failing local setup or exposing raw provider details.
+            from vsph_leads.provider_settings.adapters import ProviderFailure
+            def reject_probe(_settings): raise ProviderFailure('model_not_found')
+            monkeypatch.setattr(app.state.provider_settings,'_runtime_probe',reject_probe)
+            panel.get_by_role('button',name='Test connection',exact=True).click()
+            expect(panel.get_by_role('alert')).to_have_text('Connection test failed. The provider could not find this model. Check the model ID or discover available models.')
+            expect(panel.get_by_text('model_not_found',exact=True)).to_have_count(0)
+            # New application service for the same workspace retains non-secret profiles only.
+            api=stack.enter_context(TestClient(application.create_app(db,8765),base_url=base))
+            page.reload()
+            expect(panel.get_by_text('Session key is not available. Paste it again to use this provider.',exact=True)).to_be_visible()
+            expect(model).to_have_value('gemini-fixture-model')
+            expect(model).to_be_disabled()
+            provider.select_option('groq')
+            expect(provider.locator('option[value=groq]')).to_have_text('Groq · Key required')
+            panel.get_by_role('button',name='Use saved provider',exact=True).click()
+            expect(panel.locator('.provider-current')).to_have_text('Active provider: Groq · groq-fixture-model')
+            expect(model).to_have_value('groq-fixture-model')
+            expect(model).to_be_disabled()
+            body=page.locator('body').inner_text()
+            status=api.get('/api/provider-settings').text
+            storage=page.evaluate('JSON.stringify([localStorage,sessionStorage])')
+            assert all(k not in body+status+storage for k in keys)
+            assert not external and not errors
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        finally:
+            browser.close()

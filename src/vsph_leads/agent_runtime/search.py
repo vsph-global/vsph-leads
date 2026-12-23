@@ -15,6 +15,7 @@ class SearchArgs(BaseModel):
     model_config = ConfigDict(extra='forbid')
     query: str = Field(min_length=3, max_length=240)
     limit: int = Field(default=15, ge=1, le=15)
+    page: int = Field(default=1, ge=1, le=5)
 
 
 class SearxngSearch:
@@ -24,9 +25,14 @@ class SearxngSearch:
         self.base_url = base_url.rstrip('/')
         self.timeout = timeout
 
-    def search(self, query: str, limit: int = 15) -> list[dict]:
+    def search(self, query: str, limit: int = 15, page: int = 1) -> list[dict]:
         try:
-            url = self.base_url + '/search?' + urllib.parse.urlencode({'q': query, 'format': 'json'})
+            if type(page) is not int or not 1 <= page <= 5:
+                raise ValueError('Invalid search page')
+            params = {'q': query, 'format': 'json'}
+            if page > 1:
+                params['pageno'] = page
+            url = self.base_url + '/search?' + urllib.parse.urlencode(params)
             req = urllib.request.Request(url, headers={'User-Agent': 'vsph-agent-runtime/0.1'})
             class NoRedirect(urllib.request.HTTPRedirectHandler):
                 def redirect_request(self, *args, **kwargs):
@@ -56,7 +62,8 @@ class SearxngSearch:
 
 def search_tool(adapter) -> Tool:
     def handler(args: SearchArgs) -> ToolResult:
-        results = adapter.search(args.query, args.limit)
+        results = (adapter.search(args.query, args.limit) if args.page == 1 else
+                   adapter.search(args.query, args.limit, page=args.page))
         now = datetime.now(timezone.utc)
         evidence = [
             Evidence(
@@ -65,10 +72,10 @@ def search_tool(adapter) -> Tool:
             )
             for r in results if r['url']
         ]
-        return ToolResult(data={'query': args.query, 'results': results}, evidence=evidence)
+        return ToolResult(data={'query': args.query, 'page': args.page, 'results': results}, evidence=evidence)
 
     return Tool(
         'search_public',
-        'Search the public web for businesses and pages. Returns ranked titles, URLs and snippets.',
+        'Search the public web for businesses and pages (up to 15 results per call). Use a new page or query for distinct results; returns titles, URLs and snippets.',
         SearchArgs, handler,
     )

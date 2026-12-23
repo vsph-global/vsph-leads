@@ -14,6 +14,7 @@ from .contracts import (
     ModelRequest,
     ModelResponse,
     ProviderError,
+    provider_failure_reason,
     RunLimits,
     RunResult,
     ToolResult,
@@ -122,8 +123,9 @@ class AgentRuntime:
             try:
                 response = self.provider.complete(request)
             except ProviderError as exc:
-                events.append({'type': 'MODEL_FAILED', 'step': step, 'error': str(exc)})
-                return finish('failed', f'provider_error: {exc}')
+                reason = provider_failure_reason(exc)
+                events.append({'type': 'MODEL_FAILED', 'step': step, 'error': reason})
+                return finish('failed', reason)
             events.append({'type': 'MODEL_COMPLETED', 'step': step, 'actions': [a.tool for a in response.actions]})
             if response.final is not None:
                 return finish('completed', None, response.final)

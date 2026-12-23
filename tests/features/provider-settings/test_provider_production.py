@@ -87,3 +87,39 @@ def test_explicit_actual_probe_uses_selected_adapter_without_persisting_key(tmp_
     assert factory.return_value.max_tokens == 256
     assert secret not in service.path.read_text()
     assert service_for(tmp_path / 'probe.db').runtime_configuration()[-1] == 'credential_unavailable'
+
+
+@pytest.mark.parametrize(('marker','expected'), [
+    ('HTTP 400: private provider diagnostic','request_rejected'),
+    ('HTTP 401: private provider diagnostic','authentication_failed'),
+    ('HTTP 403: private provider diagnostic','permission_denied'),
+    ('HTTP 404: private provider diagnostic','model_not_found'),
+    ('HTTP 429: private provider diagnostic','rate_limited'),
+    ('HTTP 504: private provider diagnostic','timeout'),
+    ('TimeoutError','timeout'),
+    ('HTTP 503: private provider diagnostic','service_unavailable'),
+    ('provider connection error','service_unavailable'),
+    ('malformed provider response','malformed_response'),
+    ('provider finish reason: MAX_TOKENS','malformed_response'),
+    ('unrecognized private provider diagnostic','provider_error'),
+])
+def test_connection_probe_classifies_failures_without_raw_provider_details(tmp_path, monkeypatch, marker, expected):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from vsph_leads.agent_runtime.contracts import ProviderError
+    secret = 'fixture-probe-key-do-not-expose'
+    svc = service_for(tmp_path / 'probe.db')
+    svc.configure('gemini', credential_source='session')
+    svc.set_credential(secret)
+    svc.select_model('gemini-fixture')
+    complete = Mock(side_effect=ProviderError(marker))
+    monkeypatch.setattr('vsph_leads.agent_runtime.providers.build_provider',
+        lambda *args, **kwargs: SimpleNamespace(complete=complete))
+    status = svc.preflight(True)
+    assert status.error_code == expected
+    assert status.preflight is None
+    assert status.selected_model == 'gemini-fixture'
+    assert svc.runtime_configuration()[3] == secret
+    complete.assert_called_once()
+    for content in (status.model_dump_json(), svc.path.read_text()):
+        assert secret not in content and 'private provider diagnostic' not in content

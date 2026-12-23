@@ -17,7 +17,7 @@ def register(commands):
     configure.add_argument('provider', choices=(*CLOUD_PROVIDERS, 'ollama'))
     configure.add_argument('--credential-source', choices=('store', 'environment'))
     configure.add_argument('--endpoint')
-    configure.add_argument('--tool-mode', choices=('native','json'), default='native')
+    configure.add_argument('--tool-mode', choices=('native','json'))
     actions.add_parser('set-credential')
     for name in ('clear', 'remove-credential', 'discover', 'preflight'):
         action = actions.add_parser(name)

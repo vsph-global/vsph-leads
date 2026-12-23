@@ -93,3 +93,44 @@ test('live export omits unsupported fields when source attribution is present', 
   assert.equal(record.contact_name,null);
   assert.equal(record.role,null);
 });
+
+test('all 50 selected leads retain order, contact evidence and formula-safe text in both formats', () => {
+  const leads=Array.from({length:50},(_,index)=>{
+    const number=String(index+1).padStart(2,'0');
+    const source_url='https://example.test/business/'+number;
+    return {name:'='+number,source_url,email:'sales'+number+'@example.test',phone:'+91 12345'+number,
+      field_sources:{name:[source_url],email:[source_url],phone:[source_url]}};
+  });
+  const rows=liveRows(leads,true);
+  for(const format of ['csv','xlsx']){
+    const data=serializeResults({scope,rows,format,includeContacts:true});
+    const parsed=spawnSync(process.env.PYTHON||'python3',['-c',`
+import csv, io, sys, zipfile, xml.etree.ElementTree as ET
+mode=sys.argv[1]
+data=sys.stdin.buffer.read()
+if mode=='csv':
+    records=list(csv.DictReader(io.StringIO(data.decode('utf-8-sig'))))
+else:
+    ns={'x':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        assert z.testzip() is None
+        sheet=ET.fromstring(z.read('xl/worksheets/sheet1.xml'))
+    all_rows=sheet.findall('x:sheetData/x:row',ns)
+    assert not sheet.findall('.//x:f',ns)
+    assert len(all_rows)==51
+    assert sheet.find('x:autoFilter',ns).get('ref').endswith('51')
+    headers=[cell.findtext('x:is/x:t',namespaces=ns) for cell in all_rows[0]]
+    records=[dict(zip(headers,[cell.findtext('x:is/x:t',namespaces=ns) for cell in row])) for row in all_rows[1:]]
+assert len(records)==50
+for i, row in enumerate(records,1):
+    n=f'{i:02}'
+    marker="'" if mode=='csv' else ''
+    assert row['business_name']==marker+'='+n
+    assert row['email']=='sales'+n+'@example.test'
+    assert row['phone']==marker+'+91 12345'+n
+    assert row['source_url']=='https://example.test/business/'+n
+    assert row['source_url'] in row['detail_sources']
+`,format],{input:data});
+    assert.equal(parsed.status,0,parsed.stderr?.toString());
+  }
+});

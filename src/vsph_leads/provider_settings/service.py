@@ -1,5 +1,6 @@
 """Provider settings application service. Persist nonsecret configuration only."""
 from contextlib import contextmanager
+from collections.abc import Callable
 from datetime import datetime, timezone
 import os
 from pathlib import Path
@@ -18,6 +19,28 @@ Mode = Literal['native', 'json']
 MAX_SETTINGS = 1024 * 1024
 
 
+class ProviderProfile(BaseModel):
+    """Nonsecret preferences for a previously configured provider."""
+    model_config = ConfigDict(extra='forbid')
+    credential_source: Source | None = None
+    endpoint: Literal['http://127.0.0.1:11434'] | None = None
+    selected_model: str | None = None
+    tool_mode: Mode = 'native'
+    # Preserve only local Ollama's model list across provider switches.
+    local_models: list[Model] = Field(default_factory=list, max_length=5000)
+
+
+CredentialStatus = Literal['not_applicable', 'present', 'missing', 'unavailable']
+
+
+class SavedProvider(BaseModel):
+    provider: Provider
+    credential_source: Source | None
+    credential_status: CredentialStatus
+    selected_model: str | None
+    tool_mode: Mode
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra='forbid')
     schema_version: Literal[1] = 1
@@ -34,10 +57,13 @@ class Settings(BaseModel):
     preflight: Preflight | None = None
     last_preflight: datetime | None = None
     error_code: ErrorCode | None = None
+    profiles: dict[Provider, ProviderProfile] = Field(default_factory=dict)
 
 
 class Status(Settings):
-    credential_status: Literal['not_applicable', 'present', 'missing', 'unavailable']
+    profiles: dict[Provider, ProviderProfile] = Field(default_factory=dict, exclude=True)
+    saved_providers: list[SavedProvider] = Field(default_factory=list)
+    credential_status: CredentialStatus
     configuration_state: Literal['unconfigured', 'configured', 'credential_unavailable']
     model_available: bool | None = None
     execution_eligible: bool = False
@@ -85,15 +111,19 @@ def _lock(path: Path):
 
 
 class SettingsService:
-    def __init__(self, path: Path, store: CredentialStore, transport: Transport):
+    def __init__(self, path: Path, store: CredentialStore, transport: Transport, *,
+                 store_factory: Callable[[str], CredentialStore] | None = None):
         self.path = path
         self.store = store
+        self._store_factory = store_factory
         self.transport = transport
         # Session keys stay in server memory, never in JSON, browser storage
         # or DB backups. An OS-vault implementation namespaces persisted keys.
         self._session_keys: dict[str, str] = {}
 
     def _store_for(self, provider: str) -> CredentialStore:
+        if self._store_factory is not None:
+            return self._store_factory(provider)
         if isinstance(self.store, WindowsCredentialStore):
             return WindowsCredentialStore(self.path, provider)
         return self.store
@@ -113,8 +143,27 @@ class SettingsService:
         except (OSError, ValidationError):
             raise ProviderFailure('service_unavailable') from None
 
+    @staticmethod
+    def _profiles(settings: Settings) -> dict[Provider, ProviderProfile]:
+        # Active legacy settings are migrated on the next write.
+        profiles = dict(settings.profiles)
+        if settings.provider is not None:
+            profiles[settings.provider] = ProviderProfile(
+                credential_source=settings.credential_source, endpoint=settings.endpoint,
+                selected_model=settings.selected_model, tool_mode=settings.tool_mode,
+                local_models=[m for m in settings.models if m.locality == 'reported_local']
+                    if settings.provider == 'ollama' else [])
+        return profiles
+
+    @staticmethod
+    def _restore(previous: Settings, provider: Provider, profile: ProviderProfile) -> Settings:
+        return Settings(revision=previous.revision, provider=provider,
+            credential_source=profile.credential_source, endpoint=profile.endpoint,
+            selected_model=profile.selected_model, tool_mode=profile.tool_mode,
+            models=profile.local_models, profiles=SettingsService._profiles(previous))
+
     def _write(self, settings: Settings) -> Settings:
-        settings = settings.model_copy(update={'revision': settings.revision + 1})
+        settings = settings.model_copy(update={'revision': settings.revision + 1, 'profiles': self._profiles(settings)})
         raw = settings.model_dump_json().encode('utf-8')
         if len(raw) > MAX_SETTINGS:
             raise ProviderFailure('malformed_response')
@@ -133,26 +182,40 @@ class SettingsService:
                 temporary.unlink(missing_ok=True)
         return settings
 
-    def _key(self, settings: Settings) -> str | None:
-        if settings.provider not in CLOUD_PROVIDERS:
+    def _key_for(self, provider: Provider | None, source: Source | None) -> str | None:
+        if provider not in CLOUD_PROVIDERS:
             return None
         try:
-            key = (environment_key(settings.provider) if settings.credential_source == 'environment'
-                   else self._store_for(settings.provider).get() if settings.credential_source == 'store'
-                   else self._session_keys.get(settings.provider) if settings.credential_source == 'session' else None)
+            key = (environment_key(provider) if source == 'environment'
+                   else self._store_for(provider).get() if source == 'store'
+                   else self._session_keys.get(provider) if source == 'session' else None)
             if key and (key.lower().startswith(('your-', 'your_')) or 'placeholder' in key.lower()):
                 return None
             return validate_key(key) if key is not None else None
         except Exception:
             raise ProviderFailure('credential_store_unavailable') from None
 
+    def _key(self, settings: Settings) -> str | None:
+        return self._key_for(settings.provider, settings.credential_source)
+
+    def _credential_status(self, provider: Provider | None, source: Source | None) -> CredentialStatus:
+        if provider not in CLOUD_PROVIDERS:
+            return 'not_applicable'
+        try:
+            return 'present' if self._key_for(provider, source) else 'missing'
+        except ProviderFailure:
+            return 'unavailable'
+
     def _status(self, settings: Settings) -> Status:
-        credential: Literal['not_applicable', 'present', 'missing', 'unavailable'] = 'not_applicable'
-        if settings.provider in CLOUD_PROVIDERS:
-            try:
-                credential = 'present' if self._key(settings) else 'missing'
-            except ProviderFailure:
-                credential = 'unavailable'
+        credential = self._credential_status(settings.provider, settings.credential_source)
+        profiles = self._profiles(settings)
+        saved = [
+            SavedProvider(provider=provider, credential_source=profile.credential_source,
+                credential_status=credential if provider==settings.provider else
+                    self._credential_status(provider, profile.credential_source),
+                selected_model=profile.selected_model, tool_mode=profile.tool_mode)
+            for provider, profile in sorted(profiles.items())
+        ]
         state = ('unconfigured' if settings.provider is None else
                  'credential_unavailable' if settings.provider in CLOUD_PROVIDERS and credential != 'present' else 'configured')
         available = None
@@ -160,7 +223,8 @@ class SettingsService:
             available = any(m.model_id == settings.selected_model for m in settings.models)
         local_model = settings.provider != 'ollama' or any(m.model_id == settings.selected_model and
             m.locality == 'reported_local' for m in settings.models)
-        return Status(**settings.model_dump(), credential_status=credential, configuration_state=state,
+        return Status(**settings.model_dump(exclude={'profiles'}), saved_providers=saved,
+                      credential_status=credential, configuration_state=state,
                       model_available=available, metadata_requests_authorized=(self.transport.evidence == 'mocked' or
                           isinstance(self.transport, NativeTransport) and self.transport.allow_metadata),
                       execution_eligible=(self.transport.evidence == 'actual' and state == 'configured'
@@ -171,8 +235,8 @@ class SettingsService:
             return self._status(self._read())
 
     def configure(self, provider: Provider, *, credential_source: Source | None = None,
-                  endpoint: str | None = None, tool_mode: Mode = 'native') -> Status:
-        if tool_mode not in ('native', 'json'):
+                  endpoint: str | None = None, tool_mode: Mode | None = None) -> Status:
+        if tool_mode not in (None, 'native', 'json'):
             raise ProviderFailure('request_rejected')
         if provider in CLOUD_PROVIDERS:
             if credential_source not in ('environment', 'store', 'session') or endpoint is not None:
@@ -185,16 +249,31 @@ class SettingsService:
             raise ProviderFailure('request_rejected')
         with self._locked():
             previous = self._read()
+            profile = self._profiles(previous).get(provider, ProviderProfile())
+            tool_mode = tool_mode or profile.tool_mode
             if (previous.provider, previous.credential_source, previous.endpoint) == (provider, credential_source, endpoint):
                 return self._status(self._write(previous.model_copy(update={'tool_mode': tool_mode,
                     'preflight': None, 'last_preflight': None, 'error_code': None})))
-            return self._status(self._write(Settings(revision=previous.revision, provider=provider,
-                credential_source=credential_source, endpoint=endpoint, tool_mode=tool_mode)))
+            profile = profile.model_copy(update={'credential_source':credential_source,
+                'endpoint':endpoint, 'tool_mode':tool_mode})
+            return self._status(self._write(self._restore(previous, provider, profile)))
+
+    def activate(self, provider: Provider) -> Status:
+        """Explicitly switch to a saved provider without a network request."""
+        with self._locked():
+            previous = self._read()
+            if previous.provider == provider:
+                return self._status(previous)
+            profile = self._profiles(previous).get(provider)
+            if profile is None:
+                raise ProviderFailure('request_rejected')
+            return self._status(self._write(self._restore(previous, provider, profile)))
 
     def clear(self) -> Status:
         """Deselect configuration; explicit credential removal is a separate action."""
         with self._locked():
-            return self._status(self._write(Settings(revision=self._read().revision)))
+            previous = self._read()
+            return self._status(self._write(Settings(revision=previous.revision, profiles=self._profiles(previous))))
 
     def _credential_change(self, value: str | None) -> Status:
         with self._locked():
@@ -205,7 +284,7 @@ class SettingsService:
             # so replacing credentials does not force the user through model selection again.
             settings = self._write(Settings(revision=settings.revision, provider=settings.provider,
                 credential_source=settings.credential_source, selected_model=settings.selected_model,
-                tool_mode=settings.tool_mode))
+                tool_mode=settings.tool_mode, profiles=self._profiles(settings)))
             try:
                 if settings.credential_source == 'session':
                     if value is None:
@@ -316,7 +395,7 @@ class SettingsService:
         return settings.provider, settings.selected_model, settings.tool_mode, key, None if key else 'credential_unavailable'
 
     def _runtime_probe(self, settings: Settings) -> Preflight:
-        from ..agent_runtime.contracts import ModelRequest, ProviderError, RunLimits, ToolSpec
+        from ..agent_runtime.contracts import ModelRequest, ProviderError, RunLimits, ToolSpec, provider_failure_reason
         from ..agent_runtime.providers import build_provider, PROVIDERS
         provider, model, mode, key, reason = self._runtime_configuration(settings)
         if reason:
@@ -342,14 +421,27 @@ class SettingsService:
             # This check validates one actual synthetic tool-call response only.
             return Preflight(model, Capability(), capability, Capability(), None, None)
         except ProviderError as exc:
-            code = str(exc)
-            error = ('rate_limited' if 'HTTP 429' in code else
-                'authentication_failed' if 'HTTP 401' in code else
-                'permission_denied' if 'HTTP 403' in code else
-                'model_not_found' if 'HTTP 404' in code else 'provider_error')
-            raise ProviderFailure(error) from None
-        except (ValueError, OSError):
-            raise ProviderFailure('provider_error') from None
+            # Use the runtime's shared bounded transport classifier. No raw
+            # provider response or credential is included in status or disk.
+            code = provider_failure_reason(exc)
+            errors: dict[str, ErrorCode] = {
+                'provider_auth_failed': 'authentication_failed',
+                'provider_permission_denied': 'permission_denied',
+                'provider_model_not_found': 'model_not_found',
+                'provider_request_invalid': 'request_rejected',
+                'provider_rate_limited': 'rate_limited',
+                'provider_timeout': 'timeout',
+                'provider_connection_failed': 'service_unavailable',
+                'provider_unavailable': 'service_unavailable',
+                'provider_response_invalid': 'malformed_response',
+            }
+            raise ProviderFailure(errors.get(code, 'provider_error')) from None
+        except TimeoutError:
+            raise ProviderFailure('timeout') from None
+        except OSError:
+            raise ProviderFailure('service_unavailable') from None
+        except ValueError:
+            raise ProviderFailure('request_rejected') from None
 
 
 def service_for(workspace_db: Path) -> SettingsService:

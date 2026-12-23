@@ -172,7 +172,8 @@ def test_provider_error_fails_without_fallback():
     result = runtime.run('Find dental clinics')
 
     assert result.status == 'failed'
-    assert result.reason == 'provider_error: HTTP 429'
+    assert result.reason == 'provider_rate_limited'
+    assert result.events[-1]['error'] == 'provider_rate_limited'
     assert len(provider.requests) == 1
 
 

@@ -3,7 +3,7 @@ const endpoint = '/api/discovery/live';
 const contactFields = ['location', 'website', 'phone', 'email', 'person', 'role', 'linkedin', 'instagram', 'size'] as const;
 export type LiveLead = {name: string; source_url: string; lead_id?: string;field_sources?:Record<string,string[]>} & Partial<Record<typeof contactFields[number], string | null>>;
 export type LiveStatus = {enabled: boolean; provider: string|null; model: string|null; reason: string|null};
-export type LiveSearchResult = {leads: LiveLead[]; runId: string|null; provider:string|null; model:string|null};
+export type LiveSearchResult = {leads: LiveLead[]; runId: string|null; provider:string|null; model:string|null; requestedCount:number|null};
 export type SavedLiveLeads = {companyIds: string[]; saved: number};
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const textOrNull = (value: unknown): value is string|null|undefined => value == null || typeof value === 'string';
@@ -33,10 +33,43 @@ export async function liveStatus(signal: AbortSignal): Promise<LiveStatus> {
 export const rateLimited = 'The provider rate limit was reached. Try again later.';
 export const busy = 'Another live search is running. Try again once it finishes.';
 export const searchUnavailable = 'Search service unavailable. Check that SearXNG is running and its JSON endpoint is enabled.';
-export const runFailed = 'Live discovery did not finish. Check the local research service before trying again.';
+export const runFailed = 'Live research did not finish. Try again or narrow your search.';
 export const setupRequired = 'The research provider is not ready. Check the provider settings and retry.';
 export const saveFailed = 'The selected results could not be saved. Try again or export the results.';
 export const saveExpired = 'This research result has expired on the server. Export it or run the search again.';
+
+// Only known categorical codes become display text. Never expose provider bodies,
+// exception messages, credentials, or diagnostics returned by an external service.
+const providerFailures:Record<string,string> = {
+  provider_auth_failed: 'The provider rejected the API key. Update it in Settings, then try again.',
+  provider_permission_denied: 'The provider denied access. Check your API key permissions or choose another model in Settings.',
+  provider_model_not_found: 'The selected model is unavailable. Choose another model in Settings.',
+  provider_request_invalid: 'The provider rejected the request. Try a simpler search or choose another model in Settings.',
+  provider_rate_limited: rateLimited,
+  provider_timeout: 'The AI provider took too long to respond. Retry the search or choose a faster model.',
+  provider_connection_failed: 'Could not connect to the AI provider. Check your connection and try again.',
+  provider_unavailable: 'The AI provider is temporarily unavailable. Retry later or choose another provider.',
+  provider_response_invalid: 'The model returned an unusable response. Try again or choose another model.',
+  invalid_final: 'The model returned an unusable response. Try again or choose another model.',
+  provider_error: 'The AI provider could not complete the request. Retry or switch models in Settings.',
+};
+const failures:Record<string,string> = {
+  ...providerFailures,
+  search_unavailable: searchUnavailable,
+  step_budget: 'Research reached its step limit. Narrow the search to one business type and location, or choose another model.',
+  tool_budget: 'Research reached its source lookup limit. Narrow the search to one business type and location.',
+  no_progress: 'Research stopped because no new source evidence was found. Try a more specific business type or location.',
+  no_action: 'The model did not produce a research result. Try again with a different model.',
+  live_search_failed: runFailed,
+  live_search_disabled: setupRequired,
+  live_search_busy: busy,
+  invalid_input: 'Enter a business search between 3 and 240 characters.',
+};
+export const needsProviderSettings = (message:string) => message===setupRequired||Object.values(providerFailures).includes(message);
+export class LiveSearchError extends Error {}
+function failureMessage(reason:unknown):string {
+  return typeof reason==='string'&&Object.prototype.hasOwnProperty.call(failures,reason)?failures[reason]:runFailed;
+}
 
 async function post(path: string, body: unknown, signal: AbortSignal, message: string): Promise<Response> {
   const session = await fetch('/api/session', {signal, cache: 'no-store', redirect: 'error'});
@@ -46,15 +79,19 @@ async function post(path: string, body: unknown, signal: AbortSignal, message: s
   return fetch(endpoint+path, {method: 'POST', signal, redirect: 'error', cache: 'no-store',
     headers: {'Content-Type': 'application/json', 'X-CSRF-Token': token.csrf_token}, body: JSON.stringify(body)});
 }
-export async function searchLive(query: string, signal: AbortSignal): Promise<LiveSearchResult> {
-  const r = await post('', {query}, signal, runFailed);
-  if (!r.ok) throw new Error(r.status === 429 ? busy : r.status===503 ? setupRequired : runFailed);
-  const value: unknown = await r.json();
+export async function searchLive(query: string, signal: AbortSignal, limit=25): Promise<LiveSearchResult> {
+  const r = await post('', {query,limit}, signal, runFailed);
+  const value: unknown = await r.json().catch(()=>null);
+  if (!r.ok) {
+    const code=record(value)&&record(value.error)?value.error.code:undefined;
+    throw new LiveSearchError(r.status===429?busy:r.status===503?setupRequired:failureMessage(code));
+  }
   if (!record(value) || value.status !== 'completed' || !Array.isArray(value.leads) || !value.leads.every(isLead) ||
       (value.run_id != null && !identifier(value.run_id)) || !textOrNull(value.provider) || !textOrNull(value.model)) {
-    throw new Error(record(value) && value.status === 'failed' ? value.reason === 'provider_rate_limited' ? rateLimited : value.reason === 'search_unavailable' ? searchUnavailable : runFailed : runFailed);
+    throw new LiveSearchError(record(value)&&value.status==='failed'?failureMessage(value.reason):runFailed);
   }
-  return {leads:value.leads, runId:identifier(value.run_id)?value.run_id:null, provider:value.provider??null, model:value.model??null};
+  const requestedCount=typeof value.requested_count==='number'&&Number.isInteger(value.requested_count)&&value.requested_count>=1&&value.requested_count<=50?value.requested_count:null;
+  return {leads:value.leads, runId:identifier(value.run_id)?value.run_id:null, provider:value.provider??null, model:value.model??null, requestedCount};
 }
 
 export async function saveLive(runId: string, leadIds: string[], signal: AbortSignal): Promise<SavedLiveLeads> {

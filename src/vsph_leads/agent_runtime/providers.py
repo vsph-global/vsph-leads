@@ -79,7 +79,7 @@ def _post_json(url: str, headers: dict[str, str], body: dict[str, Any], timeout:
         with exc:
             raise ProviderError(f'HTTP {exc.code}') from None
     except urllib.error.URLError as exc:
-        raise ProviderError('provider connection error') from None
+        raise ProviderError('TimeoutError' if isinstance(exc.reason, TimeoutError) else 'provider connection error') from None
     except TimeoutError:
         raise ProviderError('TimeoutError') from None
     except OSError:

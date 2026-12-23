@@ -1,5 +1,6 @@
 """Contracts for the provider-independent discovery runtime (experiment)."""
 from datetime import datetime
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -76,6 +77,35 @@ class RunResult(BaseModel):
 
 class ProviderError(Exception):
     """Provider call failed; the runtime stops, it never switches provider."""
+
+
+PROVIDER_FAILURE_REASONS = frozenset({
+    'provider_auth_failed', 'provider_permission_denied', 'provider_model_not_found',
+    'provider_request_invalid', 'provider_rate_limited', 'provider_timeout',
+    'provider_connection_failed', 'provider_unavailable', 'provider_response_invalid', 'provider_error',
+})
+
+
+def provider_failure_reason(error: Exception | str) -> str:
+    """Classify our transport's bounded error markers, never return raw provider text."""
+    text = str(error).removeprefix('provider_error: ')
+    if text in PROVIDER_FAILURE_REASONS:
+        return text
+    match = re.match(r'^HTTP (\d{3})(?:$|[: ])', text)
+    if match:
+        code = int(match.group(1))
+        return {400: 'provider_request_invalid', 401: 'provider_auth_failed',
+                403: 'provider_permission_denied', 404: 'provider_model_not_found',
+                408: 'provider_timeout', 422: 'provider_request_invalid',
+                429: 'provider_rate_limited', 504: 'provider_timeout'}.get(
+                    code, 'provider_unavailable' if code >= 500 else 'provider_error')
+    if text == 'TimeoutError':
+        return 'provider_timeout'
+    if text == 'provider connection error':
+        return 'provider_connection_failed'
+    if text.startswith(('malformed ', 'model returned neither ', 'provider finish reason:', 'provider response too large')):
+        return 'provider_response_invalid'
+    return 'provider_error'
 
 
 class SearchBackendUnavailable(Exception):

@@ -271,3 +271,25 @@ def test_workbook_rejects_excel_cell_limit_without_truncation():
     from vsph_leads.review_export.serialization import workbook
     with pytest.raises(ValueError, match='CSV instead'):
         workbook([['data'], ['x' * 32768]])
+
+
+def test_fifty_live_results_persist_all_public_observations(engine):
+    """The persistence seam does not reintroduce a smaller model result cap."""
+    from vsph_leads.discovery.service import DiscoveryService
+    discovery = DiscoveryService(engine)
+    leads = []
+    for i in range(50):
+        url = f'https://example.test/business/{i}'
+        leads.append({'name': f'Business {i}', 'source_url': url, 'website': url,
+                      'email': f'sales{i}@example.test', 'observed_at': STAMP.isoformat(),
+                      'field_sources': {'name': [url], 'source_url': [url], 'email': [url]}})
+    ids = discovery.import_live('fifty-results', 'businesses', 'fixture-provider', 'fixture-model', leads)
+    assert len(ids) == len(set(ids)) == 50
+    assert discovery.import_live('fifty-results', 'businesses', 'fixture-provider', 'fixture-model', leads) == ids
+    for i, ident in enumerate(ids):
+        saved = discovery.get(ident)
+        assert saved.business_name == f'Business {i}'
+        assert len(saved.source_details.observations) == 1
+        observation = saved.source_details.observations[0].model_dump(mode='json')
+        assert observation['live_details']['email'] == f'sales{i}@example.test'
+        assert observation['live_details']['field_sources']['email'] == [leads[i]['source_url']]

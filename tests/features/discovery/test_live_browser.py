@@ -45,6 +45,7 @@ def test_live_research_browser(tmp_path, monkeypatch):
     searches = []
     provider_calls = []
     finish_request=Event()
+    failures=['HTTP 429: placeholder provider detail','HTTP 401: placeholder provider detail','HTTP 404: placeholder provider detail','HTTP 400: placeholder provider detail','TimeoutError']
 
     class FixtureProvider:
         model = 'fixture-model'
@@ -53,7 +54,7 @@ def test_live_research_browser(tmp_path, monkeypatch):
         def complete(self, request):
             assert finish_request.wait(20), 'Fixture request was not released'
             if len(provider_calls) > 1:
-                raise ProviderError('HTTP 429: placeholder provider detail')
+                raise ProviderError(failures[len(provider_calls)-2])
             if not self.searched:
                 self.searched = True
                 return ModelResponse(actions=[ActionProposal(tool='search_public', args={'query': query})])
@@ -121,11 +122,15 @@ def test_live_research_browser(tmp_path, monkeypatch):
             page.get_by_role('button', name='Retry connection', exact=True).click()
             expect(page.get_by_text('Provider ready · Groq', exact=True)).to_have_count(0)
             expect(page.get_by_role('button',name='Open provider settings',exact=True)).to_have_count(0)
+            expect(page.get_by_role('alert')).to_have_count(0)
             page.unroute('**/api/research-skills')
             live = page.get_by_role('region', name='Live discovery', exact=True)
             prompt = live.get_by_label('Research query', exact=True)
             run = live.get_by_role('button', name='Find leads', exact=True)
             prompt.fill(query)
+            count=live.get_by_label('Target number of leads',exact=True)
+            expect(count).to_have_value('25')
+            count.select_option('50')
             run.click()
             pending=live.locator('.ui-tlc')
             expect(pending).to_be_visible()
@@ -135,17 +140,18 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(pending.locator('.ui-tlc__spinner line').first).to_have_css('animation-iteration-count','1')
             page.wait_for_function("getComputedStyle(document.querySelector('.ui-tlc__shine'),'::after').display==='none'")
             finish_request.set()
-            expect(page.get_by_text(name, exact=True)).to_be_visible()
+            expect(live.get_by_role('heading',name=name,exact=True)).to_be_visible()
+            expect(live.get_by_role('region',name='Web search results',exact=True)).to_be_visible()
+            expect(live.get_by_text('1 of 50 requested leads found.',exact=False)).to_be_visible()
             expect(pending).to_have_count(0)
             expect(live.get_by_role('link', name='Source: north-loop.example.test for '+name+' (opens in new tab)', exact=True)).to_have_attribute('href', url)
             expect(page.get_by_text('Unsupported lead', exact=True)).to_have_count(0)
-            live.locator('summary').filter(has_text='Business details').click()
             expect(live.get_by_role('link', name='Location evidence 1 (opens in new tab)', exact=True)).to_have_attribute('href',url)
             live.get_by_label('Order by').select_option('readiness')
             expect(live.get_by_text('More available business details first; not a sales score.')).to_be_visible()
 
             assert searches == [query] and provider_calls == [('groq', 'native')]
-            assert len(posts) == 1 and posts[0].post_data_json == {'query': query}
+            assert len(posts) == 1 and posts[0].post_data_json == {'query': query,'limit':50}
             assert posts[0].all_headers().get('x-csrf-token')
             page.get_by_role('button',name='Saved businesses',exact=True).click()
             expect(page.locator('#query:visible,#live-discovery-query:visible')).to_have_count(1)
@@ -153,6 +159,17 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(prompt).to_have_value(query)
             expect(live.get_by_role('heading',name='Results for “'+query+'”',exact=True)).to_be_visible()
             assert len(posts) == 1 and len(provider_calls) == 1
+            page.set_viewport_size({'width':390,'height':844})
+            cards=live.get_by_role('region',name='Web search results',exact=True)
+            card=cards.get_by_role('button',name=name,exact=False)
+            expect(card).to_be_visible()
+            card.click()
+            expect(live.get_by_role('heading',name=name,exact=True)).to_be_focused()
+            expect(cards).not_to_be_visible()
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            live.get_by_role('button',name='Back to results',exact=True).click()
+            expect(card).to_be_focused()
+            page.set_viewport_size({'width':1440,'height':900})
             # Live results are not silently persisted as authenticated/stored leads.
             stored = page.request.get(base + '/api/companies', params={'q': name})
             assert stored.ok and stored.json()['total'] == 0
@@ -177,6 +194,7 @@ def test_live_research_browser(tmp_path, monkeypatch):
             page.get_by_role('button', name='Workspace Discover', exact=True).click()
             expect(live.get_by_role('heading', name='Results for “'+query+'”', exact=True)).to_be_visible()
             expect(prompt).to_have_value(query)
+            expect(count).to_have_value('50')
             expect(live.get_by_text('Saved', exact=True)).to_be_visible()
             assert len(posts) == 1
             # Editing or a failed follow-up must not destroy a previous result.
@@ -195,6 +213,19 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(live.get_by_role('link').first).to_have_attribute('href',url)
             expect(pending).to_have_count(0)
             assert len(posts) == 2 and len(provider_calls) == 2
+            # Concrete provider categories survive the real runtime without leaking raw body text.
+            for message in (
+                'The provider rejected the API key. Update it in Settings, then try again.',
+                'The selected model is unavailable. Choose another model in Settings.',
+                'The provider rejected the request. Try a simpler search or choose another model in Settings.',
+                'The AI provider took too long to respond. Retry the search or choose a faster model.',
+            ):
+                run.click()
+                expect(live.get_by_role('alert')).to_have_text(message)
+                expect(live.get_by_role('button',name='Open provider settings',exact=True)).to_be_visible()
+                expect(live.get_by_role('heading', name='Results for “'+query+'”', exact=True)).to_be_visible()
+                expect(pending).to_have_count(0)
+            assert len(posts) == 6 and len(provider_calls) == 6
             assert 'offline-test-key' not in page.content()
             assert 'placeholder provider detail' not in page.content()
             # A business user can inspect the saved, reported location and its public source.
@@ -212,6 +243,6 @@ def test_live_research_browser(tmp_path, monkeypatch):
             page.get_by_role('button', name='Recorded discovery', exact=True).click()
             page.get_by_role('button', name='Preview recording').click()
             expect(page.get_by_role('heading', name='Effective recorded plan')).to_be_visible()
-            assert len(posts) == 2 and len(provider_calls) == 2
+            assert len(posts) == 6 and len(provider_calls) == 6
         finally:
             browser.close()

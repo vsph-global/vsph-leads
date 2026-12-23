@@ -45,7 +45,11 @@ class Configure(Input):
     provider: Provider
     credential_source: Source | None = None
     endpoint: Annotated[str, StringConstraints(max_length=256)] | None = None
-    tool_mode: Mode = 'native'
+    tool_mode: Mode | None = None
+
+
+class Activate(Input):
+    provider: Provider
 
 
 class Credential(Input):
@@ -75,6 +79,11 @@ def status(request: Request):
 @router.put('', response_model=Status)
 def configure(data: Configure, request: Request):
     return service(request).configure(data.provider, credential_source=data.credential_source, endpoint=data.endpoint, tool_mode=data.tool_mode)
+
+
+@router.post('/activate', response_model=Status)
+def activate(data: Activate, request: Request):
+    return service(request).activate(data.provider)
 
 
 @router.post('/clear', response_model=Status)

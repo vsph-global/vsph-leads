@@ -113,7 +113,7 @@ def test_experiment_api_reports_provider_error_visibly(tmp_path, monkeypatch):
     assert response.status_code == 200
     body = response.json()
     assert body['status'] == 'failed'
-    assert 'provider_error' in body['reason'] and '429' in body['reason']
+    assert body['reason'] == 'provider_rate_limited'
     assert body['leads'] == []
 
 

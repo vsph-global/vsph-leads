@@ -13,3 +13,5 @@
 @media(hover:hover){
   .provider-advanced summary:hover{color:var(--blue)}
 }
+
+.provider-current{margin:.75rem 0 .3rem;overflow-wrap:anywhere}.saved-provider{border-left:2px solid var(--blue);padding:.25rem 0 .25rem .75rem;margin:.15rem 0 .4rem}.saved-provider p{margin:0;font-size:.875rem}.saved-provider button{margin-top:.35rem}

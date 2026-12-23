@@ -50,7 +50,7 @@ def headers(c):
 @pytest.fixture
 def hardik(monkeypatch):
     """Stop at live adapter boundaries; no real key, provider, SearXNG or Chromium."""
-    provider = SimpleNamespace(model='openai/gpt-oss-20b')
+    provider = SimpleNamespace(model='openai/gpt-oss-20b', max_tokens=2048)
     build = Mock(return_value=provider)
     run = Mock(return_value=FlowResult(
         status='completed', provider='groq', model=provider.model, steps=2, tool_calls=1,
@@ -97,6 +97,7 @@ def test_csrf_still_required(app, hardik):
 @pytest.mark.parametrize('body', [
     {'query': 'x'}, {'query': 'x' * 241},
     {**QUERY, 'provider': 'openrouter'}, {**QUERY, 'api_key': 'from-browser'},
+    *({**QUERY,'limit':v} for v in (0,51,True,2.5,'25',None)),
 ])
 def test_only_valid_query_is_accepted(app, hardik, body):
     with client(app) as c:
@@ -134,7 +135,20 @@ def test_returns_curated_runtime_lead_without_raw_trace(app, hardik):
 
 @pytest.mark.parametrize(('reason', 'expected'), [
     ('provider_error: HTTP 429: ' + SECRET, 'provider_rate_limited'),
-    ('provider_error: HTTP 401: ' + SECRET, 'live_search_failed'),
+    ('provider_error: HTTP 401: ' + SECRET, 'provider_auth_failed'),
+    ('provider_error: HTTP 403: ' + SECRET, 'provider_permission_denied'),
+    ('provider_error: HTTP 404: ' + SECRET, 'provider_model_not_found'),
+    ('provider_error: HTTP 400: ' + SECRET, 'provider_request_invalid'),
+    ('provider_error: HTTP 503: ' + SECRET, 'provider_unavailable'),
+    ('provider_error: TimeoutError', 'provider_timeout'),
+    ('provider_error: provider connection error', 'provider_connection_failed'),
+    ('provider_error: malformed provider response', 'provider_response_invalid'),
+    ('provider_error: ' + SECRET, 'provider_error'),
+    ('provider_auth_failed', 'provider_auth_failed'),
+    ('step_budget', 'step_budget'),
+    ('tool_budget', 'tool_budget'),
+    ('no_progress', 'no_progress'),
+    ('invalid_final', 'invalid_final'),
     ('search_unavailable', 'search_unavailable'),
 ])
 def test_failed_run_is_visible_sanitized_and_not_retried(app, hardik, reason, expected):
@@ -261,3 +275,38 @@ def test_invalid_browser_numeric_aliases_are_not_links():
     from vsph_leads.agent_runtime.live import _browser_link
     for url in ('http://127.1/', 'http://0x7f.1/', 'http://%31%32%37.0.0.1/','http://example.test:8765/'):
         assert _browser_link(url) is None
+
+
+def test_live_default_count_honest_partial_and_larger_output_budget(app, hardik):
+    with client(app) as c:
+        result = c.post(ROUTE, headers=headers(c), json=QUERY).json()
+    assert result['requested_count']==25 and result['returned_count']==1
+    assert hardik[1].call_args.kwargs['limit']==25
+    assert hardik[0].return_value.max_tokens==8192
+    hardik[1].assert_called_once()
+
+
+def test_live_accepts_smaller_request_and_retains_fifty_verified_results(tmp_path, hardik):
+    db = tmp_path / 'large.sqlite3'
+    initialize(db)
+    rows = [Lead(name=f'Fixture Clinic {i:02d}', source_url=f'https://fixture-{i}.test/',
+                 field_evidence={'name':[str(i)],'source_url':[str(i)]}) for i in range(50)]
+    evidence = [Evidence(id=str(i),tool='search_public',source_url=row.source_url,
+                         observed_at=datetime.now(timezone.utc),excerpt=row.name) for i,row in enumerate(rows)]
+    hardik[1].return_value = FlowResult(status='completed',provider='groq',model='fixture-model',leads=rows,evidence=evidence)
+    with client(create_app(db)) as c:
+        signed = headers(c)
+        small = c.post(ROUTE,headers=signed,json={**QUERY,'limit':3}).json()
+        assert small['requested_count']==3 and small['returned_count']==3 and len(small['leads'])==3
+        result = c.post(ROUTE,headers=signed,json={**QUERY,'limit':50}).json()
+        assert result['requested_count']==50 and result['returned_count']==50 and len(result['leads'])==50
+        assert hardik[1].call_args.kwargs['limit']==50
+        selected={'run_id':result['run_id'],'lead_ids':[r['lead_id'] for r in result['leads']]}
+        saved=c.post(ROUTE+'/save',headers=signed,json=selected)
+        assert saved.is_success and saved.json()['saved']==50
+        assert c.get('/api/companies').json()['total']==50
+        assert c.post(ROUTE+'/save',headers=signed,json=selected).json()['saved']==50
+        assert c.get('/api/companies').json()['total']==50
+        too_many={**selected,'lead_ids':selected['lead_ids']+['unowned']}
+        assert c.post(ROUTE+'/save',headers=signed,json=too_many).status_code==422
+    assert hardik[0].call_count==hardik[1].call_count==2
