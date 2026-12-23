@@ -23,7 +23,7 @@ npm run build
 uv run --frozen vsph-leads serve
 ```
 
-Open **http://127.0.0.1:8765**. If using a root `.env` file for credentials, the development launcher reads it for the backend; the standalone server also reads provider settings from this file. Keep `.env` private.
+Open **http://127.0.0.1:8765**.
 
 The default database is `~/.vsph-leads/workspace.sqlite3` (under your Windows user folder). Initialization applies schema migrations without replacing existing records. To use a separate workspace, set `VSPH_LEADS_DB` in your shell before initialization and startup. Visit **/preview** to inspect clearly labeled sample data without changing your real workspace. A fresh real workspace starts empty; recorded examples are not live leads.
 
@@ -43,22 +43,13 @@ On later sessions, run `docker start vsph-searxng` instead of creating another c
 
 ### 2. Choose your own provider and model
 
-Open **Model provider settings** from Live discovery or the workspace settings. Select a provider and credential source, save the configuration, enter and save your key if needed, then enter or select the model ID and save it. Choose native tools when your model supports function calling, or JSON actions when it does not. The connection test is optional and makes one small model request.
+Open **Model provider settings** from Live discovery or workspace settings. Choose your provider, paste your API key, and select **Save API key**. Then enter a model ID or select **Discover models**, choose the model, and select **Save model**. All normal setup happens in the application; no configuration files are needed.
 
-Supported providers and server environment variables:
+Supported providers: Groq, Google Gemini, OpenAI, NVIDIA, OpenRouter, FreeAI, Kilo Gateway and local Ollama. Ollama requires no API key; run it at `http://127.0.0.1:11434`, select **Connect Ollama** and choose an installed model.
 
-| Provider | Key variable |
-| --- | --- |
-| Groq | `GROQ_API_KEY` |
-| Google Gemini | `GEMINI_API_KEY` |
-| OpenAI | `OPENAI_API_KEY` |
-| NVIDIA | `NVIDIA_API_KEY` |
-| OpenRouter | `OPEN_ROUTER_API_KEY` |
-| FreeAI | `FREEAI_API_KEY` |
-| Kilo Gateway | `KILO_API_KEY` |
-| Ollama (local) | No API key; use Ollama on `http://127.0.0.1:11434` and select an installed model |
+On supported Windows devices, **Remember key on this device** is selected by default and keeps the key in secure device storage. Uncheck it if you prefer a session-only key. On other systems, the key stays only in server memory for the current session and must be entered again after restarting. A saved key is never returned to the browser. The optional connection test makes one small model request; use **Advanced** to change tool calling for models that require JSON actions instead of native function calls.
 
-For cloud providers, choose a session-only key (kept in the server's memory until restart), Windows Credential Manager when available, or an existing root `.env`/process environment secret. To use a file, copy `.env.example` to `.env`, fill only your chosen provider's key, restart the backend, and select its environment credential source. Do not commit credentials. Cloud providers can incur charges; supported models and limits depend on your account. No provider requests are made merely by starting the application or browsing stored leads. Explicit search/connection operations use the configured account without automatically switching providers.
+Cloud providers can incur charges; supported models and limits depend on your account. No provider requests are made merely by starting the application or browsing stored leads. Explicit search/connection operations use the configured account without automatically switching providers.
 
 ### 3. Find, review and export leads
 
@@ -70,6 +61,8 @@ For cloud providers, choose a session-only key (kept in the server's memory unti
 Live discovery sends your search terms to the search service and relevant public source evidence to the selected model provider. Keep sensitive company information out of external searches and use an account you are authorized to use. Keep the server and SearXNG bound to loopback; do not expose this no-login workspace via tunnels, reverse proxies, or public hosting. The tool does not contact prospects.
 
 ## Checks and development
+
+Existing developer environment-based credentials remain supported for compatibility, but normal users should save keys inside the application. Never commit credentials.
 
 ```powershell
 npm run build

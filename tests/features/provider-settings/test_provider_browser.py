@@ -78,11 +78,13 @@ def test_settings_ui_explicit_mocked_preflight(tmp_path, monkeypatch):
                 page.get_by_role('button', name='Open workspace menu').click()
                 page.get_by_role('button', name='Workspace Settings').click()
                 panel = page.get_by_role('region', name='Model provider settings')
-                expect(panel.get_by_text('Configuration: unconfigured.', exact=False)).to_be_visible()
+                expect(panel.get_by_text('Choose a provider and save your API key.', exact=True)).to_be_visible()
+                expect(panel.get_by_label('Credential source')).to_have_count(0)
+                expect(panel.get_by_label('API key', exact=True)).to_be_visible()
                 assert not writes
                 panel.get_by_label('Provider', exact=True).select_option('ollama')
-                panel.get_by_role('button', name='Save configuration').click()
-                expect(panel.get_by_text('Configuration: configured.', exact=False)).to_be_visible()
+                panel.get_by_role('button', name='Connect Ollama').click()
+                expect(panel.get_by_text('Choose a model to start research.', exact=True)).to_be_visible()
                 assert len(writes) == 1
                 panel.get_by_role('button', name='Discover models').click()
                 model = panel.get_by_label('Discovered model')
@@ -93,7 +95,9 @@ def test_settings_ui_explicit_mocked_preflight(tmp_path, monkeypatch):
                 preflight = panel.get_by_role('button', name='Test connection')
                 expect(preflight).to_be_enabled()
                 preflight.click()
-                expect(panel.get_by_text('supported · tested · mocked', exact=True)).to_have_count(1)
+                expect(panel.get_by_text('Connection test passed.', exact=True)).to_be_visible()
+                panel.get_by_text('Advanced', exact=True).click()
+                expect(panel.get_by_text('supported · tested · mocked', exact=True)).to_be_visible()
                 expect(panel.get_by_role('term').filter(has_text='Tool calling')).to_be_visible()
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 page.screenshot(path=str(tmp_path / 'provider-settings-narrow.png'), full_page=True)
@@ -101,7 +105,7 @@ def test_settings_ui_explicit_mocked_preflight(tmp_path, monkeypatch):
                 page.screenshot(path=str(tmp_path / 'provider-settings-desktop.png'), full_page=True)
                 page.reload()
                 expect(panel.get_by_label('Discovered model')).to_have_value('synthetic:local')
-                expect(panel.get_by_text('supported · tested · mocked', exact=True)).to_have_count(1)
+                expect(panel.get_by_text('Connection test passed.', exact=True)).to_be_visible()
                 assert not external and not errors
                 assert len(writes) == 4
                 assert all(url.startswith(base + '/api/provider-settings') for url in writes)

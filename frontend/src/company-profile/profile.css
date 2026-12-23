@@ -83,3 +83,6 @@
 
 .omega-profile .profile-location{line-height:1.5}.omega-profile .profile-status{font-size:12px;line-height:1.5}.omega-profile .profile-identity>button{min-height:40px}.intelligence-next p{max-width:58ch;line-height:1.5}.profile-decision-actions button{min-height:40px}
 @container(max-width:480px){.omega-profile .profile-identity>button{min-height:44px}.intelligence-next button,.profile-decision-actions button{min-height:44px}}
+
+.profile-public-link{color:var(--ov-blue-700,var(--blue));text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.profile-research-plans summary{cursor:pointer;color:var(--ov-muted);font-size:13px;margin:8px 0}

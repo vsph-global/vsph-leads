@@ -37,3 +37,9 @@ Tested on Linux, Python 3.12, the locked frontend and Python dependencies, Chrom
 4. Human maintainer checks and accepts this feature branch before any merge. No upstream/main refs altered and no deployment, prospect contact, or paid provider requests. Rollback is switching back to the prior branch; no schema changes in this slice, and the separate local SQLite workspace should be preserved/backed up.
 
 See README for exact setup, launch and verification commands. The published branch tree is compared against the tested local Git tree; use the actual feature-branch HEAD in the final handoff.
+
+### BDE usability follow-up
+
+After the local user review, default Settings now shows plain-language status and next actions; technical health details only appear on request. Sidebar starts collapsed on every full page load, with manual desktop expansion and independent mobile navigation. Normal model setup is entirely in the app: choose provider, paste and save a key, choose and save a model. Remember-on-device is offered by secure storage where supported; otherwise the key is session-only. Existing developer environment configurations remain compatible without exposing an environment option to normal users. Provider setup changes refresh the health summary. The saved-business screen shows the observed location and linked public sources rather than raw URLs or empty fields; Overview, Knowledge and assistant labels are simplified.
+
+Focused verification: 19 operations API/service tests, production TypeScript/Vite build, three Settings/Overview browser cases, two provider + full live discovery/save/export browser cases, two saved-dossier/Knowledge browser cases, and two responsive/assistant browser cases passed. These are offline checks; no actual external provider request or Windows credential-vault check was performed.

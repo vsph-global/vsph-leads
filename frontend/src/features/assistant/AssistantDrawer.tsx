@@ -10,7 +10,7 @@ type Intent = 'explain'|'lookup'|'compare'|'draft';
 type Business={id:string;name:string};
 const INTENTS:{id:Intent;label:string}[] = [
   {id:'explain',label:'Explain evidence'},
-  {id:'lookup',label:'Look up record'},
+  {id:'lookup',label:'Find business'},
   {id:'compare',label:'Compare businesses'},
   {id:'draft',label:'Draft a plan'},
 ];
@@ -113,12 +113,12 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
         }
       }}>
       <header className="ws-ai-head">
-        <div><h2>Ask AI</h2><p className="ws-ai-scope">Scope: {scope}</p><p className="ws-ai-scope">Local records only</p></div>
+        <div><h2>Ask AI</h2><p className="ws-ai-scope">{scope}</p><p className="ws-ai-scope">Local records only</p></div>
         <button type="button" className="ws-ai-close" aria-label="Close Ask AI" onClick={onClose}>Close</button>
       </header>
       <div className="ws-ai-body" ref={log} tabIndex={0} aria-label="Conversation" aria-live="polite">
         {entries.length===0?<div className="ws-ai-intro">
-          <p>Review saved evidence, compare businesses, or prepare a research plan. No information is sent to a provider.</p>
+          <p>Ask about saved businesses, compare them, or prepare a research plan. This assistant reads local records only.</p>
           {selectedId&&<ul className="ws-ai-suggestions">{suggestions.map(({text,intent:next})=><li key={text}><button type="button" onClick={()=>void send(text,next)} disabled={loading}>{text}</button></li>)}</ul>}
         </div>:entries.map((entry,index)=>{
           const response=entry.response;const draft=response?.draft;
@@ -127,13 +127,13 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
           return entry.role==='user'?<div className="ws-ai-turn is-user" key={index}><small>{entry.scope}</small><p>{entry.text}</p></div>:
             <div className="ws-ai-turn is-assistant" key={index}>
               <small>{response?.generated?'Generated response':'Local record summary'}</small>
-              {([['Recorded',response?.facts],['Interpretation',response?.inference],['Unknown',response?.unknowns]] as const).map(([label,lines])=>lines?.length?<section key={label}><h3>{label}</h3><ul>{lines.map((line,i)=><li key={i}>{line}</li>)}</ul></section>:null)}
+              {([['Found in records',response?.facts],['What it may mean',response?.inference],['Still unknown',response?.unknowns]] as const).map(([label,lines])=>lines?.length?<section key={label}><h3>{label}</h3><ul>{lines.map((line,i)=><li key={i}>{line}</li>)}</ul></section>:null)}
               {response?.citations.length?<div className="ws-ai-citations"><strong>Stored records</strong><ul>{response.citations.map(c=>{
                 const id=c.kind==='company'?c.id:entry.companyId;
                 return <li key={c.kind+c.id}>{id?<button type="button" className="ws-ai-text-link" onClick={()=>onCompany(id,sections[c.kind])}>{c.label}</button>:c.label}</li>;
               })}</ul></div>:null}
               {draft&&skill&&citation?<div className="ws-ai-draft"><strong>{labels[skill]} draft</strong><p>{draft.note}</p><button type="button" className="secondary" onClick={()=>onResearch(citation.id,citation.label,skill)}>Open research plan</button></div>:null}
-              {response&&response.status!=='ok'?<p className="ws-ai-status" role="status">Select the relevant stored businesses, or choose another supported action.</p>:null}
+              {response&&response.status!=='ok'?<p className="ws-ai-status" role="status">Choose a business, or try another question.</p>:null}
             </div>;
         })}
         {loading&&<p className="ws-ai-pending" role="status">Reading stored evidence…</p>}

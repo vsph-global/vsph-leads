@@ -153,6 +153,10 @@ def test_live_research_browser(tmp_path, monkeypatch):
             assert len(posts) == 2 and len(provider_calls) == 2
             assert 'offline-test-key' not in page.content()
             assert 'placeholder provider detail' not in page.content()
+            # A business user can inspect the saved, reported location and its public source.
+            live.get_by_role('button',name='Open saved business',exact=True).click()
+            expect(page.locator('.profile-location')).to_have_text('Sample City')
+            expect(page.get_by_role('link',name='Location source',exact=True)).to_have_attribute('href',url)
 
             page.reload()
             page.get_by_role('button', name='New research', exact=True).click()

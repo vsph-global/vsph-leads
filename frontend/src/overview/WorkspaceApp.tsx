@@ -35,14 +35,8 @@ export function WorkspaceApp() {
   const [discoverPreview] = useState(()=>window.location.pathname.replace(/\/$/,'')==='/preview' && new URL(window.location.href).searchParams.get('view')==='discover' ? makeDiscoverPreview(new URL(window.location.href).searchParams.get('scenario')) : undefined);
   const [previewData] = useState(()=>window.location.pathname.replace(/\/$/,'')==='/preview'&&!discoverPreview?makePreviewData(scenario):undefined);
   const [previewSelection,setPreviewSelection] = useState<string|null>(null);
-  const [sidebarCollapsed,setSidebarCollapsed] = useState(()=>{
-    try {return window.localStorage.getItem('vsph.sidebar.collapsed')==='true';}
-    catch {return false;}
-  });
-  useEffect(()=>{
-    try {window.localStorage.setItem('vsph.sidebar.collapsed',String(sidebarCollapsed));}
-    catch { /* Navigation still works if storage is unavailable. */ }
-  },[sidebarCollapsed]);
+  // Start every page load compact; expanding remains a session-local workspace choice.
+  const [sidebarCollapsed,setSidebarCollapsed] = useState(true);
   const [surface, setSurface] = useState<Surface>(()=>discoverPreview?'discover':previewData?'overview':view());
   const [askOpen,setAskOpen]=useState(()=>!previewData&&!discoverPreview&&new URL(window.location.href).searchParams.get('view')==='assistant');
   const triggerRef=useRef<HTMLButtonElement|null>(null);

@@ -169,14 +169,17 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             panel = page.get_by_role('region', name='Model provider settings')
             expect(panel).to_be_visible()
             panel.get_by_label('Provider', exact=True).select_option('groq')
-            panel.get_by_label('Credential source').select_option('session')
-            panel.get_by_label('Tool calling', exact=True).select_option('native')
-            panel.get_by_role('button', name='Save configuration', exact=True).click()
-            panel.get_by_label('New API key').fill(KEY)
-            panel.get_by_role('button', name='Save or replace key', exact=True).click()
+            expect(panel.get_by_label('Credential source')).to_have_count(0)
+            remember = panel.get_by_role('checkbox', name='Remember key on this device')
+            if remember.count():
+                remember.uncheck()
+            panel.get_by_label('API key', exact=True).fill(KEY)
+            panel.get_by_role('button', name='Save API key', exact=True).click()
+            expect(panel.get_by_text('API key saved.', exact=True)).to_be_visible()
+            expect(panel.get_by_label('API key', exact=True)).to_have_value('')
             panel.get_by_label('Model ID', exact=True).fill(MODEL)
             panel.get_by_role('button', name='Save model', exact=True).click()
-            expect(panel.get_by_text('Ready to run research. Connection test is optional.', exact=True)).to_be_visible()
+            expect(panel.get_by_text('Provider and model saved. Ready to run research.', exact=True)).to_be_visible()
             settings = api.get('/api/provider-settings')
             assert settings.is_success and KEY not in settings.text
             assert not providers and not searches

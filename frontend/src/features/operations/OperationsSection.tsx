@@ -1,9 +1,34 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {ProviderSettings} from '../../provider-settings/ProviderSettings';
-import {operationsHealth,operationsBackup,operationsRestore,type HealthView} from './api';
+import {operationsHealth,operationsBackup,operationsRestore,type HealthView,type HealthComponent} from './api';
 import './operations.css';
 
 const label = (value:string) => value.charAt(0).toUpperCase()+value.slice(1).replaceAll('_',' ');
+
+function presentHealth(check:HealthComponent){
+  if(check.name==='database'){
+    return check.status==='ok'
+      ? {label:'Database',status:'Ready',tone:'ok',description:'Your local records are available.'}
+      : {label:'Database',status:'Needs attention',tone:check.status,description:'Check local storage before saving or running research.'};
+  }
+  if(check.name==='worker'){
+    const stopped=['no worker heartbeat; readiness unverified','workers stopped'].includes(check.detail);
+    if(stopped)return {label:'Recorded research worker',status:'Not running',tone:'neutral',description:'Optional. Live lead discovery does not need this worker.'};
+    return check.status==='ok'
+      ? {label:'Recorded research worker',status:'Ready',tone:'ok',description:'Available for recorded research.'}
+      : {label:'Recorded research worker',status:'Needs attention',tone:check.status,description:'Recorded research may need a restart. Live discovery can still run.'};
+  }
+  if(check.name==='provider'){
+    if(check.detail.includes('no provider configured')||check.detail.includes('credential missing')||check.detail.includes('selected model absent')){
+      return {label:'AI provider',status:'Needs setup',tone:'neutral',description:'Choose a provider, add a key if required, and select a model above.'};
+    }
+    if(check.detail.startsWith('provider configured;')){
+      return {label:'AI provider',status:'Configured',tone:'ok',description:'A connection test is optional. Live connectivity has not been verified by this check.'};
+    }
+    return {label:'AI provider',status:'Needs attention',tone:check.status,description:'Review your provider settings above.'};
+  }
+  return {label:label(check.name),status:check.status==='ok'?'Ready':'Needs attention',tone:check.status,description:check.status==='ok'?'Available.':'Review the technical diagnostics if the issue persists.'};
+}
 
 export function OperationsSection({compact=false}:{compact?:boolean}={}) {
   const [health,setHealth]=useState<HealthView|null>(null);
@@ -63,25 +88,27 @@ export function OperationsSection({compact=false}:{compact?:boolean}={}) {
   }
 
   const loading=healthState==='loading';
-  const refreshAll=()=>setHealthAttempt(n=>n+1);
+  const refreshAll=useCallback(()=>setHealthAttempt(n=>n+1),[]);
 
   return <div className={'operations-page'+(compact?' is-compact':'')} aria-busy={loading||busy}>
     <section className="ops-provider" aria-label="Provider configuration">
-      <ProviderSettings/>
+      <ProviderSettings onChanged={refreshAll}/>
     </section>
 
     <section className="ops-card" aria-labelledby="ops-health-heading">
       <div className="ops-health-title"><div className="ops-card-head"><h2 id="ops-health-heading">System health</h2><p>Local database and provider status</p></div><button type="button" className="ops-secondary" disabled={loading} onClick={refreshAll}>Recheck status</button></div>
       {healthState==='loading'&&<p role="status">Checking system health…</p>}
-      {healthState==='failed'&&<p role="alert">Health check unavailable. <button type="button" className="ops-secondary" disabled={busy} onClick={()=>setHealthAttempt(n=>n+1)}>Retry status</button></p>}
-      {health?<ul className="ops-checks">{health.checks.map(check=>{
-        const optionalWorker=check.name==='worker'&&['no worker heartbeat; readiness unverified','workers stopped'].includes(check.detail);
-        const noProvider=check.name==='provider'&&check.detail==='no provider configured';
-        return <li key={check.name} data-state={optionalWorker||noProvider?'neutral':check.status}>
-          <div className="ops-check-head"><strong>{check.name==='worker'?'Recorded research worker':label(check.name)}</strong><span className="ops-chip" data-state={optionalWorker||noProvider?'neutral':check.status}>{optionalWorker?'Not running':noProvider?'Not configured':check.status==='ok'?'Ready':check.status==='warn'?'Review':'Unavailable'}</span></div>
-          <p>{optionalWorker?'Optional for recorded research. Live discovery does not need this worker.':check.detail}</p>
+      {healthState==='failed'&&<p role="alert">Health check unavailable.{health?' Showing the last known status.':''} <button type="button" className="ops-secondary" disabled={busy} onClick={()=>setHealthAttempt(n=>n+1)}>Retry status</button></p>}
+      {health&&<><ul className="ops-checks">{health.checks.map(check=>{
+        const item=presentHealth(check);
+        return <li key={check.name} data-state={item.tone}>
+          <div className="ops-check-head"><strong>{item.label}</strong><span className="ops-chip" data-state={item.tone}>{item.status}</span></div>
+          <p>{item.description}</p>
         </li>;
-      })}</ul>:null}
+      })}</ul>
+      <details className="ops-diagnostics"><summary>Technical diagnostics</summary>
+        <dl>{health.checks.map(check=><div key={check.name}><dt>{presentHealth(check).label}</dt><dd>{check.detail}</dd></div>)}</dl>
+      </details></>}
     </section>
 
     <section className="ops-card" aria-labelledby="ops-backup-heading">
