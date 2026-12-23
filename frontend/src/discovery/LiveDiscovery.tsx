@@ -7,7 +7,9 @@ import {busy, liveStatus, rateLimited, runFailed, searchUnavailable, searchLive,
 
 const fields = {location:'Location', website: 'Website', email: 'Email', phone: 'Phone', person: 'Contact', role: 'Role', linkedin: 'LinkedIn', instagram: 'Instagram', size: 'Size'} as const;
 type Result = {query:string}&LiveSearchResult;
-type LiveResume = {query:string;result:Result|null;sort:'search'|'readiness';selected:Set<string>;saved:Set<string>;savedCompanyIds:string[]};
+const resultFilters = ['website','phone','email','linkedin'] as const;
+type ResultFilter = typeof resultFilters[number];
+type LiveResume = {query:string;result:Result|null;sort:'search'|'readiness';filters:ResultFilter[];selected:Set<string>;saved:Set<string>;savedCompanyIds:string[]};
 // Resume only after opening provider Settings from this screen. No storage, keys, or automatic requests.
 let liveResume:LiveResume|null=null;
 export const hasLiveResume=()=>liveResume!==null;
@@ -52,12 +54,24 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
   const [saveError,setSaveError]=useState('');
   const [result,setResult]=useState<Result|null>(resume?.result??null);
   const [sort,setSort]=useState<'search'|'readiness'>(resume?.sort??'search');
+  const [filters,setFilters]=useState<ResultFilter[]>(resume?.filters??[]);
   const [selected,setSelected]=useState<Set<string>>(resume?.selected??new Set());
   const [saved,setSaved]=useState<Set<string>>(resume?.saved??new Set());
   const [savedCompanyIds,setSavedCompanyIds]=useState<string[]>(resume?.savedCompanyIds??[]);
   const pending=useRef<AbortController|null>(null);
   const heading=useRef<HTMLHeadingElement>(null);
   const lastSeed=useRef(seed);
+  const resumeSnapshot=useRef<LiveResume|null>(null);
+  resumeSnapshot.current=visible&&!preview&&!running&&!saving?{query,result,sort,filters,selected,saved,savedCompanyIds}:null;
+  useEffect(()=>()=>{
+    // The normal workspace Settings navigation also preserves a completed result/draft.
+    const view=new URL(window.location.href).searchParams.get('view');
+    if((view==='settings'||view==='operations')&&resumeSnapshot.current)liveResume=resumeSnapshot.current;
+  },[]);
+  function openSettings(){
+    if(!onProviderSettings)return;
+    liveResume={query,result,sort,filters,selected,saved,savedCompanyIds};onProviderSettings();
+  }
 
   useEffect(()=>{
     if(seed && seed!==lastSeed.current){setQuery(seed.text);setError('');}
@@ -77,14 +91,15 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
 
   const term=query.trim();
   const canSubmit=!preview&&readiness!=='checking'&&!running&&!saving&&term.length>=3&&term.length<=240;
-  const candidates=result?.runId?result.leads.flatMap(lead=>lead.lead_id?[lead.lead_id]:[]):[];
-  const unsaved=candidates.filter(id=>!saved.has(id));
-  const selectedIds=unsaved.filter(id=>selected.has(id));
+  const showSetup=preview||!status?.enabled||readiness==='error'||error===setupRequired||error===runFailed;
+  const providerFailed=Boolean(status?.enabled&&(error===setupRequired||error===runFailed));
   // This is available-information coverage only, not inferred demand or conversion likelihood.
   const availableDetails=(lead:LiveLead)=>Number(Boolean(lead.website))+Number(Boolean(lead.location))+Number(Boolean(lead.email||lead.phone))+Number(Boolean(lead.person||lead.role))+Number(Boolean(lead.linkedin||lead.instagram));
-  const visibleLeads=result?(sort==='readiness'?[...result.leads].sort((a,b)=>availableDetails(b)-availableDetails(a)||a.name.localeCompare(b.name)):result.leads):[];
-
-
+  const filteredLeads=(result?.leads??[]).filter(lead=>filters.every(key=>Boolean(lead[key]?.trim()&&lead.field_sources?.[key]?.length)));
+  const visibleLeads=sort==='readiness'?[...filteredLeads].sort((a,b)=>availableDetails(b)-availableDetails(a)||a.name.localeCompare(b.name)):filteredLeads;
+  const candidates=result?.runId?visibleLeads.flatMap(lead=>lead.lead_id?[lead.lead_id]:[]):[];
+  const unsaved=candidates.filter(id=>!saved.has(id));
+  const selectedIds=unsaved.filter(id=>selected.has(id));
   const selectedForExport=visibleLeads.filter(lead=>lead.lead_id&&selected.has(lead.lead_id));
 
   async function run() {
@@ -138,32 +153,34 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
     <form className="live-search-form" onSubmit={e=>{e.preventDefault();void run();}}>
       <label className={unified?"discover-sr-only":undefined} htmlFor="live-discovery-query">Research query</label>
       <div className="search-row"><input id="live-discovery-query" autoComplete="off" name="query" placeholder="Dental clinics in Mumbai…"
-        aria-describedby="live-connection" minLength={3} maxLength={240} value={query} disabled={running||saving} onChange={e=>{setQuery(e.target.value);setError('');}}/>
+        aria-describedby={showSetup?'live-connection':undefined} minLength={3} maxLength={240} value={query} disabled={running||saving} onChange={e=>{setQuery(e.target.value);setError('');}}/>
         <button type="submit" disabled={!canSubmit}>{running?'Searching…':'Find leads'}</button></div>
+      {unified&&<div className="live-filter-chips" role="group" aria-label="Filter results"><span>Show leads with</span>{resultFilters.map(key=><button key={key} type="button" className="secondary" aria-pressed={filters.includes(key)} disabled={running||saving} onClick={()=>setFilters(old=>old.includes(key)?old.filter(value=>value!==key):[...old,key])}>{fields[key]}</button>)}{filters.length>0&&<button type="button" className="secondary live-clear-filters" disabled={running||saving} onClick={()=>setFilters([])}>Clear filters</button>}</div>}
     </form>
-    <div className="live-provider-row">
-      <p id="live-connection" className="live-connection" role="status">{preview?'Live discovery is unavailable in preview.':readiness==='checking'?'Checking live discovery…':readiness==='error'?'Could not check the local research service.':providerDescription(status)}</p>
-      {!preview&&onProviderSettings&&<button type="button" className="secondary live-retry" disabled={running||saving} onClick={()=>{liveResume={query,result,sort,selected,saved,savedCompanyIds};onProviderSettings();}}>{status?.enabled?'Provider settings':'Open provider settings'}</button>}
+    {showSetup&&<div className="live-provider-row">
+      <p id="live-connection" className="live-connection" role="status">{preview?'Live discovery is unavailable in preview.':readiness==='checking'?'Checking live discovery…':readiness==='error'?'Could not check the local research service.':providerFailed?'Check provider settings or retry the search.':providerDescription(status)}</p>
+      {!preview&&onProviderSettings&&<button type="button" className="secondary live-retry" disabled={running||saving} onClick={openSettings}>Open provider settings</button>}
       {!preview&&readiness==='error'&&<button type="button" className="secondary live-retry" onClick={()=>setCheck(v=>v+1)}>Retry connection</button>}
       {!preview&&readiness==='ready'&&!status?.enabled&&<button type="button" className="secondary live-retry" onClick={()=>setCheck(v=>v+1)}>Retry connection</button>}
-    </div>
+    </div>}
     {running&&<div className="live-progress"><ThinkingLoader phases={['Searching public sources…']} phase={0} variant="plain"/>{result&&<p>Previous results remain available.</p>}</div>}
     {error&&<p role="alert" className="live-error">{error}</p>}
     {unified&&!result&&!running&&!error&&<div className="live-empty-state"><Icon name="discover"/><h3>Find businesses on the web</h3><p>Enter an industry or business type and a location. Review sources, then save or export the leads you need.</p></div>}
     {result&&<div className="live-results">
       <div className="live-results-heading"><h3>Results for “{result.query}”</h3>{result.provider&&<small title={result.model??undefined}>Via {providerLabel(result.provider)}</small>}</div>
-      <p role="status">{result.leads.length?result.leads.length+(result.leads.length===1?' lead with source evidence':' leads with source evidence'):'No leads with source evidence found. Try a broader location or industry.'}</p>
-      {result.leads.length>0&&<>
+      <p role="status">{result.leads.length?filters.length?visibleLeads.length+' of '+result.leads.length+' leads shown':result.leads.length+(result.leads.length===1?' lead with source evidence':' leads with source evidence'):'No leads with source evidence found. Try a broader location or industry.'}</p>
+      {result.leads.length>0&&!visibleLeads.length&&<p className="live-sort-help">No leads match these filters. Remove a filter to see more results.</p>}
+      {visibleLeads.length>0&&<>
         <div className="live-result-actions">
           <label className="live-sort" title="Research readiness orders by available website, location, contact, role and social details; not estimated sales potential.">Order by <select value={sort} onChange={e=>setSort(e.target.value==='readiness'?'readiness':'search')}><option value="search">Search order</option><option value="readiness">Research readiness</option></select></label>
-          {unsaved.length>0&&<><label className="live-select-all"><input type="checkbox" checked={selectedIds.length===unsaved.length} disabled={saving||running} onChange={e=>setSelected(e.target.checked?new Set(unsaved):new Set())}/>Select all unsaved</label><button type="button" disabled={saving||running||!selectedIds.length} onClick={()=>void saveSelected()}>{saving?'Saving…':'Save selected ('+selectedIds.length+')'}</button></>}
+          {unsaved.length>0&&<><label className="live-select-all"><input type="checkbox" checked={selectedIds.length===unsaved.length} disabled={saving||running} onChange={e=>{const checked=e.target.checked;setSelected(old=>{const next=new Set(old);for(const id of unsaved)checked?next.add(id):next.delete(id);return next;});}}/>Select all visible unsaved</label><button type="button" disabled={saving||running||!selectedIds.length} onClick={()=>void saveSelected()}>{saving?'Saving…':'Save selected ('+selectedIds.length+')'}</button></>}
           <LiveResultExport leads={selectedForExport.length?selectedForExport:visibleLeads} query={result.query} selection={selectedForExport.length>0}/>
         </div>
         {saveError&&<p role="alert" className="live-error">{saveError}</p>}
-        {saved.size>0&&<div className="live-saved-notice"><span>{saved.size} {saved.size===1?'lead saved':'leads saved'} to stored businesses.</span>{savedCompanyIds.length===1&&onOpenStored&&<button type="button" className="secondary" onClick={()=>onOpenStored(savedCompanyIds[0])}>Open saved business</button>}{onBrowseStored&&<button type="button" className="secondary" onClick={onBrowseStored}>Browse stored businesses</button>}</div>}
         {sort==='readiness'&&<p className="live-sort-help">More available business details first; not a sales score.</p>}
         <ul className="live-lead-list">{visibleLeads.map((lead,index)=><LeadRow key={lead.lead_id??lead.source_url+'/'+index} lead={lead} selectable={Boolean(result.runId&&lead.lead_id)} checked={Boolean(lead.lead_id&&(selected.has(lead.lead_id)||saved.has(lead.lead_id)))} saved={Boolean(lead.lead_id&&saved.has(lead.lead_id))} locked={saving||running} onToggle={()=>{if(lead.lead_id&&!saving&&!running)toggle(lead.lead_id);}}/>)}</ul>
       </>}
+        {saved.size>0&&<div className="live-saved-notice"><span>{saved.size} {saved.size===1?'lead saved':'leads saved'} to stored businesses.</span>{savedCompanyIds.length===1&&onOpenStored&&<button type="button" className="secondary" onClick={()=>onOpenStored(savedCompanyIds[0])}>Open saved business</button>}{onBrowseStored&&<button type="button" className="secondary" onClick={onBrowseStored}>Browse stored businesses</button>}</div>}
     </div>}
   </section>;
 }

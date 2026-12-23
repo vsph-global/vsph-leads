@@ -123,3 +123,9 @@
  .unified-live .search-row button{width:auto;flex:0 0 auto;min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.discover-scope-tabs button{transition:none}}
+
+.unified-live .live-filter-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;color:var(--ov-muted);font-size:13px}
+.live-filter-chips button{min-height:32px;border-radius:999px;padding:5px 11px;white-space:nowrap;background:#fff;font-size:13px;font-weight:500}
+.live-filter-chips button[aria-pressed=true]{border-color:var(--ov-blue-700);background:var(--ov-blue-100);color:var(--ov-blue-900)}
+.live-filter-chips .live-clear-filters{border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){.live-filter-chips button{min-height:44px}.live-filter-chips>span{flex-basis:100%}}

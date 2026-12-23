@@ -119,7 +119,8 @@ def test_live_research_browser(tmp_path, monkeypatch):
             assert posts == [] and provider_calls == []
             server_env['GROQ_API_KEY'] = 'offline-test-key'
             page.get_by_role('button', name='Retry connection', exact=True).click()
-            expect(page.get_by_text('Provider ready · Groq', exact=True)).to_be_visible()
+            expect(page.get_by_text('Provider ready · Groq', exact=True)).to_have_count(0)
+            expect(page.get_by_role('button',name='Open provider settings',exact=True)).to_have_count(0)
             page.unroute('**/api/research-skills')
             live = page.get_by_role('region', name='Live discovery', exact=True)
             prompt = live.get_by_label('Research query', exact=True)
@@ -155,6 +156,15 @@ def test_live_research_browser(tmp_path, monkeypatch):
             # Live results are not silently persisted as authenticated/stored leads.
             stored = page.request.get(base + '/api/companies', params={'q': name})
             assert stored.ok and stored.json()['total'] == 0
+            # Visible evidence filters never issue another request or save hidden results.
+            filters=live.get_by_role('group',name='Filter results',exact=True)
+            filters.get_by_role('button',name='Phone',exact=True).click()
+            expect(filters.get_by_role('button',name='Phone',exact=True)).to_have_attribute('aria-pressed','true')
+            expect(live.get_by_text('0 of 1 leads shown',exact=True)).to_be_visible()
+            expect(live.get_by_role('button',name='Save selected (1)',exact=True)).to_have_count(0)
+            assert len(posts)==1
+            filters.get_by_role('button',name='Clear filters',exact=True).click()
+            expect(live.get_by_role('button',name='Save selected (1)',exact=True)).to_be_visible()
             # Only an explicit save imports the verified result. It is then available in stored lookup.
             expect(page.get_by_text('Business saved', exact=True)).to_have_count(0)
             live.get_by_role('button', name='Save selected (1)', exact=True).click()
@@ -163,7 +173,7 @@ def test_live_research_browser(tmp_path, monkeypatch):
             stored = page.request.get(base + '/api/companies', params={'q': name})
             assert stored.ok and stored.json()['total'] == 1
             # Provider settings are separate; going back retains the in-memory current result.
-            live.get_by_role('button', name='Provider settings', exact=True).click()
+            page.get_by_role('button', name='Workspace Settings', exact=True).click()
             page.get_by_role('button', name='Workspace Discover', exact=True).click()
             expect(live.get_by_role('heading', name='Results for “'+query+'”', exact=True)).to_be_visible()
             expect(prompt).to_have_value(query)
