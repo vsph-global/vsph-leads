@@ -85,12 +85,17 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(page.get_by_role('region',name='Live discovery',exact=True)).to_be_visible()
             expect(page.get_by_role('button',name='Web search',exact=True)).to_have_attribute('aria-pressed','true')
             expect(page.locator('#query:visible,#live-discovery-query:visible')).to_have_count(1)
+            assert page.evaluate("document.querySelector('#live-discovery-query').compareDocumentPosition(document.querySelector('.discover-scope-tabs')) & Node.DOCUMENT_POSITION_FOLLOWING")
+            assert page.locator('#live-discovery-query').bounding_box()['y'] < page.locator('.discover-scope-tabs').bounding_box()['y'] < page.locator('.live-filter-chips').bounding_box()['y']
+            page.screenshot(path=str(tmp_path/'live-search-desktop.png'))
             expect(page.get_by_role('button',name='Close research',exact=True)).to_have_count(0)
             assert posts == [] and provider_calls == []
             # A saved-business lookup must not create a provider job.
             page.get_by_role('button',name='Saved businesses',exact=True).click()
             expect(page.locator('#query:visible,#live-discovery-query:visible')).to_have_count(1)
             field = page.get_by_label('Search by business, website, industry or location')
+            assert field.bounding_box()['y'] < page.locator('.discover-scope-tabs').bounding_box()['y']
+            expect(page.get_by_role('button',name='Saved businesses',exact=True)).to_be_focused()
             field.fill(query)
             field.press('Enter')
             expect(page.get_by_role('heading', name='No matching businesses')).to_be_visible()
@@ -143,6 +148,12 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(live.get_by_role('heading',name=name,exact=True)).to_be_visible()
             expect(live.get_by_role('region',name='Web search results',exact=True)).to_be_visible()
             expect(live.get_by_text('1 of 50 requested leads found.',exact=False)).to_be_visible()
+            explanation=live.locator('.live-partial-info')
+            explanation.locator('summary').click()
+            expect(explanation.get_by_text('2 proposed by the model',exact=False)).to_be_visible()
+            expect(explanation.get_by_text('1 supported by sources',exact=False)).to_be_visible()
+            expect(explanation.get_by_text('1 excluded',exact=False)).to_be_visible()
+            expect(explanation.get_by_text('More businesses may exist.',exact=False)).to_be_visible()
             expect(pending).to_have_count(0)
             expect(live.get_by_role('link', name='Source: north-loop.example.test for '+name+' (opens in new tab)', exact=True)).to_have_attribute('href', url)
             expect(page.get_by_text('Unsupported lead', exact=True)).to_have_count(0)
@@ -160,6 +171,8 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(live.get_by_role('heading',name='Results for “'+query+'”',exact=True)).to_be_visible()
             assert len(posts) == 1 and len(provider_calls) == 1
             page.set_viewport_size({'width':390,'height':844})
+            assert page.locator('#live-discovery-query').bounding_box()['y'] < page.locator('.discover-scope-tabs').bounding_box()['y'] < page.locator('.live-filter-chips').bounding_box()['y']
+            page.screenshot(path=str(tmp_path/'live-search-mobile.png'))
             cards=live.get_by_role('region',name='Web search results',exact=True)
             card=cards.get_by_role('button',name=name,exact=False)
             expect(card).to_be_visible()

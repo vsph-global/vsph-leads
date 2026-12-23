@@ -164,3 +164,25 @@
  .live-detail-panel .live-detail-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;min-height:44px}
 }
 @media(max-width:600px){.live-count-control{flex:1 1 auto}.live-count-control select{width:100%}.live-detail-panel{padding:16px}}
+
+.live-partial-info{margin:4px 0 12px;color:var(--ov-muted);font-size:13px;max-width:70ch}
+.live-partial-info summary{cursor:pointer;width:fit-content;color:var(--ov-blue-700);padding:4px 0;text-underline-offset:3px}
+.live-partial-info p{margin:6px 0;line-height:1.5}
+@media(max-width:600px){.live-partial-info summary{min-height:44px;align-content:center}}
+
+/* Search first in DOM and on screen, followed by scope and its filters. */
+.discover-scope-row{margin-top:8px;margin-bottom:0}
+.discover-intent .unified-live .live-search-header{margin-inline:0;padding:12px 0 10px;background:var(--ov-surface)}
+@media(max-width:500px){.discover-intent .unified-live .live-search-header{padding-top:8px}}
+.unified-live .live-filter-chips{margin-top:8px}
+@container(max-width:850px){.discover-intent[data-detail-open=true] .discover-scope-row{margin-top:0}}
+/* Keep the top controls in complete rows at phone widths, not orphaned buttons. */
+@media(max-width:600px){
+ .unified-live .search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
+ .unified-live .search-row>input{grid-column:1/-1;width:100%;min-width:0}
+ .unified-live .search-row>.live-count-control{grid-column:1;min-width:0}
+ .unified-live .search-row>button{grid-column:2;width:auto}
+ .discover-scope-row .discover-scope-tabs{flex:1 1 100%;min-width:0}
+ .discover-scope-row .discover-scope-tabs button{flex:1 1 0}
+ .discover-scope-row .discover-toolbar-actions{flex:1 1 100%;justify-content:flex-end;flex-wrap:nowrap;gap:8px}
+}

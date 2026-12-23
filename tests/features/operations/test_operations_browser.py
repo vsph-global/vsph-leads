@@ -1,5 +1,6 @@
 """Browser coverage for plain-language Settings and fresh-load navigation."""
 import os
+import re
 from urllib.parse import urlsplit
 
 import pytest
@@ -37,6 +38,23 @@ def test_settings_health_and_fresh_sidebar(tmp_path):
             expect(health.get_by_text('Ready',exact=True)).to_be_visible()
             expect(health.get_by_text('Needs setup',exact=True)).to_be_visible()
             expect(health.get_by_text('Not running',exact=True)).to_be_visible()
+            # Native squircle enhancement is progressive; fallback radii and round pills stay intact.
+            panel=page.locator('.provider-panel').first
+            field=page.locator('#provider-secret')
+            pill=health.locator('.ops-chip').first
+            expect(panel).to_have_css('border-radius','8px')
+            expect(field).to_have_css('border-radius','6px')
+            expect(pill).to_have_css('border-radius','999px')
+            expect(panel).to_have_css('clip-path','none')
+            if page.evaluate("CSS.supports('corner-shape','squircle')"):
+                squircle=re.compile(r'^(?:squircle|superellipse\(2\))$')
+                round_shape=re.compile(r'^(?:round|superellipse\(1\))$')
+                expect(panel).to_have_css('corner-shape',squircle)
+                expect(field).to_have_css('corner-shape',squircle)
+                expect(pill).to_have_css('corner-shape',round_shape)
+                expect(page.locator('.ws-ai-trigger')).to_have_css('corner-shape',round_shape)
+                expect(page.locator('.workspace-brand-mark')).to_have_css('corner-shape',round_shape)
+            page.screenshot(path=str(tmp_path/'squircle-settings-desktop.png'),full_page=True)
             expect(health.get_by_text('schema=',exact=False)).to_be_hidden()
             expect(health.get_by_text('foreign_keys',exact=False)).to_be_hidden()
             expect(health.get_by_text('no worker heartbeat',exact=False)).to_be_hidden()
@@ -98,6 +116,7 @@ def test_settings_health_and_fresh_sidebar(tmp_path):
             expect(drawer).to_have_css('transition-duration','0s')
             page.keyboard.press('Escape')
             expect(ask).to_be_focused()
+            page.screenshot(path=str(tmp_path/'squircle-settings-mobile.png'),full_page=True)
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             assert not errors
         finally:

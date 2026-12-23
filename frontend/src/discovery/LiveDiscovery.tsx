@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState, type RefObject} from 'react';
+import {useEffect, useRef, useState, type RefObject, type ReactNode} from 'react';
 import {BusinessAvatar} from '../ui/BusinessAvatar';
 import {Icon} from '../ui/Icon';
 import {ThinkingLoader} from '../ui/vendor/affectui/ThinkingLoader';
@@ -55,7 +55,7 @@ function LeadDetails({lead,heading,onBack}: {lead:LiveLead;heading:RefObject<HTM
   </section>;
 }
 
-export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,onOpenStored,onProviderSettings,unified=false}: {preview:boolean;visible:boolean;unified?:boolean;seed:{text:string}|null;onPersisted?:()=>void;onBrowseStored?:()=>void;onOpenStored?:(id:string)=>void;onProviderSettings?:()=>void}) {
+export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,onOpenStored,onProviderSettings,unified=false,scopeControls}: {preview:boolean;visible:boolean;unified?:boolean;scopeControls?:ReactNode;seed:{text:string}|null;onPersisted?:()=>void;onBrowseStored?:()=>void;onOpenStored?:(id:string)=>void;onProviderSettings?:()=>void}) {
   const [readiness,setReadiness]=useState<'checking'|'ready'|'error'>('checking');
   const [status,setStatus]=useState<LiveStatus|null>(null);
   const [check,setCheck]=useState(0);
@@ -173,14 +173,17 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
   return <section className={unified?"search-panel live-discovery unified-live":"search-panel live-discovery"} aria-label="Live discovery">
     <h2 className={unified?"discover-sr-only":undefined} tabIndex={-1} ref={heading}>Live discovery</h2>
     {!unified&&<p className="live-help">Find businesses on the web, then save or export the results.</p>}
+    <div className={unified&&visible?"discover-search-area live-search-header":"live-search-header"}>
     <form className="live-search-form" onSubmit={e=>{e.preventDefault();void run();}}>
       <label className={unified?"discover-sr-only":undefined} htmlFor="live-discovery-query">Research query</label>
       <div className="search-row"><input id="live-discovery-query" autoComplete="off" name="query" placeholder="Dental clinics in Mumbai…"
         aria-describedby={showSetup?'live-connection':undefined} minLength={3} maxLength={240} value={query} disabled={running||saving} onChange={e=>{setQuery(e.target.value);setError('');}}/>
         <label className="live-count-control"><span className="discover-sr-only">Target number of leads</span><select aria-label="Target number of leads" value={limit} disabled={running||saving} onChange={event=>setLimit(Number(event.target.value) as LeadLimit)}>{([10,25,50] as const).map(count=><option key={count} value={count}>{count} leads</option>)}</select></label>
         <button type="submit" disabled={!canSubmit}>{running?'Searching…':'Find leads'}</button></div>
-      {unified&&<div className="live-filter-chips" role="group" aria-label="Filter results"><span>Show leads with</span>{resultFilters.map(key=><button key={key} type="button" className="secondary" aria-pressed={filters.includes(key)} disabled={running||saving} onClick={()=>setFilters(old=>old.includes(key)?old.filter(value=>value!==key):[...old,key])}>{fields[key]}</button>)}{filters.length>0&&<button type="button" className="secondary live-clear-filters" disabled={running||saving} onClick={()=>setFilters([])}>Clear filters</button>}</div>}
     </form>
+    {scopeControls}
+      {unified&&<div className="live-filter-chips" role="group" aria-label="Filter results"><span>Show leads with</span>{resultFilters.map(key=><button key={key} type="button" className="secondary" aria-pressed={filters.includes(key)} disabled={running||saving} onClick={()=>setFilters(old=>old.includes(key)?old.filter(value=>value!==key):[...old,key])}>{fields[key]}</button>)}{filters.length>0&&<button type="button" className="secondary live-clear-filters" disabled={running||saving} onClick={()=>setFilters([])}>Clear filters</button>}</div>}
+    </div>
     {showSetup&&<div className="live-provider-row">
       <p id="live-connection" className="live-connection" role="status">{preview?'Live discovery is unavailable in preview.':readiness==='checking'?'Checking live discovery…':readiness==='error'?'Could not check the local research service.':providerFailed?'Check provider settings or retry the search.':providerDescription(status)}</p>
       {!preview&&onProviderSettings&&<button type="button" className="secondary live-retry" disabled={running||saving} onClick={openSettings}>Open provider settings</button>}
@@ -194,6 +197,13 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
       <div className="live-results-heading"><h3>Results for “{result.query}”</h3>{result.provider&&<small title={result.model??undefined}>Via {providerLabel(result.provider)}</small>}</div>
       <p role="status">{result.leads.length?filters.length?visibleLeads.length+' of '+result.leads.length+' leads shown':result.leads.length+(result.leads.length===1?' lead with source evidence':' leads with source evidence'):'No leads with source evidence found. Try a broader location or industry.'}</p>
       {result.requestedCount!==null&&result.leads.length<result.requestedCount&&<p className="live-target-note">{result.leads.length} of {result.requestedCount} requested leads found. Only results supported by sources are shown.</p>}
+      {result.requestedCount!==null&&result.leads.length<result.requestedCount&&result.metrics&&<details className="live-partial-info"><summary>Why fewer leads?</summary><p>{[
+        result.metrics.proposedCount!==null?result.metrics.proposedCount+' proposed by the model':null,
+        result.metrics.verifiedCount!==null?result.metrics.verifiedCount+' supported by sources':null,
+        result.metrics.rejectedCount!==null?result.metrics.rejectedCount+' excluded':null,
+        result.metrics.searchCalls!==null?result.metrics.searchCalls+' public '+(result.metrics.searchCalls===1?'search':'searches'):null,
+      ].filter(Boolean).join(' · ')}</p>{result.metrics.stopReason==='model_finished'&&<p>The model finished this run before reaching the requested count. More businesses may exist.</p>}<p>Website and contact details are optional. A business still needs source evidence for its identity.</p></details>}
+
       {result.leads.length>0&&!visibleLeads.length&&<p className="live-sort-help">No leads match these filters. Remove a filter to see more results.</p>}
         {saved.size>0&&<div className="live-saved-notice"><span>{saved.size} {saved.size===1?'lead saved':'leads saved'} to stored businesses.</span>{savedCompanyIds.length===1&&onOpenStored&&<button type="button" className="secondary" onClick={()=>onOpenStored(savedCompanyIds[0])}>Open saved business</button>}{onBrowseStored&&<button type="button" className="secondary" onClick={onBrowseStored}>Browse stored businesses</button>}</div>}
       {visibleLeads.length>0&&<>

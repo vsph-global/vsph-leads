@@ -3,7 +3,8 @@ const endpoint = '/api/discovery/live';
 const contactFields = ['location', 'website', 'phone', 'email', 'person', 'role', 'linkedin', 'instagram', 'size'] as const;
 export type LiveLead = {name: string; source_url: string; lead_id?: string;field_sources?:Record<string,string[]>} & Partial<Record<typeof contactFields[number], string | null>>;
 export type LiveStatus = {enabled: boolean; provider: string|null; model: string|null; reason: string|null};
-export type LiveSearchResult = {leads: LiveLead[]; runId: string|null; provider:string|null; model:string|null; requestedCount:number|null};
+export type LiveSearchMetrics = {proposedCount:number|null;verifiedCount:number|null;rejectedCount:number|null;searchCalls:number|null;stopReason:'model_finished'|null};
+export type LiveSearchResult = {leads: LiveLead[]; runId: string|null; provider:string|null; model:string|null; requestedCount:number|null;metrics:LiveSearchMetrics|null};
 export type SavedLiveLeads = {companyIds: string[]; saved: number};
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const textOrNull = (value: unknown): value is string|null|undefined => value == null || typeof value === 'string';
@@ -91,7 +92,9 @@ export async function searchLive(query: string, signal: AbortSignal, limit=25): 
     throw new LiveSearchError(record(value)&&value.status==='failed'?failureMessage(value.reason):runFailed);
   }
   const requestedCount=typeof value.requested_count==='number'&&Number.isInteger(value.requested_count)&&value.requested_count>=1&&value.requested_count<=50?value.requested_count:null;
-  return {leads:value.leads, runId:identifier(value.run_id)?value.run_id:null, provider:value.provider??null, model:value.model??null, requestedCount};
+  const count=(candidate:unknown)=>typeof candidate==='number'&&Number.isSafeInteger(candidate)&&candidate>=0?candidate:null;
+  const metrics:LiveSearchMetrics={proposedCount:count(value.proposed_count),verifiedCount:count(value.verified_count)===value.leads.length?value.leads.length:null,rejectedCount:count(value.rejected_count),searchCalls:count(value.search_calls),stopReason:value.stop_reason==='model_finished'?'model_finished':null};
+  return {leads:value.leads, runId:identifier(value.run_id)?value.run_id:null, provider:value.provider??null, model:value.model??null, requestedCount,metrics:Object.values(metrics).some(item=>item!==null)?metrics:null};
 }
 
 export async function saveLive(runId: string, leadIds: string[], signal: AbortSignal): Promise<SavedLiveLeads> {

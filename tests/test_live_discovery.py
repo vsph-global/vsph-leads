@@ -133,6 +133,28 @@ def test_returns_curated_runtime_lead_without_raw_trace(app, hardik):
     assert run.call_args.args[1] is build.return_value
 
 
+def test_research_summary_reports_actual_proposed_and_omitted_counts(app, hardik):
+    build, run = hardik
+    result = run.return_value
+    result.proposed_count = 4
+    result.rejected_leads = 1
+    result.events = [{'type':'TOOL_COMPLETED','tool':'search_public','status':'ok'},
+                     {'type':'TOOL_COMPLETED','tool':'search_public','status':'ok'},
+                     {'type':'TOOL_COMPLETED','tool':'fetch_page','status':'ok'},
+                     {'private':SECRET}]
+    # A second runtime lead has an unsafe source. It is not exposed by the
+    # final public-link boundary; one remaining model row was a duplicate.
+    result.leads.append(Lead(name='Unsafe source', source_url='http://127.0.0.1/'))
+    with client(app) as c:
+        r = c.post(ROUTE, headers=headers(c), json=QUERY)
+    assert r.status_code == 200
+    summary = r.json()
+    assert {key:summary[key] for key in ('proposed_count','verified_count','rejected_count','search_calls','stop_reason')} == {
+        'proposed_count':4,'verified_count':1,'rejected_count':2,'search_calls':2,'stop_reason':'model_finished'}
+    assert SECRET not in r.text
+    assert 'events' not in summary
+
+
 @pytest.mark.parametrize(('reason', 'expected'), [
     ('provider_error: HTTP 429: ' + SECRET, 'provider_rate_limited'),
     ('provider_error: HTTP 401: ' + SECRET, 'provider_auth_failed'),

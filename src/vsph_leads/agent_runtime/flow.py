@@ -25,24 +25,25 @@ SYSTEM = (
     'Return fewer when available tool evidence cannot support the target; '
     'never invent, guess, duplicate, or pad leads.\n\n'
     'WORKFLOW\n'
-    '1. Call search_public once with the user query.\n'
-    '2. Call browser_open on the first relevant result URL. This is mandatory before the final answer.\n'
-    '3. For at least three distinct relevant result URLs, call fetch_page and then extract_page '
-    'to read the actual page text. Use browser_open instead when fetch_page fails or returns no '
-    'useful text (for example, JavaScript-heavy pages).\n'
-    '4. If you are short of the target, refine the query with the same business type and location, '
-    'using alternate relevant wording or neighborhoods, and inspect additional search pages with '
-    'search_public page=2, page=3, etc. Collect distinct businesses, not repeated links. Never '
-    'expand beyond the requested scope. Use the existing tool budget wisely and avoid repeats.\n'
-    '5. Stop at the requested count, when relevant evidence runs '
-    'out, or before exhausting the current tool budget. Do not repeat the same search, URL, or tool call.\n'
-    '6. Before answering, remove duplicate businesses and keep only leads supported by tool evidence.\n\n'
+    '1. Search the exact requested business type and location. Collect distinct, evidence-backed '
+    'business names and source URLs before researching optional details. Search snippets may support '
+    'a business identity and location when they actually state those facts.\n'
+    '2. For larger targets, use multiple relevant search_public pages (page=2, page=3, etc.) '
+    'or diverse bounded queries with accurate business type and location. Search distinct sources '
+    'rather than repeatedly visiting the same results. Prioritize breadth before deep investigation.\n'
+    '3. If the source is unclear, open or fetch individual pages to establish identity. When the '
+    'budget allows, enrich a subset with independently supported official websites and public '
+    'business contacts. Do not spend two page calls per business by default. Missing details do '
+    'not disqualify an independently supported business.\n'
+    '4. Stop at the requested count, when relevant evidence runs out, or before exhausting '
+    'the current tool budget. Do not repeat the same search, URL, or tool call.\n'
+    '5. Remove duplicate identities, keep only source-supported facts, and never pad results.\n\n'
     'FIELD RULES\n'
     '- name, source_url, website, location, phone, email, person, role, linkedin, instagram, '
     'and size must come from tool evidence, not from assumptions.\n'
     '- source_url must be an exact URL returned by search_public or opened by the browser/fetch '
     'tools. Prefer the business\'s official page when possible.\n'
-    '- Fill fields from extracted or rendered page text, not only search snippets.\n'
+    '- Verify core name/source and location against available evidence. Use an unambiguous business page for optional contact details; omit anything not independently supported.\n'
     '- Copy phone numbers, emails, names, roles, and profile URLs exactly as found; do not '
     'infer or construct them.\n'
     '- Omit optional fields that are unknown, or use null. Include name and source_url for each lead. '
@@ -82,6 +83,7 @@ class FlowResult(BaseModel):
     model: str
     leads: list[Lead] = Field(default_factory=list)
     requested_count: int = LEGACY_LEADS
+    proposed_count: int | None = None
     rejected_leads: int = 0
     evidence: list[Evidence] = Field(default_factory=list)
     steps: int = 0
@@ -132,13 +134,15 @@ def run_discovery(
         f'{SYSTEM}\n\nUser query: {query}\nRequested count: {limit}. Aim for {limit} distinct verified businesses, honor a smaller explicit query count, and return fewer if evidence is insufficient.',
         cancel=None,
     )
+    proposed = result.final.get('leads') if isinstance(result.final, dict) else None
+    proposed_count = len(proposed) if isinstance(proposed, list) else None
     leads, rejected = validate_leads(result.final, result.evidence, limit=limit)
     status, reason = result.status, result.reason
     if status == 'completed' and (not isinstance(result.final, dict) or not isinstance(result.final.get('leads'), list)):
         status, reason = 'failed', 'invalid_final'
     return FlowResult(
         status=status, reason=reason, provider=provider_name, model=model,
-        leads=leads, requested_count=limit, rejected_leads=rejected, evidence=result.evidence,
+        leads=leads, requested_count=limit, proposed_count=proposed_count, rejected_leads=rejected, evidence=result.evidence,
         steps=result.steps, tool_calls=result.tool_calls,
         elapsed_ms=round((time.perf_counter() - started) * 1000),
         events=result.events,

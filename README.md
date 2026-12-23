@@ -29,7 +29,7 @@ The default database is `~/.vsph-leads/workspace.sqlite3` (under your Windows us
 
 ## Live lead generation (bring your own key)
 
-Live discovery uses the agent runtime to search public sources and return grounded business results. **Discover** opens directly to **Web search**. Enter a business type and location, choose a lead target (25 by default, up to 50), and select **Find leads**. This is a target, not a guaranteed count: the bounded research run may return fewer businesses that can actually be verified. Use the compact result filters to require available website, phone, email or LinkedIn details; changing these filters does not run another web search. Switch to **Saved businesses** in the same screen to view or search local records without contacting a provider.
+Live discovery uses the agent runtime to search public sources and return grounded business results. **Discover** opens directly to **Web search**. Enter a business type and location, choose a lead target (25 by default, up to 50), and select **Find leads**. This is a target, not a guaranteed count: the bounded research run may return fewer businesses that can actually be verified. When fewer are returned, expand **Why fewer leads?** for observed model proposals, source verification and search counts. Missing website/contact details do not disqualify independently supported businesses. Use the compact result filters to require available website, phone, email or LinkedIn details; changing these filters does not run another web search. Switch to **Saved businesses** in the same screen to view or search local records without contacting a provider.
 
 ### 1. Start a local search service
 

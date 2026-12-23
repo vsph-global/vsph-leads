@@ -96,6 +96,7 @@ export function Discover({compareOpen, setCompareOpen, preview, askAi, researchL
   const [researchTarget, setResearchTarget] = useState<{id:string;name:string}|null>(null);
   const [resultView, setResultView] = useState<ResultView>('businesses');
   const modeArea = useRef<HTMLDivElement>(null);
+  const scopeRowRef=useRef<HTMLDivElement>(null);
   const composerHeading = useRef<HTMLHeadingElement>(null);
   const compareTrigger = useRef<HTMLButtonElement>(null);
   const researchReturn = useRef<HTMLElement|null>(null);
@@ -231,7 +232,7 @@ export function Discover({compareOpen, setCompareOpen, preview, askAi, researchL
   },[researchLaunch]);
   function closeResearch() {
     setMode(researchReturnMode.current);
-    requestAnimationFrame(()=>{const previous=researchReturn.current;researchReturn.current=null;if(previous?.isConnected&&previous.getClientRects().length)previous.focus({preventScroll:true});else modeArea.current?.querySelector<HTMLButtonElement>('.discover-new-research')?.focus({preventScroll:true});});
+    requestAnimationFrame(()=>{const previous=researchReturn.current;researchReturn.current=null;if(previous?.isConnected&&previous.getClientRects().length)previous.focus({preventScroll:true});else (scopeRowRef.current??modeArea.current)?.querySelector<HTMLButtonElement>('.discover-new-research')?.focus({preventScroll:true});});
   }
   function changeResearchView(next:ResearchView){
     if(next==='live'&&!preview){openLive();return;}
@@ -304,25 +305,27 @@ export function Discover({compareOpen, setCompareOpen, preview, askAi, researchL
   useEffect(()=>{
     if(!split||layoutWidth<=850){drag.current=null;setResizing(false);}
   },[split,layoutWidth]);
-  return <main className="discover-page discover-v3 discover-v5 discover-omega discover-intent" data-detail-open={mode==='stored'&&(selected||compareOpen)} data-search-mode={mode}>
-    <h1 className="discover-sr-only">Discover</h1>
-    <div className="discover-search-area" ref={modeArea}>
-      {!preview&&<div className="discover-scope-row">
+  function focusScope(){requestAnimationFrame(()=>scopeRowRef.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus({preventScroll:true}));}
+  const scopeRow=!preview&&<div className="discover-scope-row" ref={scopeRowRef}>
         <div className="discover-scope-tabs" role="group" aria-label="Search scope">
-          <button type="button" className="secondary" aria-pressed={mode==='live'} onClick={()=>openLive()}>Web search</button>
-          <button type="button" className="secondary" aria-pressed={mode==='stored'} onClick={openStored}>Saved businesses</button>
+          <button type="button" className="secondary" aria-pressed={mode==='live'} onClick={()=>{openLive();focusScope();}}>Web search</button>
+          <button type="button" className="secondary" aria-pressed={mode==='stored'} onClick={()=>{openStored();focusScope();}}>Saved businesses</button>
         </div>
         <div className="discover-toolbar-actions">{!researching&&askAi}{!researching&&<button type="button" className="secondary discover-new-research" aria-label="New research" aria-expanded={false} onClick={()=>openResearch()}>Research tools</button>}</div>
-      </div>}
-      <div className="discover-compact-toolbar" hidden={mode==='live'}>
+      </div>;
+  return <main className="discover-page discover-v3 discover-v5 discover-omega discover-intent" data-detail-open={mode==='stored'&&(selected||compareOpen)} data-search-mode={mode}>
+    <h1 className="discover-sr-only">Discover</h1>
+    {mode!=='live'&&<div className="discover-search-area" ref={modeArea}>
+      <div className="discover-compact-toolbar">
         <div className="research-stored-controls" hidden={researching}><SearchBox draft={draft} onDraft={setDraft} inputRef={searchInput} preview={Boolean(preview)} ranked={resultView==='ranked'} suggestions={suggestions} onSubmit={submitSearch} onBrowseAll={()=>resetSearch(true)}/>
         {!researching&&<CompactSearchControls key={resultView} filters={filters} facets={facets} onChange={changeFilters} ranked={resultView==='ranked'?{outcome,onOutcome:changeOutcome}:undefined}/>}
         {preview&&<div className="discover-toolbar-actions"><span className="discover-preview-label" aria-label="Preview environment">Preview</span>{!researching&&<PreviewModelControl/>}{!researching&&<button type="button" className="secondary discover-new-research" aria-label="New research" aria-expanded={false} onClick={()=>openResearch()}>Research tools</button>}</div>}</div>
         {researching&&<div className="research-context"><button type="button" className="secondary research-back" onClick={closeResearch}><Icon name="arrow-left"/>Close research</button>{researchView!=='skills'&&<span>{researchView==='live'?'Live search':'Recorded discovery'}</span>}</div>}
       </div>
+      {scopeRow}
       {mode==='stored'&&(activeFilterKeys.length>0||resultView==='ranked'&&outcome)&&<div className="discover-active-filters" aria-label="Active filters">{activeFilterKeys.map(key=><button key={key} type="button" className="secondary" onClick={()=>changeFilters({...filters,[key]:null})} aria-label={'Remove '+key+' filter'}>{key==='website'?(filters.website==='not_discovered'?'Missing website':'Candidate website'):filters[key]} <Icon name="close"/></button>)}{resultView==='ranked'&&outcome&&<button type="button" className="secondary" aria-label="Remove outcome filter" onClick={()=>changeOutcome('')}>{outcomeLabel(outcome)} <Icon name="close"/></button>}<button type="button" className="secondary" onClick={()=>{if(resultView==='ranked')changeOutcome('');changeFilters({...defaultFilters,sort:filters.sort});}}>Clear filters</button></div>}
-    </div>
-    {!preview&&liveOpened&&<div className="discover-live-canvas" hidden={mode!=='live'}><LiveDiscovery unified onProviderSettings={onProviderSettings} seed={liveSeed} preview={false} visible={mode==='live'} onPersisted={()=>setReload(n=>n+1)} onBrowseStored={()=>resetSearch(true)} onOpenStored={id=>openCompany(id)}/></div>}
+    </div>}
+    {!preview&&liveOpened&&<div className="discover-live-canvas" hidden={mode!=='live'}><LiveDiscovery unified scopeControls={mode==='live'?scopeRow:undefined} onProviderSettings={onProviderSettings} seed={liveSeed} preview={false} visible={mode==='live'} onPersisted={()=>setReload(n=>n+1)} onBrowseStored={()=>resetSearch(true)} onOpenStored={id=>openCompany(id)}/></div>}
     {mode==='stored'&&!hasSearch&&!showContext&&<div className="discover-arrival-stage">
       <section className="discover-arrival" aria-label="Start discovery">
       <div className="discover-arrival-inner">

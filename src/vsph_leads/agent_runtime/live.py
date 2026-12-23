@@ -155,9 +155,21 @@ def _execute_live(request, query, env, provider, model, mode, limit):
                 cache.pop(next(iter(cache)))
             cache[run_id] = {'created': monotonic(), 'query': query, 'provider': result.provider,
                              'model': result.model, 'leads': verified}
+        # Count only what the runtime actually observed. Proposed candidates are
+        # final model rows, not all businesses on the public web. Verification
+        # rejections exclude duplicates and the target cap. A separate boundary
+        # rejection is a verified candidate whose public source cannot be exposed.
+        summary = {}
+        if result.proposed_count is not None:
+            boundary_rejections = len(result.leads[:limit]) - len(leads)
+            summary = {'proposed_count': result.proposed_count, 'verified_count': len(leads),
+                       'rejected_count': result.rejected_leads + boundary_rejections,
+                       'search_calls': sum(event.get('type') == 'TOOL_COMPLETED' and
+                                           event.get('tool') == 'search_public' for event in result.events),
+                       'stop_reason': 'model_finished'}
         return {'status': 'completed', 'reason': None, 'leads': leads, 'run_id': run_id,
                 'provider': result.provider, 'model': result.model,
-                'requested_count': limit, 'returned_count': len(leads)}
+                'requested_count': limit, 'returned_count': len(leads), **summary}
     except ProviderError as exc:
         return {'status': 'failed', 'reason': provider_failure_reason(exc), 'leads': []}
     except Exception:
