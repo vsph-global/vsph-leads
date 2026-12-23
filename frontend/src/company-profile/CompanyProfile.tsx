@@ -70,33 +70,38 @@ function LiveDetails({company,contactsOnly=false,readOnly=false}:{company:Compan
   </section>;
 }
 function RecordedSource({observation: o,readOnly=false}: {observation: SourceObservation;readOnly?:boolean}) {
-  return <details className="profile-source"><summary><Icon name="evidence"/><span><strong>{o.attribution}</strong><time dateTime={o.observed_at} title={o.observed_at}>{time(o.observed_at)}</time></span><span className="profile-source-state">Unverified</span><Icon name="chevron-down"/></summary><div className="profile-source-body"><dl>
-      <dt>Source type</dt><dd>{o.source_id==='live_public_web_v1'?'Public web observation':'Recorded synthetic source'}</dd>
-      <dt>Source ID</dt><dd>{o.source_id}</dd>
-      <dt>Source record ID</dt><dd>{o.external_id}</dd>
-      <dt>Source</dt><dd>{o.source_id==='live_public_web_v1'&&!readOnly?sourceLink(o.source_url,'Open public source'):o.source_url}</dd>
-      <dt>Recorded at (UTC)</dt><dd><time dateTime={o.observed_at}>{o.observed_at}</time></dd>
-      <dt>Observation ID</dt><dd>{o.id}</dd>
-      <dt>Candidate ID</dt><dd>{o.candidate_id}</dd>
-      <dt>Run ID</dt><dd>{o.run_id}</dd>
-      <dt>Recorded query</dt><dd>{o.query}</dd>
-      <dt>Policy version</dt><dd>{o.policy_version}</dd>
+  const publicSource=o.source_id==='live_public_web_v1';
+  return <details className="profile-source"><summary><Icon name="evidence"/><span><strong>{o.attribution}</strong><time dateTime={o.observed_at} title={o.observed_at}>{time(o.observed_at)}</time></span><span className="profile-source-state">Unverified</span><Icon name="chevron-down"/></summary><div className="profile-source-body">
+    <dl className="profile-facts profile-evidence-facts">
+      <dt>Source</dt><dd>{publicSource&&!readOnly?sourceLink(o.source_url,'Open public source'):o.source_url}</dd>
       <dt>Observed business name</dt><dd>{o.business_name}</dd>
       <dt>Observed website (reference only)</dt><dd>{known(o.website_url)}</dd>
       <dt>Website hint status</dt><dd>{hintLabels[o.website_hint_status]}</dd>
       <dt>Industry</dt><dd>{known(o.industry)}</dd>
       <dt>City</dt><dd>{known(o.city)}</dd><dt>Region</dt><dd>{known(o.region)}</dd><dt>Country</dt><dd>{known(o.country)}</dd>
-      <dt>Recorded alias claim</dt><dd>{o.alias_of ?? 'Not supplied'}</dd>
       <dt>Stored resolution note</dt><dd>{o.resolution_note}</dd>
+      <dt>Recorded at (UTC)</dt><dd><time dateTime={o.observed_at}>{o.observed_at}</time></dd>
       <dt>Verification</dt><dd>Unverified recorded observation</dd>
-    </dl><p>{o.source_id==='live_public_web_v1'?'Saved public-source observation; identity and contact claims remain unverified.':'Recorded example; not a verified business or a live search.'}</p></div>
+    </dl>
+    <p>{publicSource?'Saved public-source observation; identity and contact claims remain unverified.':'Recorded example; not a verified business or a live search.'}</p>
+    <details className="profile-source-provenance"><summary>Technical provenance</summary><dl className="profile-facts profile-evidence-facts">
+      <dt>Source type</dt><dd>{publicSource?'Public web observation':'Recorded synthetic source'}</dd>
+      <dt>Source ID</dt><dd>{o.source_id}</dd>
+      <dt>Source record ID</dt><dd>{o.external_id}</dd>
+      <dt>Observation ID</dt><dd>{o.id}</dd>
+      <dt>Candidate ID</dt><dd>{o.candidate_id}</dd>
+      <dt>Run ID</dt><dd>{o.run_id}</dd>
+      <dt>Recorded query</dt><dd>{o.query}</dd>
+      <dt>Policy version</dt><dd>{o.policy_version}</dd>
+      <dt>Recorded alias claim</dt><dd>{o.alias_of ?? 'Not supplied'}</dd>
+    </dl></details></div>
   </details>;
 }
 
 function Source({evidence}: {evidence: Evidence}) {
   return <details className="profile-source"><summary><Icon name="evidence"/><span><strong>{evidence.attribution}</strong><time dateTime={evidence.observed_at} title={evidence.observed_at}>{time(evidence.observed_at)}</time></span><span className="profile-source-state">Unverified</span><Icon name="chevron-down"/></summary><div className="profile-source-body">
-    <dl><dt>Source type</dt><dd>Synthetic operator seed</dd>
-      <dt>Source URL (reference only)</dt><dd>{evidence.source_url ?? 'Not supplied'}</dd>
+    <dl className="profile-facts profile-evidence-facts"><dt>Source URL (reference only)</dt><dd>{evidence.source_url ?? 'Not supplied'}</dd>
+      <dt>Source type</dt><dd>Synthetic operator seed</dd>
       <dt>Recorded at (UTC)</dt><dd><time dateTime={evidence.observed_at}>{evidence.observed_at}</time></dd>
       <dt>Evidence ID</dt><dd>{evidence.id}</dd>
       <dt>Verification</dt><dd>Unverified operator-supplied seed</dd></dl>
@@ -237,7 +242,7 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
       {domain!=='Operations'&&(domain!=='Intelligence'||section==='Knowledge')&&<div className="profile-subnav" aria-label={domain+' sections'}>{domainSections[domain].filter(s=>s!==domain&&s!=='Knowledge').map(s=><button key={s} type="button" className="secondary" aria-pressed={section===s} disabled={!available(s)} onClick={()=>chooseSection(s)}>{s==='Overview'?'Intelligence brief':s}</button>)}{domain==='Evidence'&&section==='History'&&<button className="secondary" onClick={()=>chooseSection('Evidence')}>Source evidence</button>}{domain==='Opportunity'&&section==='Review'&&<button className="secondary" onClick={()=>chooseSection('Opportunity')}>Assessment</button>}</div>}</nav>
       <div className="profile-body">
         {section === 'Overview' && <Overview company={company} summary={summary?.id===company.id?summary:undefined} onSection={chooseSection} readOnly={readOnly} previewAssessment={previewAssessment} onResearch={onResearch} revision={assessmentRevision}/>}
-        {domain==='Research'&&target&&onResearch&&<details className="profile-research-plans" open={!readOnly&&!liveObservations(company).length}><summary>Research planning (does not run live research)</summary><div className="profile-context-tools"><button className="secondary" onClick={()=>onResearch(target,'website_audit')}>Configure website audit</button><button className="secondary" onClick={()=>onResearch(target,'contact_research')}>Configure contact research</button><button className="secondary" onClick={()=>onResearch(target,'deep_investigation')}>Configure investigation</button></div></details>}
+        {domain==='Research'&&target&&onResearch&&<details className="profile-research-plans"><summary>Research planning (does not run live research)</summary><div className="profile-context-tools"><button className="secondary" onClick={()=>onResearch(target,'website_audit')}>Configure website audit</button><button className="secondary" onClick={()=>onResearch(target,'contact_research')}>Configure contact research</button><button className="secondary" onClick={()=>onResearch(target,'deep_investigation')}>Configure investigation</button></div></details>}
         {section === 'Audit' && !readOnly && liveObservations(company).length>0 && <LiveWebsiteCheck companyId={company.id}/>}
         {section === 'Audit' && (readOnly?<PreviewAudit company={company} summary={summary}/>:<><AuditSection companyId={company.id}/><DurableRunSection companyId={company.id} initialRunId={initialSection === 'Audit' ? initialRunId : undefined}/></>)}
         {section === 'Evidence' && <><h3>Source evidence</h3><p>Open public sources to check the details. Recorded example links are shown as references only.</p>

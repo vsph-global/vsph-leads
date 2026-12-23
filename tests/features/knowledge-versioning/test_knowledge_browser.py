@@ -94,6 +94,17 @@ def test_knowledge_retry_drafts_and_scoped_approval(tmp_path):
                 submit.click()
                 expect(k.get_by_role('heading',name='Saved draft v1')).to_be_visible()
                 assert api.get('/api/knowledge/qualification_rules/1').json()['content_schema']=='qualification-rules-v1'
+                # The same compact scoring grid is shared by real and preview records.
+                scoring=k.locator('.kn-section > .kn-facts').first
+                assert len(scoring.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ')"))>=4
+                page.evaluate('window.scrollTo(0,0)')
+                page.screenshot(path=str(tmp_path/'knowledge-shared-desktop.png'),full_page=True)
+                page.set_viewport_size({'width':390,'height':844})
+                assert len(scoring.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ')"))==2
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                page.evaluate('window.scrollTo(0,0)')
+                page.screenshot(path=str(tmp_path/'knowledge-shared-mobile.png'),full_page=True)
+                page.set_viewport_size({'width':1280,'height':800})
                 assert sum('/approve' in path for path in writes)==1
                 # Supersede the approved targeting version without changing historical content.
                 k.get_by_role('button',name='Targeting rules',exact=True).click()

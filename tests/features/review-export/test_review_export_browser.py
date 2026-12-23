@@ -85,6 +85,13 @@ def test_export_panel_download_and_focus(tmp_path):
                 assert rows[0]['human_review'] == 'approved' and rows[0]['contacts_json'] == r'\N'
                 page.set_viewport_size({'width': 390, 'height': 844})
                 panel.get_by_label('Format').select_option('xlsx')
+                # Keep the native control next to its own text at narrow widths.
+                for control in panel.locator('input[type=radio], input[type=checkbox]').all():
+                    if control.is_visible():
+                        box = control.bounding_box()
+                        label_box = control.locator('..').bounding_box()
+                        assert box['width'] <= 20 and box['height'] <= 20
+                        assert abs(box['x'] - label_box['x']) <= 4
                 contact.check()
                 panel.get_by_role('button', name='Preview export').click()
                 expect(panel.get_by_role('heading', name='Export preview — 1 opportunities')).to_be_visible(timeout=10000)

@@ -1,7 +1,9 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {formatObservedAt} from '../company-profile/intelligence';
 import {dispositions,listReviews,saveReview,type ReviewPage,type ReviewRead} from './api';
 
 const label = (value:string) => value.replaceAll('_',' ');
+const title = (value:string) => {const text=label(value);return text[0].toUpperCase()+text.slice(1);};
 const decisive = (d:string) => d==='approved'||d==='rejected'||d==='deferred';
 
 export function ReviewSection({companyId}:{companyId:string}) {
@@ -69,41 +71,39 @@ function ReviewSectionScope({companyId}:{companyId:string}) {
     return {items:[review,...previous.items.filter(r=>r.id!==review.id)].slice(0,previous.limit),total:previous.total+(previous.items.some(r=>r.id===review.id)?0:1),limit:previous.limit,offset:previous.offset};
   }
 
-  return <section aria-label="Review queue" aria-busy={loading||busy}>
+  return <section className="profile-review" aria-label="Review queue" aria-busy={loading||busy}>
     <h3>Review queue</h3>
-    <p>Human review of the qualified opportunity. A review records a disposition and reason; it does not change the machine classification.</p>
+    <p className="profile-review-intro">Record your decision and reason. Reviewing does not change the machine assessment.</p>
     {loading&&<p role="status">Loading review queue…</p>}
     {error&&<><p role="alert">{error}</p>{!loading&&<button className="secondary" onClick={()=>setAttempt(n=>n+1)}>Retry review queue</button>}</>}
     {!loading&&page&&<>
       {!opportunityId&&<p className="notice">No qualification assessment exists for this company yet. Evaluate stored research first.</p>}
       {opportunityId&&<>
-        <div className="evidence profile-source">
+        <div className="profile-review-current">
           <h4>Current review</h4>
-          {current?<dl><dt>Disposition</dt><dd>{label(current.disposition)}</dd>
+          {current?<dl className="profile-facts"><dt>Disposition</dt><dd><strong>{title(current.disposition)}</strong></dd>
             {current.reason&&<><dt>Reason</dt><dd>{current.reason}</dd></>}
             <dt>Operator</dt><dd>{current.operator}</dd>
-            <dt>Recorded</dt><dd><time dateTime={current.created_at}>{current.created_at}</time></dd></dl>
+            <dt>Recorded</dt><dd><time dateTime={current.created_at} title={current.created_at}>{formatObservedAt(current.created_at)}</time></dd></dl>
             :<p>No review recorded yet.</p>}
         </div>
-        <h4>Record a review</h4>
-        <div className="evidence profile-source">
-          <label>Disposition <select disabled={busy||loading||!opportunityId} value={disposition} onChange={e=>{
+        <div className="profile-review-form"><h4>Record a review</h4>
+          <label className="profile-review-field">Disposition <select disabled={busy||loading||!opportunityId} value={disposition} onChange={e=>{
             const value=dispositions.find(d=>d===e.target.value);
             if(value){setDisposition(value);setNotice('');}}}
-            >{dispositions.map(d=><option value={d} key={d}>{label(d)}</option>)}</select></label>
-          {decisive(disposition)&&<p><label>Reason (required) <input type="text" disabled={busy} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Why this disposition?"/></label></p>}
-          {!decisive(disposition)&&<p><label>Reason (optional) <input type="text" disabled={busy} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Optional reason"/></label></p>}
+            >{dispositions.map(d=><option value={d} key={d}>{title(d)}</option>)}</select></label>
+          <label className="profile-review-field">Reason {decisive(disposition)?'(required)':'(optional)'} <input type="text" disabled={busy} value={reason} onChange={e=>setReason(e.target.value)} placeholder={decisive(disposition)?'Why this disposition?':'Optional reason'}/></label>
 
           <button disabled={busy||loading||!opportunityId||(decisive(disposition)&&!reason.trim())} onClick={submit}>
-            {busy?'Recording…':`Record ${label(disposition)[0].toUpperCase()+label(disposition).slice(1)}`}
+            {busy?'Recording…':`Record ${title(disposition)}`}
           </button>
           {notice&&<p role="status">{notice}</p>}
         </div>
         <h4>Review history</h4>
-        {page.items.length===0?<p>No reviews recorded for this company.</p>:<ul className="profile-observations">
+        {page.items.length===0?<p>No reviews recorded for this company.</p>:<ul className="profile-review-history">
           {page.items.map((r:ReviewRead)=><li key={r.id}>
-            <strong>{label(r.disposition)}</strong>{r.reason?' · '+r.reason:''}
-            <span>by {r.operator} · <time dateTime={r.created_at}>{r.created_at}</time> · opportunity {r.opportunity_id}</span>
+            <div className="profile-review-history-heading"><strong>{title(r.disposition)}</strong><time dateTime={r.created_at} title={r.created_at}>{formatObservedAt(r.created_at)}</time></div>{r.reason&&<p>{r.reason}</p>}
+            <small>Recorded by {r.operator}</small><details className="profile-source-provenance"><summary>Opportunity reference</summary><p>{r.opportunity_id}</p></details>
           </li>)}</ul>}
       </>}
     </>}

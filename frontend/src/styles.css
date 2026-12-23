@@ -40,3 +40,8 @@
     corner-shape: round;
   }
 }
+
+/* Source, evidence and navigation links share the same keyboard treatment as
+   controls. This leaves native anchoring/navigation intact. */
+:where(.workspace-shell) a{text-underline-offset:3px}
+:where(.workspace-shell) a:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:3px}

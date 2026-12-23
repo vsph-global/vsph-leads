@@ -151,29 +151,30 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
   const available = Array.from(new Set([...selectedOpportunityIds,...options.map(o=>o.id)]));
   return <section className="review-export" aria-label="Export stored opportunities">
     <button type="button" className="secondary" ref={trigger} aria-expanded={open} onClick={()=>open?close():setOpen(true)}>{open?'Close export':'Export opportunities'}</button>
-    {open&&<div className="evidence profile-source" aria-busy={loading||busy}>
+    {open&&<div className="review-export-panel" aria-busy={loading||busy}>
       <h3 ref={heading} tabIndex={-1}>Export stored opportunities</h3>
-      <p>Choose stored opportunities and download CSV, Excel or JSON. Preview is optional.</p>
-      <fieldset disabled={busy}>
+      <p className="export-help">Select the records and file type. Download directly or preview first.</p>
+      <fieldset className="export-group" disabled={busy}>
         <legend>Selection</legend>
+        <div className="export-selection-modes">
         <label><input type="radio" name="export-selection" checked={mode==='selected'} onChange={()=>{invalidate();setMode('selected');}}/> Selected opportunities</label>
-        <label><input type="radio" name="export-selection" checked={mode==='filtered'} onChange={()=>{invalidate();setMode('filtered');}}/> Filter stored opportunities</label>
+        <label><input type="radio" name="export-selection" checked={mode==='filtered'} onChange={()=>{invalidate();setMode('filtered');}}/> Filter stored opportunities</label></div>
         {mode==='selected'?<>
           {loading&&<p role="status">Loading current opportunities…</p>}
           {!loading&&!available.length&&<p>No stored opportunity is available for this company.</p>}
           {available.map(id=><label key={id}><input type="checkbox" checked={selected.includes(id)} onChange={e=>{invalidate();setSelected(old=>e.target.checked?[...old,id]:old.filter(x=>x!==id));}}/>{options.find(o=>o.id===id)?.service_label??id}</label>)}
-          <p>{selected.length} selected (limit 50)</p>
+          <p className="export-selection-count">{selected.length} selected (limit 50)</p>
         </>:<div className="export-fields">
-          <label><input type="checkbox" checked={allCompanies} onChange={e=>{invalidate();setAllCompanies(e.target.checked);}}/> Include all companies, not just this profile</label>
-          <label>Qualification<select value={outcome??''} onChange={e=>{invalidate();setOutcome(outcomes.find(o=>o===e.target.value)??null);}}><option value="">All outcomes</option>{outcomes.map(o=><option key={o}>{o}</option>)}</select></label>
-          <label>Human review<select value={review??''} onChange={e=>{invalidate();setReview(dispositions.find(d=>d===e.target.value)??null);}}><option value="">All dispositions</option>{dispositions.map(d=><option key={d}>{d}</option>)}</select></label>
-          <label>Saved membership<select value={saved===null?'':saved?'yes':'no'} onChange={e=>{invalidate();setSaved(e.target.value===''?null:e.target.value==='yes');}}><option value="">Any</option><option value="yes">Saved</option><option value="no">Unsaved</option></select></label>
+          <label className="export-wide"><input type="checkbox" checked={allCompanies} onChange={e=>{invalidate();setAllCompanies(e.target.checked);}}/> Include all companies, not just this profile</label>
+          <label className="export-field">Qualification<select value={outcome??''} onChange={e=>{invalidate();setOutcome(outcomes.find(o=>o===e.target.value)??null);}}><option value="">All outcomes</option>{outcomes.map(o=><option key={o}>{o}</option>)}</select></label>
+          <label className="export-field">Human review<select value={review??''} onChange={e=>{invalidate();setReview(dispositions.find(d=>d===e.target.value)??null);}}><option value="">All dispositions</option>{dispositions.map(d=><option key={d}>{d}</option>)}</select></label>
+          <label className="export-field">Saved membership<select value={saved===null?'':saved?'yes':'no'} onChange={e=>{invalidate();setSaved(e.target.value===''?null:e.target.value==='yes');}}><option value="">Any</option><option value="yes">Saved</option><option value="no">Unsaved</option></select></label>
         </div>}
       </fieldset>
-      <fieldset disabled={busy}><legend>File and disclosure</legend>
-        <label>Format<select value={format} onChange={e=>{invalidate();setFormat(e.target.value==='json'?'json':e.target.value==='xlsx'?'xlsx':'csv');}}><option value="csv">CSV</option><option value="xlsx">Excel workbook (.xlsx)</option><option value="json">JSON</option></select></label>
+      <fieldset className="export-group" disabled={busy}><legend>File and disclosure</legend>
+        <label className="export-field">Format<select value={format} onChange={e=>{invalidate();setFormat(e.target.value==='json'?'json':e.target.value==='xlsx'?'xlsx':'csv');}}><option value="csv">CSV</option><option value="xlsx">Excel workbook (.xlsx)</option><option value="json">JSON</option></select></label>
         <label><input type="checkbox" checked={contacts} onChange={e=>{invalidate();setContacts(e.target.checked);}}/> Include assessment-linked public business contacts</label>
-        <p>Contact values are excluded unless selected. Fixture assessments do not establish buying intent.</p>
+        <p className="export-help">Contacts are excluded unless selected. Recorded assessments do not establish buying intent.</p>
       </fieldset>
       <div className="result-export-actions">
         <button type="button" disabled={busy||(mode==='selected'&&(loading||selected.length===0||selected.length>50))} onClick={generate}>{busy?'Preparing…':'Download '+format.toUpperCase()}</button>
@@ -182,9 +183,9 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
       {error&&<p role="alert">{error}</p>}
       {preview&&<div className="export-preview">
         <h4 ref={previewHeading} tabIndex={-1}>Export preview — {preview.selection.count} opportunities</h4>
-        <p>{format.toUpperCase()} · {preview.selection.order==='selected_order'?'Explicit selection order':'Qualification rank'} · {contacts?`${preview.selection.contact_count} supported contact values`:'Contact values excluded'}</p>
-        <p>Includes identity, qualification, score interval, human disposition, membership, evidence provenance, versions and limitations.</p>
-        {preview.records.map(r=><details key={r.opportunity_id}><summary>{r.company.business_name??'Unknown business'} · {r.outcome} · {r.lower}–{r.upper} · human {r.review.disposition} · {r.review.saved?'saved':'unsaved'}</summary>
+        <dl className="export-preview-facts"><div><dt>File</dt><dd>{format.toUpperCase()}</dd></div><div><dt>Order</dt><dd>{preview.selection.order==='selected_order'?'Selected order':'Qualification rank'}</dd></div><div><dt>Contacts</dt><dd>{contacts?`${preview.selection.contact_count} supported values`:'Contact values excluded'}</dd></div></dl>
+        <p className="export-help">Includes business identity, assessment, review and source evidence, with versions and limitations.</p>
+        {preview.records.map(r=><details key={r.opportunity_id}><summary><strong>{r.company.business_name??'Unknown business'}</strong><span>{r.outcome}, score {r.lower}–{r.upper}; review {r.review.disposition}; {r.review.saved?'saved':'unsaved'}</span></summary>
           <dl><dt>Evidence references</dt><dd>{r.evidence.length}</dd><dt>Contact records</dt><dd>{r.contacts===null?'Excluded':r.contacts.length}</dd></dl>
         </details>)}
         {preview.csv_columns&&<details><summary>Spreadsheet columns</summary><p>{preview.csv_columns.join(', ')}</p></details>}

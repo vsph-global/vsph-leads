@@ -43,6 +43,7 @@ def test_assistant_scope_draft_and_compare(tmp_path):
                 button.click()
                 drawer=page.get_by_role('dialog',name='Ask AI assistant')
                 expect(drawer).to_be_visible()
+                expect(drawer.get_by_role('button',name='Close Ask AI')).to_be_focused()
                 find=drawer.get_by_label('Find stored businesses')
                 find.fill('Aster')
                 drawer.get_by_role('button',name='Find',exact=True).click()

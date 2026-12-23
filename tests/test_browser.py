@@ -162,6 +162,9 @@ def test_discover_browser(tmp_path):
                 page.get_by_role('button', name='Search', exact=True).click()
                 expect(card).to_be_visible()
                 page.set_viewport_size({'width': 390, 'height': 844})
+                query_bounds=page.locator('.discover-query').bounding_box()
+                filters_bounds=page.get_by_role('button',name='Filters',exact=True).bounding_box()
+                assert abs(query_bounds['y']-filters_bounds['y'])<=2
                 expect(toolbar).to_have_css('background-color', surface)
                 expect(toolbar).to_have_css('border-bottom-width', '0px')
                 expect(toolbar).to_have_css('position', 'sticky')

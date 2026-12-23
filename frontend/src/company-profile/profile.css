@@ -111,3 +111,31 @@
 .preview-dossier details summary{cursor:pointer;min-height:32px;display:list-item;line-height:1.5}
 .preview-dossier details summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 @container(max-width:360px){.preview-dossier-actions button{min-height:44px}}
+
+/* Shared evidence/review: facts before implementation identity. */
+.omega-profile .profile-source-body .profile-evidence-facts{grid-template-columns:minmax(100px,1fr) minmax(0,2fr);gap:8px 16px;font-size:13px}
+.profile-source-body .profile-evidence-facts dd{min-width:0;overflow-wrap:anywhere}
+.omega-profile .profile-source-body>p{margin:12px 0;color:var(--ov-muted);font-size:13px;line-height:1.5}
+.omega-profile .profile-source-provenance{border-top:1px solid var(--ov-line);margin-top:10px;padding-top:8px}
+.omega-profile .profile-source-provenance>summary{display:list-item;min-height:32px;line-height:32px;padding:0;cursor:pointer;color:var(--ov-muted);font-size:12px}
+.omega-profile .profile-source-provenance>summary:focus-visible,.profile-research-plans>summary:focus-visible{outline:2px solid var(--ov-blue-500,var(--blue));outline-offset:2px;border-radius:4px}
+.omega-profile .profile-source-provenance[open]>summary{margin-bottom:8px}
+.omega-profile .profile-review{display:grid;gap:16px;min-width:0}
+.omega-profile .profile-review h3,.omega-profile .profile-review h4,.omega-profile .profile-review p{margin:0}
+.profile-review-intro{font-size:13px;line-height:1.5;color:var(--ov-muted)}
+.profile-review-current,.profile-review-form{display:grid;gap:12px;padding-block:12px;border-block-start:1px solid var(--ov-line)}
+.profile-review-current .profile-facts{margin:0;font-size:13px;gap:8px 12px}
+.profile-review-field{display:grid;gap:6px;font-size:13px;font-weight:500}
+.profile-review-field input,.profile-review-field select{width:100%;min-width:0;max-width:100%;min-height:40px}
+.profile-review-form>button{justify-self:start;min-height:40px}
+.profile-review-history{list-style:none;padding:0;margin:0;min-width:0;border-top:1px solid var(--ov-line)}
+.profile-review-history li{padding:12px 0;border-bottom:1px solid var(--ov-line);display:grid;gap:4px}
+.profile-review-history-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.profile-review-history-heading time,.profile-review-history small{font-size:12px;color:var(--ov-muted)}
+.profile-review-history li p{font-size:13px;line-height:1.5}
+.profile-review-history li .profile-source-provenance{border:0;padding:0;margin:0}
+@container(max-width:480px){.omega-profile .profile-source-body .profile-evidence-facts{grid-template-columns:1fr;gap:4px}.profile-evidence-facts dd{margin-bottom:8px}.profile-review-form>button{min-height:44px}.profile-review-field input,.profile-review-field select{min-height:44px}}
+.profile-review-form{grid-template-columns:minmax(140px,1fr) minmax(0,2fr);max-width:720px}
+.profile-review-form>:is(h4,button,p){grid-column:1/-1}
+.profile-review-field select{font:inherit;border:1px solid var(--border);border-radius:4px;padding:8px;color:var(--ov-ink);background:var(--paper,#fff)}
+@container(max-width:480px){.profile-review-form{grid-template-columns:1fr}}

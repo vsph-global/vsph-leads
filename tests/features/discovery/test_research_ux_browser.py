@@ -111,6 +111,10 @@ def test_populated_readonly_discovery_preview(workspace,width,height,tmp_path):
     expect(stored).to_be_visible()
     expect(stored.locator('.result-row')).to_have_count(6)
     expect(button(page,'Saved businesses')).to_have_attribute('aria-pressed','true')
+    if width<=600:
+        query=page.locator('.discover-query').bounding_box()
+        filter_button=button(page,'Filters').bounding_box()
+        assert query and filter_button and abs(query['y']-filter_button['y'])<=2
     if width>=1000:
         expect(page.get_by_role('heading',name='Cedar & Vale Dental',exact=True)).to_be_visible()
         assert page.evaluate("document.activeElement.tagName!=='H2'")

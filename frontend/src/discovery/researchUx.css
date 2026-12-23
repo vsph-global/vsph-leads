@@ -202,7 +202,11 @@
  .discover-scope-row .discover-model-control{grid-column:1/-1;justify-self:end}
 }
 
-.live-discovery[data-preview=true] .live-sort select{border:1px solid var(--ov-line);border-radius:8px;background:#fff;color:var(--ov-ink);padding:6px 8px;min-height:40px;font-size:13px}
-.live-discovery[data-preview=true] .live-sort select:focus-visible{outline:2px solid var(--ov-blue-500);outline-offset:2px}
+.live-discovery .live-sort select{border:1px solid var(--ov-line);border-radius:8px;background:#fff;color:var(--ov-ink);padding:6px 8px;min-height:40px;font-size:13px}
+.live-discovery .live-sort select:focus-visible{outline:2px solid var(--ov-blue-500);outline-offset:2px}
 .live-discovery[data-preview=true] span.live-source{color:var(--ov-muted);text-decoration:none}
-@media(max-width:600px){.live-discovery[data-preview=true] .live-sort select{min-height:44px}}
+@media(max-width:600px){.live-discovery .live-sort select{min-height:44px}}
+
+/* Align live and saved search surfaces; full host stays in the selected detail. */
+.live-card-row .discover-domain{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-discovery .live-result-actions{align-items:center;gap:8px 12px}

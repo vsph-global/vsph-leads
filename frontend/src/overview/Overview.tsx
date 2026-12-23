@@ -65,7 +65,10 @@ function ActivityChart({days,mode}: {days:DailyActivity[];mode:ActivityMode}) {
   const rawStep=Math.max(1,max/4);
   const magnitude=10**Math.floor(Math.log10(rawStep));
   const step=Math.ceil(([1,2,2.5,5,10].find(n=>n*magnitude>=rawStep)??10)*magnitude);
-  const ceiling=step*4;
+  // Integer-count charts should not waste three quarters of a sparse series.
+  const tickCount=max>0&&max<4?max:4;
+  const ceiling=step*tickCount;
+  const ticks=Array.from({length:tickCount+1},(_,i)=>i*step);
   const x=(i:number)=>8+i*584/Math.max(1,days.length-1);
   const y=(n:number)=>152-144*n/ceiling;
   const barWidth=584/days.length;
@@ -85,7 +88,7 @@ function ActivityChart({days,mode}: {days:DailyActivity[];mode:ActivityMode}) {
     <div className="ov-chart-top"><span><i/>{mode==='discovery'?'Businesses observed':'Audit attempts'}</span><span>{formatDay(point.day)}{index===days.length-1?' · partial day':''} · <strong>{formatNumber(values[index])}</strong></span></div>
     {!max?<div className="ov-chart-empty"><span>No recorded activity in this period</span><small>{formatDay(days[0].day)} – {formatDay(days[days.length-1].day)} · UTC</small></div>:<>
     <div className="ov-chart-row">
-      <div className="ov-axis" aria-hidden="true">{[4,3,2,1,0].map(n=><span key={n}>{formatNumber(n*step)}</span>)}</div>
+      <div className="ov-axis" aria-hidden="true">{[...ticks].reverse().map(n=><span key={n}>{formatNumber(n)}</span>)}</div>
       <div className="ov-plot" role="slider" tabIndex={0} aria-label={mode==='discovery'?'Inspect discovery activity':'Inspect audit activity'} aria-valuemin={0} aria-valuemax={days.length-1} aria-valuenow={index} aria-valuetext={formatDay(point.day)+': '+values[index]+' '+metricLabel(mode).toLowerCase()+(index===days.length-1?', partial day':'')}
         onPointerMove={event=>{if(event.pointerType==='mouse')choose(event.clientX,event.currentTarget.getBoundingClientRect());}}
         onPointerDown={event=>choose(event.clientX,event.currentTarget.getBoundingClientRect())}
@@ -94,7 +97,7 @@ function ActivityChart({days,mode}: {days:DailyActivity[];mode:ActivityMode}) {
         onKeyDown={event=>{const movement:Record<string,number>={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1};
           if(event.key==='Home'||event.key==='End'||event.key in movement){event.preventDefault();setSelected(Math.max(0,Math.min(days.length-1,event.key==='Home'?0:event.key==='End'?days.length-1:index+movement[event.key])));}}}>
         <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
-          {[0,1,2,3,4].map(n=><line key={n} x1="8" x2="592" y1={y(n*step)} y2={y(n*step)} className="ov-gridline"/>)}
+          {ticks.map(n=><line key={n} x1="8" x2="592" y1={y(n)} y2={y(n)} className="ov-gridline"/>)}
           {mode==='discovery'?<>
             <path className="ov-chart-area" d={'M'+x(0)+',152 L'+completeLine+' L'+x(days.length-2)+',152 Z'}/>
             <polyline points={completeLine} className="ov-line" fill="none"/>
@@ -231,12 +234,12 @@ function BusinessReports({data,rows,onCompany,filter,setFilter,query,setQuery}: 
         const open=selected===row.key;
         return <Fragment key={row.key}><tr data-selected={open}>
           <th scope="row"><button className="ov-text-button" onClick={()=>onCompany(row.companyId,'Overview')}>{row.name}</button>{company&&<small title={company.website_url??undefined}>{domain(company.website_url)}</small>}
-            <small className="ov-phone-row-state">{item?(pending(item)?'Pending review':human(item.review_disposition??'')):'Not assessed'} · {row.evidence===null?'Evidence unknown':row.evidence?'Evidence captured':'No captured evidence'}</small>
+            <small className="ov-phone-row-state">{item&&<span className="ov-phone-assessment"><span className={'ov-outcome ov-outcome-'+item.outcome}>{human(item.outcome)}</span><strong aria-label={'Score interval '+item.lower+' to '+item.upper}>{item.lower}–{item.upper}</strong></span>}<span>{item?(pending(item)?'Pending review':human(item.review_disposition??'').replace(/^./,c=>c.toUpperCase())):'Not assessed'} · {row.evidence===null?'Evidence unknown':row.evidence?'Evidence captured':'No captured evidence'}</span></small>
           </th>
           <td>{item?<span className={'ov-outcome ov-outcome-'+item.outcome}>{human(item.outcome)}</span>:'—'}</td>
           <td><span className={'ov-evidence-label'+(row.evidence===true?' has-evidence':'')}>{row.evidence===null?'Unknown':row.evidence?'Captured':'Not captured'}</span></td>
           <td>{item?<span className={'ov-review-state'+(item.review_disposition==='approved'?' is-approved':'')}>{pending(item)?'Pending':human(item.review_disposition??'')}</span>:'—'}</td>
-          <td>{item?<div className="ov-interval"><strong>{item.lower}–{item.upper}</strong><div aria-hidden="true" className="ov-interval-track"><span style={{left:item.lower+'%',width:(item.upper-item.lower)+'%'}}/></div></div>:'—'}</td>
+          <td>{item?<div className="ov-interval"><strong>{item.lower}–{item.upper}</strong><div aria-hidden="true" className="ov-interval-track"><span data-exact={item.lower===item.upper} style={item.lower===item.upper?{left:'clamp(0px, calc('+item.lower+'% - 3px), calc(100% - 6px))',width:'6px'}:{left:item.lower+'%',width:(item.upper-item.lower)+'%'}}/></div></div>:'—'}</td>
           <td>{company?.last_activity_at?<Timestamp value={company.last_activity_at} relativeTo={data.as_of}/>: '—'}</td>
           <td><button className="ov-text-button ov-inspect" aria-expanded={open} aria-label={'Inspect details: '+row.name} onClick={()=>setSelected(open?null:row.key)}><span>Inspect</span><Icon name="chevron"/></button></td>
         </tr>{open&&<tr className="ov-inspector-row"><td colSpan={7}><div className="ov-inline-inspector"><div><strong>{row.name}</strong><p>{item?'Qualification: '+human(item.outcome)+'. Score interval '+item.lower+'–'+item.upper+'.':'No ranked assessment in this snapshot.'}</p><p>{row.evidence===null?'Evidence status unavailable.':row.evidence?'Captured audit evidence is available.':'No captured audit evidence recorded.'}{company?' '+formatNumber(company.source_observations)+' source observations.':''}</p>{company?.next_action&&<p>Suggested next step: {actionNames[company.next_action]}.</p>}{company?.last_activity_at&&<p className="ov-phone-activity">Last activity: <Timestamp value={company.last_activity_at} relativeTo={data.as_of}/></p>}<small>Open the business to check its sources. Saved information is not independently verified.</small></div><div className="ov-inspector-actions"><button className="ov-secondary" onClick={()=>onCompany(row.companyId,'Evidence')}>Open evidence</button>{item&&<><button className="ov-secondary" aria-label={'Inspect opportunity: '+row.name} onClick={()=>onCompany(row.companyId,'Opportunity')}>Open assessment</button><button className="ov-primary" aria-label={'Review '+row.name} onClick={()=>onCompany(row.companyId,'Review')}>Review</button></>}</div></div></td></tr>}</Fragment>;

@@ -296,6 +296,7 @@
 .ov-interval strong{font-weight:600}
 .ov-interval-track{position:relative;height:5px;background:var(--ov-blue-100);border-radius:2px}
 .ov-interval-track span{position:absolute;height:100%;background:var(--ov-blue-500);min-width:0;border-radius:2px}
+.ov-interval-track span[data-exact=true]{border-radius:3px}
 .ov-inspect svg{transition:transform 150ms ease-out}
 .ov-inspect[aria-expanded=true] svg{transform:rotate(90deg)}
 .ov-inline-inspector{display:flex;gap:16px;justify-content:space-between;align-items:start;flex-wrap:wrap;padding:12px;background:var(--ov-blue-50);border-radius:6px;text-align:start}
@@ -368,7 +369,11 @@
   .ov-unified .ov-stable-records td:last-child{white-space:nowrap}
   .ov-unified .ov-stable-records .ov-inspector-row td{white-space:normal}
   .ov-table-scroll .ov-phone-row-state,.ov-phone-activity{display:block}
-  .ov-unified .ov-phone-row-state{font-size:.75rem;color:var(--ov-muted);margin-top:3px}
+  .ov-unified .ov-phone-row-state{display:grid;gap:4px;font-size:.75rem;color:var(--ov-muted);margin-top:4px}
+  .ov-phone-assessment{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .ov-phone-assessment strong{font-variant-numeric:tabular-nums;color:var(--ov-ink);font-weight:600}
+  .ov-unified .ov-section-header{gap:4px 12px;margin-bottom:12px}
+  .ov-unified .ov-section-header .ov-heading-group{flex-basis:100%}
   .ov-unified tbody th .ov-text-button,.overview-page .ov-inspect{min-height:44px}
   .ov-inline-inspector>div:first-child{min-width:0;flex-basis:100%}
   .ov-unified .ov-table-scroll small{white-space:normal}

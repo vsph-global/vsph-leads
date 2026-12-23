@@ -77,7 +77,7 @@ def test_company_profile_journey(tmp_path):
                 detail.get_by_text('Record details', exact=True).click()
                 expect(detail.get_by_text('Synthetic operator fixture', exact=True)).to_be_visible()
                 detail.get_by_role('button', name='Evidence', exact=True).click()
-                detail.locator('.profile-source').first.locator('summary').click()
+                detail.locator('.profile-source').first.locator(':scope > summary').click()
                 expect(detail.get_by_text(company['evidence'][0]['id'], exact=True)).to_be_visible()
                 expect(detail.get_by_text(seed['source_url'], exact=True)).to_be_visible()
                 assert detail.get_by_role('link').count() == 0
@@ -123,7 +123,11 @@ def test_company_profile_journey(tmp_path):
                 detail.get_by_role('button', name='Evidence', exact=True).click()
                 obs = recorded['source_details']['observations']
                 for source in detail.locator('.profile-source').all():
-                    source.locator('summary').click()
+                    source.locator(':scope > summary').click()
+                    expect(source.get_by_text('Observed business name',exact=True)).to_be_visible()
+                    technical = source.locator('.profile-source-provenance')
+                    expect(technical).not_to_have_attribute('open', '')
+                    technical.locator(':scope > summary').click()
                 for o in obs:
                     expect(detail.get_by_text(o['id'], exact=True)).to_be_visible()
                 expect(detail.get_by_text('Unverified recorded observation', exact=True)).to_have_count(len(obs))

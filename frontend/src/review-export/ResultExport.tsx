@@ -65,7 +65,7 @@ function ResultExport(props: Props) {
   function close(){setExpanded(false);setIncludeContacts(false);setError('');}
   return <div className="result-export result-export-disclosure" role="group" aria-label={'Export '+label} data-expanded={expanded}
     onKeyDown={e=>{if(e.key==='Escape'&&expanded){e.stopPropagation();close();trigger.current?.focus();}}}>
-    <button type="button" className="secondary" ref={trigger} aria-expanded={expanded} aria-controls={panelId} onClick={()=>expanded?close():setExpanded(true)}>Export</button>
+    <div className="result-export-trigger"><button type="button" className="secondary" ref={trigger} aria-expanded={expanded} aria-controls={panelId} onClick={()=>expanded?close():setExpanded(true)}>Export</button>{!expanded&&<span className="result-export-scope">{props.data.length} {props.selection?'selected':'shown'}</span>}</div>
     <div id={panelId} hidden={!expanded} className="result-export-options">
       <strong className="result-export-count">{props.data.length} {label}</strong>
       <label className="result-export-contact"><input type="checkbox" checked={includeContacts} disabled={busy} onChange={e=>setIncludeContacts(e.target.checked)} aria-describedby={panelId+'-help'}/> Include contact details</label>

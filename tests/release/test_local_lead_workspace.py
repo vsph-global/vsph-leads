@@ -206,7 +206,12 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             target.select_option('50')
             live.get_by_role('button', name='Find leads', exact=True).click()
             expect(live.get_by_role('heading', name=NAME, exact=True)).to_be_visible(timeout=20_000)
-            expect(live.get_by_role('link', name='Source: westhill.example.test for '+NAME+' (opens in new tab)')).to_have_attribute('href', URL)
+            source=live.get_by_role('link', name='Source: westhill.example.test for '+NAME+' (opens in new tab)')
+            expect(source).to_have_attribute('href', URL)
+            source.focus();page.keyboard.press('Tab');page.keyboard.press('Shift+Tab')
+            expect(source).to_be_focused()
+            expect(source).to_have_css('outline-style','solid')
+            expect(source).to_have_css('outline-width','2px')
             expect(live.get_by_text('Unsupported fabricated clinic', exact=True)).to_have_count(0)
             assert searches == [QUERY] and providers == ['groq']
             assert len(live_bodies) == 1

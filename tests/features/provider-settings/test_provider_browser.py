@@ -171,6 +171,32 @@ def test_switch_saved_providers_without_repasting(tmp_path, monkeypatch):
             panel.get_by_role('button',name='Save tool calling').click()
             expect(panel.get_by_role('button',name='Save tool calling')).to_be_disabled()
             save('gemini',keys[1],'gemini-fixture-model')
+            expect(panel.get_by_role('heading',name='API access')).to_be_visible()
+            expect(panel.get_by_role('heading',name='Research model')).to_be_visible()
+            key_actions=panel.locator('.provider-key-actions')
+            model_actions=panel.locator('.provider-model-actions')
+            expect(key_actions.get_by_role('button',name='Replace API key')).to_be_visible()
+            expect(key_actions.get_by_role('button',name='Remove key')).to_be_visible()
+            expect(model_actions.get_by_role('button',name='Save model')).to_be_visible()
+            expect(model_actions.get_by_role('button',name='Test connection')).to_be_visible()
+            assert key_actions.get_by_role('button',name='Replace API key').bounding_box()['height']>=44
+            for group in (key_actions,model_actions):
+                boxes=[button.bounding_box() for button in group.get_by_role('button').all()]
+                assert len(boxes)==2 and abs(boxes[0]['height']-boxes[1]['height'])<=1 and min(b['height'] for b in boxes)>=44
+            expect(panel.get_by_text('Optional. Tests the saved model with one small request.',exact=True)).to_be_visible()
+            # Capture the settled form rather than temporary confirmation overlays.
+            for _ in range(4):
+                dismiss=page.locator('.app-toast-dismiss').first
+                if not dismiss.is_visible(): break
+                dismiss.click()
+            page.evaluate('window.scrollTo(0,0)')
+            page.screenshot(path=str(tmp_path/'provider-shared-mobile.png'),full_page=True)
+            page.set_viewport_size({'width':1280,'height':840})
+            page.evaluate('window.scrollTo(0,0)')
+            page.screenshot(path=str(tmp_path/'provider-shared-desktop.png'),full_page=True)
+            page.set_viewport_size({'width':768,'height':840})
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.set_viewport_size({'width':390,'height':844})
             expect(provider.locator('option[value=groq]')).to_have_text('Groq · Saved')
             expect(provider.locator('option[value=gemini]')).to_have_text('Google Gemini · Active')
             provider.select_option('groq')
@@ -182,6 +208,7 @@ def test_switch_saved_providers_without_repasting(tmp_path, monkeypatch):
             expect(secret).to_be_focused()
             panel.get_by_role('button',name='Cancel',exact=True).click()
             expect(secret).to_have_count(0)
+            expect(panel.get_by_role('button',name='Replace API key')).to_be_focused()
             before=len(writes)
             panel.get_by_role('button',name='Use saved provider',exact=True).click()
             expect(panel.locator('.provider-current')).to_have_text('Active provider: Groq · groq-fixture-model')

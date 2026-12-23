@@ -293,6 +293,15 @@ def test_empty_overview_real_workspace(tmp_path):
                     }''')
                     assert 0 <= geometry[str(w)]['actions'] < geometry[str(w)]['firstRow'] < h
                     assert geometry[str(w)]['firstRow'] < geometry[str(w)]['chart']
+                    harborlight=page.locator('.ov-unified tbody tr').filter(has_text='Harborlight Software')
+                    if w>=1000:
+                        marker=harborlight.locator('.ov-interval-track [data-exact=true]')
+                        assert marker.bounding_box()['width']>=5
+                    else:
+                        expect(harborlight.locator('.ov-phone-assessment')).to_be_visible()
+                        expect(harborlight.locator('.ov-phone-assessment')).to_contain_text('86–86')
+                        expect(harborlight.locator('.ov-phone-row-state')).to_contain_text('Approved')
+                    expect(page.locator('.ov-axis span')).to_have_text(['1','0'])
                     page.screenshot(path=str(tmp_path/f'overview-after-{w}.png'))
                 (tmp_path/'overview-after-geometry.json').write_text(json.dumps(geometry))
                 expect(page.get_by_role('slider',name='Inspect discovery activity')).to_be_visible()

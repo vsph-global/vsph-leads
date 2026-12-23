@@ -539,3 +539,15 @@
 @media(prefers-reduced-motion:reduce){
  .discover-intent .discover-query,.discover-intent .toolbar-popover-trigger{transition:none}
 }
+
+/* A common 44px search row across Web and Saved; avoid orphaned filter icons on phones. */
+.discover-intent .discover-compact-toolbar{min-height:44px}
+.discover-intent .discover-compact-search{max-width:570px}
+.discover-intent .discover-query{min-height:44px}
+.discover-intent .discover-tool-group .toolbar-popover-trigger{min-height:42px}
+@media(max-width:600px){
+ .discover-intent[data-search-mode=stored] .discover-compact-search{flex:1 1 0;min-width:0;max-width:none}
+ .discover-intent[data-search-mode=stored] .discover-tool-group{flex:none}
+ .discover-intent .discover-tool-group .toolbar-popover-trigger{min-height:44px;min-width:44px}
+ .discover-intent .discover-query .discover-icon-action{min-height:40px;min-width:40px}
+}

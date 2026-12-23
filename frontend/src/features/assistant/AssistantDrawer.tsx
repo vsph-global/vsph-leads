@@ -76,7 +76,7 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch,previ
     const update=()=>setNarrow(media.matches);media.addEventListener('change',update);
     return ()=>media.removeEventListener('change',update);
   },[]);
-  useEffect(()=>{if(open){if(preview)drawer.current?.querySelector<HTMLButtonElement>('.ws-ai-close')?.focus();else composer.current?.focus();}},[open,preview]);
+  useEffect(()=>{if(open){if(preview||window.matchMedia('(max-width:1199px)').matches)drawer.current?.querySelector<HTMLButtonElement>('.ws-ai-close')?.focus();else composer.current?.focus();}},[open,preview]);
   useEffect(()=>{
     if(!open)return;
     const dismiss=(event:KeyboardEvent)=>{
