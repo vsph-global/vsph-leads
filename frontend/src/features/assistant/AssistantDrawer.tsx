@@ -1,6 +1,7 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {assistantTurn,companyName,type TurnResponse} from './api';
 import {searchCompanies} from '../../discovery/api';
+import {makeDiscoverPreview,previewRanked} from '../../discovery/previewData';
 import type {ResearchSkill} from '../../company-profile/intelligence';
 import './assistant.css';
 import {ThinkingLoader} from '../../ui/vendor/affectui/ThinkingLoader';
@@ -19,8 +20,40 @@ const SURFACE_HINT:Record<string,string>={overview:'Overview',discover:'Discover
 const sections={company:'Overview',audit:'Audit',opportunity:'Opportunity',contact:'Contacts',run:'Investigation'} as const;
 const labels:Partial<Record<ResearchSkill,string>>={website_audit:'Website audit',contact_research:'Contact research'};
 
-export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{open:boolean;onClose:()=>void;context:AskAiContext;onCompany:(id:string,section:string)=>void;onResearch:(id:string,name:string,skill:ResearchSkill)=>void}){
+/** A static example grounded entirely in the same fictional Discover records. */
+function exampleConversation(context:AskAiContext):Entry[] {
+  const fixture=makeDiscoverPreview(new URL(window.location.href).searchParams.get('scenario'));
+  const assessments=previewRanked(fixture);
+  const preferred=assessments.find(o=>o.outcome==='qualified')?.company_id;
+  const first=fixture.records.find(c=>c.id===context.companyId)??fixture.records.find(c=>c.id===preferred)??fixture.records[0];
+  if(!first)return [];
+  const second=fixture.records.find(c=>c.id!==first.id&&c.latest_audit?.status==='partial')??fixture.records.find(c=>c.id!==first.id);
+  const examples=second?[first,second]:[first];
+  const name=first.business_name??'Example business';
+  const scope='Fictional example records';
+  const facts=examples.flatMap(c=>{
+    const assessment=assessments.find(o=>o.company_id===c.id);
+    const audit=c.latest_audit;
+    const label=c.business_name??'Example business';
+    return [
+      label+(c.industry?' · '+c.industry:'')+(c.city?' · '+c.city:'')+'.',
+      audit?'Example audit: '+audit.measured_checks+' of '+audit.intended_checks+' checks recorded ('+audit.status+').':'No captured audit is recorded for this example.',
+      ...(assessment?['Example assessment: '+assessment.outcome+'; score interval '+assessment.lower+'–'+assessment.upper+'.']:[])
+    ];
+  });
+  const primary=assessments.find(o=>o.company_id===first.id);
+  const question=context.companyId?'What evidence is recorded for '+name+'?':'Which example business should I review first?';
+  const response:TurnResponse={turn_id:'preview-ask-ai',status:'ok',generated:false,facts,
+    inference:[primary?.outcome==='qualified'?'The example assessment makes '+name+' a candidate for review. Qualification is not proof of purchase intent.':'The sample records can guide what to inspect next; unanswered evidence gaps need more research.'],
+    unknowns:['These are fictional training records, not verified real businesses, contacts or buying intent. No external model or live provider was called.'],
+    citations:examples.map(c=>({kind:'company',id:c.id,label:c.business_name??'Example business'})),draft:null};
+  return [{role:'user',text:question,scope,companyId:first.id},{role:'assistant',text:question,scope,companyId:first.id,response}];
+}
+
+export function AssistantDrawer({open,onClose,context,onCompany,onResearch,preview=false}:{open:boolean;onClose:()=>void;context:AskAiContext;onCompany:(id:string,section:string)=>void;onResearch:(id:string,name:string,skill:ResearchSkill)=>void;preview?:boolean}){
   const [entries,setEntries]=useState<Entry[]>([]);
+  const sampleEntries=useMemo(()=>preview?exampleConversation(context):[],[preview,context.companyId,context.surface]);
+  const displayEntries=preview?sampleEntries:entries;
   const [input,setInput]=useState('');
   const [intent,setIntent]=useState<Intent>('explain');
   const [loading,setLoading]=useState(false);
@@ -43,7 +76,7 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
     const update=()=>setNarrow(media.matches);media.addEventListener('change',update);
     return ()=>media.removeEventListener('change',update);
   },[]);
-  useEffect(()=>{if(open)composer.current?.focus();},[open]);
+  useEffect(()=>{if(open){if(preview)drawer.current?.querySelector<HTMLButtonElement>('.ws-ai-close')?.focus();else composer.current?.focus();}},[open,preview]);
   useEffect(()=>{
     if(!open)return;
     const dismiss=(event:KeyboardEvent)=>{
@@ -55,15 +88,15 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
   useEffect(()=>{
     setCompany(null);setSelected([]);setResults([]);setQuery('');setFindNotice('');
     search.current?.abort();search.current=null;setFinding(false);
-    if(!context.companyId)return;
+    if(preview||!context.companyId)return;
     const controller=new AbortController();
     companyName(context.companyId,controller.signal).then(name=>{
       if(!controller.signal.aborted&&name)setCompany({id:context.companyId as string,name});
     }).catch(()=>{});
     return ()=>controller.abort();
-  },[context.companyId,context.surface]);
+  },[context.companyId,context.surface,preview]);
   useEffect(()=>()=>{mutation.current?.abort();search.current?.abort();},[]);
-  useEffect(()=>{const node=log.current;if(node)node.scrollTop=node.scrollHeight;},[entries,loading]);
+  useEffect(()=>{const node=log.current;if(node)node.scrollTop=preview?0:node.scrollHeight;},[displayEntries,loading,preview]);
 
   const activeCompany=selected[0]??(company?.id===context.companyId?company:null);
   const selectedId=activeCompany?.id??context.companyId;
@@ -72,6 +105,7 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
   const scope=[SURFACE_HINT[context.surface]??context.surface,intent==='compare'?compareIds.length+' selected businesses':activeCompany?.name??(selectedId?'Selected business':'No business selected')].join(' · ');
 
   async function find(){
+    if(preview)return;
     search.current?.abort();const controller=new AbortController();search.current=controller;setFinding(true);setFindNotice('');
     try{
       const page=await searchCompanies(query.trim(),0,controller.signal);
@@ -82,6 +116,7 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
     finally{if(search.current===controller){search.current=null;setFinding(false);}}
   }
   async function send(text:string,nextIntent:Intent=intent){
+    if(preview)return;
     const message=text.trim();
     const ids=nextIntent==='compare'?compareIds:[];
     if(!message||loading||mutation.current||(nextIntent==='compare'?ids.length<2||ids.length>4:!selectedId))return;
@@ -114,22 +149,22 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
         }
       }}>
       <header className="ws-ai-head">
-        <div><h2>Ask AI</h2><p className="ws-ai-scope">{scope}</p><p className="ws-ai-scope">Local records only</p></div>
+        <div><h2>Ask AI</h2>{preview?<p className="ws-ai-scope">Fictional example · read-only</p>:<><p className="ws-ai-scope">{scope}</p><p className="ws-ai-scope">Local records only</p></>}</div>
         <button type="button" className="ws-ai-close" aria-label="Close Ask AI" onClick={onClose}>Close</button>
       </header>
       <div className="ws-ai-body" ref={log} tabIndex={0} aria-label="Conversation" aria-live="polite">
-        {entries.length===0?<div className="ws-ai-intro">
-          <p>Ask about saved businesses, compare them, or prepare a research plan. This assistant reads local records only.</p>
-          {selectedId&&<ul className="ws-ai-suggestions">{suggestions.map(({text,intent:next})=><li key={text}><button type="button" onClick={()=>void send(text,next)} disabled={loading}>{text}</button></li>)}</ul>}
-        </div>:entries.map((entry,index)=>{
+        {displayEntries.length===0?<div className="ws-ai-intro">
+          <p>{preview?'This preview contains no example businesses.':'Ask about saved businesses, compare them, or prepare a research plan. This assistant reads local records only.'}</p>
+          {!preview&&selectedId&&<ul className="ws-ai-suggestions">{suggestions.map(({text,intent:next})=><li key={text}><button type="button" onClick={()=>void send(text,next)} disabled={loading}>{text}</button></li>)}</ul>}
+        </div>:displayEntries.map((entry,index)=>{
           const response=entry.response;const draft=response?.draft;
           const skill=draft?.skill_id==='website_audit'||draft?.skill_id==='contact_research'?draft.skill_id:null;
           const citation=response?.citations.find(c=>c.kind==='company'&&c.id===entry.companyId);
           return entry.role==='user'?<div className="ws-ai-turn is-user" key={index}><small>{entry.scope}</small><p>{entry.text}</p></div>:
             <div className="ws-ai-turn is-assistant" key={index}>
-              <small>{response?.generated?'Generated response':'Local record summary'}</small>
-              {([['Found in records',response?.facts],['What it may mean',response?.inference],['Still unknown',response?.unknowns]] as const).map(([label,lines])=>lines?.length?<section key={label}><h3>{label}</h3><ul>{lines.map((line,i)=><li key={i}>{line}</li>)}</ul></section>:null)}
-              {response?.citations.length?<div className="ws-ai-citations"><strong>Stored records</strong><ul>{response.citations.map(c=>{
+              <small>{preview?'Example record summary':response?.generated?'Generated response':'Local record summary'}</small>
+              {([[preview?'From example records':'Found in records',response?.facts],['What it may mean',response?.inference],['Still unknown',response?.unknowns]] as const).map(([label,lines])=>lines?.length?<section key={label}><h3>{label}</h3><ul>{lines.map((line,i)=><li key={i}>{line}</li>)}</ul></section>:null)}
+              {response?.citations.length?<div className="ws-ai-citations"><strong>{preview?'Example records':'Stored records'}</strong><ul>{response.citations.map(c=>{
                 const id=c.kind==='company'?c.id:entry.companyId;
                 return <li key={c.kind+c.id}>{id?<button type="button" className="ws-ai-text-link" onClick={()=>onCompany(id,sections[c.kind])}>{c.label}</button>:c.label}</li>;
               })}</ul></div>:null}
@@ -140,7 +175,11 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
         {loading&&<div className="ws-ai-pending"><ThinkingLoader phases={['Checking saved records…']} phase={0} variant="plain"/></div>}
       </div>
       {error&&<p className="ws-ai-error" role="alert">{error}</p>}
-      <form className="ws-ai-composer" onSubmit={event=>{event.preventDefault();void send(input);}}>
+      {preview?<form className="ws-ai-composer is-preview" onSubmit={event=>event.preventDefault()}>
+        <p className="ws-ai-preview-note">This is a sample conversation. Open the workspace to ask your own question.</p>
+        <label className="ws-ai-input"><span className="ws-ai-sr-only">Assistant question</span><textarea rows={2} disabled placeholder="Read-only preview"/></label>
+        <div className="ws-ai-actions"><small>No model calls in preview.</small><button type="submit" className="ws-ai-send" disabled>Send</button></div>
+      </form>:<form className="ws-ai-composer" onSubmit={event=>{event.preventDefault();void send(input);}}>
         <div className="ws-ai-intents" role="group" aria-label="Answer intent">
           {INTENTS.map(option=><button key={option.id} type="button" aria-pressed={intent===option.id} disabled={loading} onClick={()=>{setIntent(option.id);setSelected([]);setResults([]);setFindNotice('');}}>{option.label}</button>)}
         </div>
@@ -161,7 +200,7 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
           <small>{intent==='compare'?'Select 2–4 distinct businesses.':'Research runs only after you choose to run a plan.'}</small>
           {loading?<button type="button" className="ws-ai-send" onClick={stop}>Stop</button>:<button type="submit" className="ws-ai-send" disabled={!ready||!input.trim()}>Send</button>}
         </div>
-      </form>
+      </form>}
     </aside>
   </>;
 }

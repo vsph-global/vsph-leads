@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { approveVersion, kinds, listVersions, previewEffect, proposeVersion, type KnowledgeVersionRead } from './api';
 import './knowledge.css';
+import {EXAMPLE_KNOWLEDGE,EXAMPLE_EFFECT} from './preview';
 
 type Kind = typeof kinds[number];
 type Content = Record<string, unknown>;
@@ -66,10 +67,10 @@ function ProposalForm({kind,draft,onChange,onSave,onCancel,busy}: {kind:Kind;dra
 }
 
 type Confirmation = Pick<KnowledgeVersionRead, 'kind'|'version'|'id'>;
-function Category({kind,drafts,isBusy}: {kind:Kind;drafts:Partial<Record<Kind,Draft>>;isBusy:(state:boolean)=>void}) {
-  const [effect,setEffect] = useState<{summary:string;recompute:boolean}|null>(null);
-  const [versions,setVersions] = useState<KnowledgeVersionRead[]>([]);
-  const [loadState,setLoadState] = useState<'loading'|'failed'|'ready'>('loading');
+function Category({kind,drafts,isBusy,preview=false}: {kind:Kind;drafts:Partial<Record<Kind,Draft>>;isBusy:(state:boolean)=>void;preview?:boolean}) {
+  const [effect,setEffect] = useState<{summary:string;recompute:boolean}|null>(()=>preview?EXAMPLE_EFFECT[kind]:null);
+  const [versions,setVersions] = useState<KnowledgeVersionRead[]>(()=>preview?EXAMPLE_KNOWLEDGE[kind]:[]);
+  const [loadState,setLoadState] = useState<'loading'|'failed'|'ready'>(preview?'ready':'loading');
   const [attempt,setAttempt] = useState(0);
   const [draft,setDraftState] = useState<Draft|null>(()=>drafts[kind]??null);
   const [confirm,setConfirm] = useState<Confirmation|null>(null);
@@ -84,6 +85,7 @@ function Category({kind,drafts,isBusy}: {kind:Kind;drafts:Partial<Record<Kind,Dr
   const pending = versions.filter(v=>v.approval_status==='pending');
   const prior = versions.filter(v=>v.approval_status==='superseded');
   useEffect(()=>{
+    if(preview)return;
     const controller = new AbortController();
     setLoadState('loading');
     listVersions(kind, controller.signal).then(page=>{
@@ -92,19 +94,20 @@ function Category({kind,drafts,isBusy}: {kind:Kind;drafts:Partial<Record<Kind,Dr
       setVersions(page.items);setLoadState('ready');
     }).catch(()=>{if(!controller.signal.aborted)setLoadState('failed');});
     return ()=>controller.abort();
-  },[kind,attempt]);
+  },[kind,attempt,preview]);
   useEffect(()=>()=>mutation.current?.abort(),[]);
   useEffect(()=>{
+    if(preview)return;
     const controller=new AbortController();
     previewEffect(kind,controller.signal).then(value=>{if(!controller.signal.aborted)setEffect({summary:value.impact_summary,recompute:value.recompute_required});}).catch(()=>{});
     return ()=>controller.abort();
-  },[kind]);
+  },[kind,preview]);
   useEffect(()=>{if(confirm)reasonInput.current?.focus();},[confirm]);
   const setDraft = (next:Draft|null) => { if(next)drafts[kind]=next;else delete drafts[kind];setDraftState(next); };
-  const begin = (source?:KnowledgeVersionRead) => { setDraft(makeDraft(kind,source));setConfirm(null);setNotice('');setError(''); };
+  const begin = (source?:KnowledgeVersionRead) => { if(preview)return;setDraft(makeDraft(kind,source));setConfirm(null);setNotice('');setError(''); };
   const cancel = () => {setDraft(null);setConfirm(null);setError('');heading.current?.focus();};
   async function save(request:'propose'|'approve'|'apply') {
-    if(mutation.current)return;
+    if(preview||mutation.current)return;
     const target = confirm && pending.find(v=>v.kind === kind && v.kind===confirm.kind && v.id===confirm.id && v.version===confirm.version);
     if((request!=='approve'&&!draft)||(request==='approve'&&!target))return;
     const controller = new AbortController();
@@ -142,23 +145,23 @@ function Category({kind,drafts,isBusy}: {kind:Kind;drafts:Partial<Record<Kind,Dr
           <h4>Apply {labels[kind]} v{v.version}?</h4><p>{current?`This replaces current v${current.version}. Its history is kept.`:'This becomes the first active version.'}</p>
           <label>Reason (optional)<input ref={reasonInput} disabled={busy} value={reason} onChange={e=>setReason(e.target.value)}/></label>
           <div className="kn-actions"><button disabled={busy}>{busy?'Applying…':`Apply v${v.version}`}</button><button type="button" className="secondary" disabled={busy} onClick={cancel}>Cancel</button></div>
-        </form> : <div className="kn-actions"><button disabled={busy} onClick={()=>{setConfirm({kind:v.kind,id:v.id,version:v.version});setReason('');setError('');setNotice('');}}>Review draft v{v.version}</button><button disabled={busy} className="secondary" onClick={()=>begin(v)}>Edit as new draft</button></div>}
+        </form> : <div className="kn-actions"><button disabled={busy||preview} onClick={()=>{setConfirm({kind:v.kind,id:v.id,version:v.version});setReason('');setError('');setNotice('');}}>Review draft v{v.version}</button><button disabled={busy||preview} className="secondary" onClick={()=>begin(v)}>Edit as new draft</button></div>}
       </div>)}
-      {current&&<div className="kn-section"><h3>Current version v{current.version}</h3><ContentView version={current}/><p>Created by {current.operator} · <time dateTime={current.created_at} title={current.created_at}>{stamp(current.created_at)}</time></p><details><summary>Version details</summary><dl className="kn-facts"><div><dt>Content schema</dt><dd>{current.content_schema}</dd></div><div><dt>Digest</dt><dd>{current.digest}</dd></div></dl></details><div className="kn-actions"><button disabled={busy} className="secondary" onClick={()=>begin(current)}>Edit as new version</button></div></div>}
-      {prior.length>0&&<details className="kn-section"><summary>Previous versions ({prior.length})</summary>{prior.map(v=><p key={v.id}>v{v.version} · Superseded · <time dateTime={v.created_at}>{stamp(v.created_at)}</time></p>)}</details>}
+      {current&&<div className="kn-section"><h3>Current version v{current.version}</h3><ContentView version={current}/><p>Created by {current.operator} · <time dateTime={current.created_at} title={current.created_at}>{stamp(current.created_at)}</time></p><details><summary>Version details</summary><dl className="kn-facts"><div><dt>Content schema</dt><dd>{current.content_schema}</dd></div><div><dt>Digest</dt><dd>{current.digest}</dd></div></dl></details><div className="kn-actions"><button disabled={busy||preview} className="secondary" onClick={()=>begin(current)}>Edit as new version</button></div></div>}
+      {prior.length>0&&<details className="kn-section"><summary>Previous versions ({prior.length})</summary>{prior.map(v=><div key={v.id}><p>v{v.version} · Superseded · <time dateTime={v.created_at}>{stamp(v.created_at)}</time></p>{preview&&<ContentView version={v}/>}</div>)}</details>}
     </>)}
   </div>;
 }
 
-export function KnowledgeSection() {
+export function KnowledgeSection({preview=false}:{preview?:boolean}={}) {
   const [kind,setKind] = useState<Kind>(kinds[0]);
   const [busy,setBusy] = useState(false);
   const drafts = useRef<Partial<Record<Kind,Draft>>>({});
   return <section className="kn-workspace" aria-label="Knowledge versioning">
-    <div className="kn-intro"><p>Set the services you offer, the businesses you want to target and how saved leads are assessed.</p></div>
+    <div className="kn-intro"><p>Set the services you offer, the businesses you want to target and how saved leads are assessed.</p>{preview&&<p className="kn-preview-note"><strong>Read-only examples.</strong> These illustrative versions aren’t saved to your workspace.</p>}</div>
     <div className="kn-layout"><nav className="kn-categories" aria-label="Knowledge categories">{kinds.map(key=><button type="button" key={key} disabled={busy} aria-pressed={key===kind} onClick={()=>setKind(key)}>{labels[key]}</button>)}</nav>
       <label className="kn-mobile">Knowledge category<select disabled={busy} value={kind} onChange={e=>setKind(e.target.value as Kind)}>{kinds.map(key=><option key={key} value={key}>{labels[key]}</option>)}</select></label>
-      <Category key={kind} kind={kind} drafts={drafts.current} isBusy={setBusy}/>
+      <Category key={`${kind}:${preview}`} kind={kind} drafts={drafts.current} isBusy={setBusy} preview={preview}/>
     </div>
   </section>;
 }

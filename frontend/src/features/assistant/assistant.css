@@ -72,3 +72,6 @@
   .ws-ai :is(.ws-ai-close,.ws-ai-suggestions button,.ws-ai-intents button){transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease,transform 150ms ease-out}
   .ws-ai :is(.ws-ai-close,.ws-ai-suggestions button,.ws-ai-intents button):active:not(:disabled){transform:scale(.985)}
 }
+
+/* A quiet, clearly disabled composer for the fictional conversation. */
+.ws-ai-preview-note{font-size:.8125rem;line-height:1.5;color:var(--ov-muted);margin:0}.ws-ai-composer.is-preview textarea:disabled{resize:none;cursor:not-allowed}

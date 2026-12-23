@@ -40,3 +40,9 @@
 @media(hover:hover){
   .kn-panel summary:hover{color:var(--blue)}
 }
+.kn-intro .kn-preview-note{margin-top:8px;color:var(--ov-muted);font-size:.8125rem}
+
+/* Scoring example values form one readable set, rather than a tall list of
+   individual labels. Keep the nested version diagnostics in their own flow. */
+.workspace-shell[data-preview=true] .kn-section > .kn-facts{grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:12px 20px;max-width:52rem;margin-block:14px}
+.workspace-shell[data-preview=true] .kn-section > .kn-facts dd{font-size:1rem;font-weight:600;color:var(--ov-ink)}

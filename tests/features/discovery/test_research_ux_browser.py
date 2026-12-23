@@ -75,25 +75,72 @@ def test_research_keyboard_and_reflow(workspace, width, height, tmp_path):
     launcher.press('Enter')
     stored_search = page.get_by_label('Search by business, website, industry or location')
     expect(stored_search).to_be_hidden()
-    for task in ('Live discovery', 'Recorded discovery'):
-        origin = button(page, task)
-        origin.press('Enter')
-        back = button(page, 'All research tasks')
-        expect(back).to_be_visible()
-        if task == 'Live discovery':
-            expect(page.get_by_role('heading', name=task, exact=True)).to_be_focused()
-            submit = button(page, 'Find leads')
-            expect(submit).to_be_disabled()
-            # Read its natural position, not a Playwright click/scroll-to result.
-            rect = submit.bounding_box()
-            assert rect and rect['y'] + rect['height'] <= height + 1, rect
-            page.screenshot(path=str(tmp_path / f'live-{width}.png'))
-        no_page_overflow(page)
-        back.press('Enter')
-        expect(origin).to_be_focused()
-    page.keyboard.press('Escape')
-    expect(launcher).to_be_focused()
+    # Preview shares the same direct Web/Saved scope as the live application.
+    button(page,'Live discovery').press('Enter')
+    live=page.get_by_role('region',name='Live discovery',exact=True)
+    expect(live).to_be_visible()
+    expect(button(page,'Find leads')).to_be_disabled()
+    expect(button(page,'Web search')).to_have_attribute('aria-pressed','true')
+    rect=button(page,'Find leads').bounding_box()
+    assert rect and rect['y']+rect['height']<=height+1,rect
+    page.screenshot(path=str(tmp_path/f'live-{width}.png'))
+    no_page_overflow(page)
+    button(page,'Saved businesses').press('Enter')
     expect(stored_search).to_be_visible()
+    button(page,'New research').press('Enter')
+    origin=button(page,'Recorded discovery')
+    origin.press('Enter')
+    back=button(page,'All research tasks')
+    expect(back).to_be_visible()
+    no_page_overflow(page)
+    back.press('Enter')
+    expect(origin).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(button(page,'New research')).to_be_focused()
+    expect(stored_search).to_be_visible()
+
+
+@pytest.mark.parametrize('width,height', [(390,844),(1440,900)])
+def test_populated_readonly_discovery_preview(workspace,width,height,tmp_path):
+    page=workspace
+    page.set_viewport_size({'width':width,'height':height})
+    api_calls=[]
+    page.on('request',lambda request:api_calls.append(request.url) if '/api/' in request.url else None)
+    page.goto(ORIGIN+'/preview?view=discover')
+    stored=page.get_by_role('region',name='Business results',exact=True)
+    expect(stored).to_be_visible()
+    expect(stored.locator('.result-row')).to_have_count(6)
+    expect(button(page,'Saved businesses')).to_have_attribute('aria-pressed','true')
+    if width>=1000:
+        expect(page.get_by_role('heading',name='Cedar & Vale Dental',exact=True)).to_be_visible()
+        assert page.evaluate("document.activeElement.tagName!=='H2'")
+    else:
+        expect(page.get_by_role('region',name='Business detail',exact=True)).not_to_be_visible()
+    expect(stored.get_by_role('button',name='Export',exact=True)).to_be_disabled()
+    page.screenshot(path=str(tmp_path/f'saved-{width}.png'))
+    button(page,'Web search').click()
+    live=page.get_by_role('region',name='Live discovery',exact=True)
+    expect(live).to_be_visible()
+    cards=live.get_by_role('region',name='Web search results',exact=True)
+    expect(cards.locator('.live-card-row')).to_have_count(6)
+    expect(live.get_by_text('6 fictional example businesses.',exact=True)).to_be_visible()
+    expect(live.get_by_role('button',name='Find leads',exact=True)).to_be_disabled()
+    expect(live.get_by_role('button',name='Save selected (6)',exact=True)).to_be_disabled()
+    expect(live.get_by_role('button',name='Export',exact=True)).to_be_disabled()
+    expect(live.get_by_role('link')).to_have_count(0)
+    card=cards.get_by_role('button',name='Cedar & Vale Dental',exact=False)
+    card.click()
+    expect(live.get_by_role('heading',name='Cedar & Vale Dental',exact=True)).to_be_focused()
+    expect(live.get_by_role('region',name='Live business detail',exact=True)).to_be_visible()
+    no_page_overflow(page)
+    if width<1000:
+        live.get_by_role('button',name='Back to results',exact=True).click()
+        expect(card).to_be_focused()
+    page.screenshot(path=str(tmp_path/f'web-{width}.png'))
+    button(page,'Saved businesses').click()
+    expect(stored).to_be_visible()
+    assert not api_calls,api_calls
+    assert page.evaluate('localStorage.length')==0
 
 
 def test_mobile_workspace_menu_keyboard_on_knowledge(workspace):

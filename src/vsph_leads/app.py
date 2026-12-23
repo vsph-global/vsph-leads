@@ -114,7 +114,10 @@ def create_app(db: Path | None = None, port: int = 8765) -> FastAPI:
         response.headers['Cache-Control'] = 'no-store'
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['Referrer-Policy'] = 'no-referrer'
-        response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
+        # The sample document must not connect to any API or outside service.
+        # Normal local workspace resources retain the existing same-origin CSP.
+        connect = "'none'" if request.url.path.rstrip('/') == '/preview' else "'self'"
+        response.headers['Content-Security-Policy'] = f"default-src 'self'; script-src 'self'; style-src 'self'; connect-src {connect}; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
         return response
 
     @app.exception_handler(SQLAlchemyError)

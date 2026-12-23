@@ -155,10 +155,10 @@ def test_recorded_discovery_browser(tmp_path):
                 run = page.get_by_role('button', name='Replay synthetic source')
                 run.click()
                 expect(page.get_by_text('Recorded discovery completed', exact=True)).to_be_visible()
-                expect(page.locator('.discover-rail .result-row')).to_have_count(0)
+                expect(page.locator('.discover-results .discover-rail .result-row')).to_have_count(0)
                 run.click()
                 expect(page.get_by_text('Recorded discovery completed', exact=True)).to_be_visible()
-                expect(page.locator('.discover-rail .result-row')).to_have_count(0)
+                expect(page.locator('.discover-results .discover-rail .result-row')).to_have_count(0)
                 # Before refresh, the recorded alias group is source-linked but unverified.
                 # Inspect it in a separate read-only page without interrupting the research form.
                 linked_page = browser.new_page(viewport={'width': 1280, 'height': 900})
@@ -166,7 +166,7 @@ def test_recorded_discovery_browser(tmp_path):
                     linked_page.on('request', lambda r: external.append(r.url) if not r.url.startswith(base + '/') else None)
                     linked_page.on('pageerror', lambda e: errors.append(str(e)))
                     linked_page.goto(base + '/?view=discover&q=forge')
-                    linked_rows = linked_page.locator('.discover-rail .result-row')
+                    linked_rows = linked_page.locator('.discover-results .discover-rail .result-row')
                     expect(linked_rows).to_have_count(2)
                     expect(linked_rows.locator('.discover-identity-note').get_by_text(
                         'Source-linked aliases · identity unverified', exact=True)).to_be_visible()
@@ -185,7 +185,7 @@ def test_recorded_discovery_browser(tmp_path):
                 page.get_by_role('button',name='Saved businesses',exact=True).click()
                 page.get_by_label('Search by business, website, industry or location').fill('forge')
                 page.get_by_role('button', name='Search', exact=True).click()
-                expect(page.locator('.discover-rail .result-row')).to_have_count(2)
+                expect(page.locator('.discover-results .discover-rail .result-row')).to_have_count(2)
                 conflict_row = rail.locator('.result-row').filter(has_text='Conflicting website hints · ambiguous')
                 expect(conflict_row).to_have_count(1)
                 expect(conflict_row.get_by_text('Conflicting website hints · ambiguous', exact=True)).to_be_visible()
@@ -195,14 +195,14 @@ def test_recorded_discovery_browser(tmp_path):
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 page.reload()
                 # TCT-006 preserves the active stored-search query across reload.
-                expect(page.locator('.discover-rail .result-row')).to_have_count(2)
+                expect(page.locator('.discover-results .discover-rail .result-row')).to_have_count(2)
                 expect(page.get_by_label('Search by business, website, industry or location')).to_have_value('forge')
                 # The preview uses actual Discover, profile and comparison components without API traffic.
                 requests = []
                 page.on('request', lambda req: requests.append(req.url) if '/api/' in req.url else None)
                 page.goto(base+'/preview?view=discover&scenario=long-names&q=')
-                expect(page.get_by_label('Preview environment')).to_be_visible()
-                expect(page.locator('.discover-rail .result-row')).to_have_count(6)
+                expect(page.get_by_text('Fictional data · read-only · not your workspace',exact=True)).to_be_visible()
+                expect(page.locator('.discover-results .discover-rail .result-row')).to_have_count(6)
                 header = page.locator('.discover-results-head')
                 expect(header.get_by_role('button', name='Businesses', exact=True)).to_be_visible()
                 expect(header.get_by_role('button', name='Ranked', exact=True)).to_be_visible()
@@ -220,7 +220,7 @@ def test_recorded_discovery_browser(tmp_path):
                     avatar = page.get_by_role('button', name=label, exact=False).locator('.business-avatar')
                     expect(avatar.locator(f'svg[data-icon="{icon}"]')).to_be_visible()
                 # Long labels must not vertically shift the selection and identity columns.
-                rows = page.locator('.discover-rail .result-row')
+                rows = page.locator('.discover-results .discover-rail .result-row')
                 expect(rows).to_have_count(6)
                 for metadata in rows.locator('.discover-row-meta').all():
                     expect(metadata.locator('svg')).to_have_count(0)
@@ -313,9 +313,10 @@ def test_recorded_discovery_browser(tmp_path):
                 page.locator('.profile-source').first.locator('summary').click()
                 expect(page.locator('.profile-source').first).to_have_attribute('open', '')
                 page.get_by_role('button', name='Research', exact=True).click()
+                page.locator('.profile-research-plans summary').click()
                 page.get_by_role('button', name='Configure website audit', exact=True).click()
                 expect(page.get_by_role('heading', name='Website audit', exact=True)).to_be_visible()
-                expect(page.get_by_text('Cedar & Vale Dental and Community', exact=False).last).to_be_visible()
+                expect(page.locator('.discover-research').get_by_text('Cedar & Vale Dental and Community', exact=False).first).to_be_visible()
                 page.get_by_role('button', name='Preview effective plan').click()
                 expect(page.get_by_role('heading', name='Effective plan')).to_be_visible()
                 page.get_by_role('button', name='Close research', exact=True).click()
@@ -326,7 +327,8 @@ def test_recorded_discovery_browser(tmp_path):
                 page.get_by_role('button', name='Preview effective plan').click()
                 expect(page.get_by_role('heading', name='Effective plan')).to_be_visible()
                 page.get_by_role('button', name='Close research', exact=True).click()
-                # The trigger and the selected menu item intentionally share a model name.
+                # The example model control belongs to Web search, not saved records.
+                page.get_by_role('button',name='Web search',exact=True).click()
                 selector = page.get_by_title('Choose model', exact=True)
                 expect(selector).to_have_accessible_name('GPT-OSS 20B')
                 expect(selector.locator('img')).to_have_attribute('src', '/branding/models/openai.svg')
@@ -355,6 +357,7 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(selector).to_have_attribute('aria-expanded', 'false')
                 expect(choices).to_have_count(0)
                 page.set_viewport_size({'width': 1280, 'height': 900})
+                page.get_by_role('button',name='Saved businesses',exact=True).click()
                 search = page.get_by_label('Search by business, website, industry or location')
                 before = search.bounding_box()
                 page.get_by_role('button', name='Ranked', exact=True).click()
@@ -387,7 +390,7 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(ranked.locator('.ranked-row').first).to_contain_text('Northstar')
                 page.get_by_role('button',name='Businesses',exact=True).click()
                 expect(search).to_have_value('Northstar')
-                expect(page.locator('.discover-rail .result-row')).to_have_count(1)
+                expect(page.locator('.discover-results .discover-rail .result-row')).to_have_count(1)
                 page.goto(base+'/preview?view=discover&scenario=large&q=')
                 page.get_by_role('button',name='Ranked',exact=True).click()
                 expect(ranked.locator('.ranked-row')).to_have_count(10)
@@ -419,10 +422,9 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(page.get_by_label('Research query (required)')).to_have_value('Juniper Wellness Studio')
                 page.goto(base+'/preview')
                 page.get_by_role('button', name='Workspace Discover').click()
-                expect(page.get_by_role('heading', name='What are you looking for?')).to_be_visible()
-                expect(page.locator('.discover-rail .result-row')).to_have_count(0)
-                expect(page.get_by_role('region', name='Business detail')).not_to_be_visible()
-                assert 'company=' not in page.url
+                expect(page.locator('.discover-results .discover-rail .result-row')).to_have_count(6)
+                expect(page.get_by_role('region', name='Business detail')).to_be_visible()
+                assert 'company=preview-discover-1' in page.url
                 assert not requests, requests
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 assert not external, external

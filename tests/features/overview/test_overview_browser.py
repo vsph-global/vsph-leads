@@ -272,7 +272,17 @@ def test_empty_overview_real_workspace(tmp_path):
                 page.on('request',lambda request: requests.append(request.url) if '/api/' in request.url else None)
                 page.goto(base+'/preview')
                 expect(page.get_by_text('Fictional data · read-only · not your workspace')).to_be_visible()
-                expect(page.locator('.overview-business-count')).to_have_text('1,284')
+                expect(page.locator('.overview-business-count')).to_have_text('6')
+                # Ask AI demonstrates only the same local fictional records.
+                page.get_by_role('button',name='Ask AI',exact=True).click()
+                drawer=page.get_by_role('dialog',name='Ask AI assistant')
+                expect(drawer.get_by_text('Fictional example · read-only',exact=True)).to_be_visible()
+                expect(drawer.get_by_text('Example record summary',exact=True)).to_be_visible()
+                expect(drawer.get_by_role('textbox',name='Assistant question')).to_be_disabled()
+                expect(drawer.get_by_role('button',name='Send',exact=True)).to_be_disabled()
+                expect(drawer.get_by_role('button',name='Harborlight Software',exact=True)).to_be_visible()
+                drawer.get_by_role('button',name='Close Ask AI').click()
+                assert not requests
                 geometry={}
                 for w,h in ((1440,900),(390,844)):
                     page.set_viewport_size({'width':w,'height':h})
@@ -290,7 +300,7 @@ def test_empty_overview_real_workspace(tmp_path):
                 expect(page.get_by_role('slider',name='Inspect discovery activity')).to_have_attribute('aria-valuemax','29')
                 expect(page.get_by_role('heading',name='Opportunity intelligence')).to_be_visible()
                 # Each shortcut reflects what its destination can actually show; the KPI is workspace-wide.
-                expect(page.locator('.ov-kpi').filter(has_text='Pending review')).to_contain_text('48')
+                expect(page.locator('.ov-kpi').filter(has_text='Pending review')).to_contain_text('3')
                 expect(page.get_by_role('button',name='Investigate evidence gaps, 2 in this snapshot')).to_be_visible()
                 expect(page.get_by_role('button',name='Inspect failed research, 1 in this snapshot')).to_be_visible()
                 page.get_by_role('button',name='Review opportunities, 3 in this snapshot').click()
@@ -302,13 +312,17 @@ def test_empty_overview_real_workspace(tmp_path):
                 assert inspect.bounding_box()['x']+inspect.bounding_box()['width'] <= page.viewport_size['width']
                 assert page.locator('.ov-unified').bounding_box()['y'] < page.locator('.ov-trend').bounding_box()['y']
                 page.locator('.ov-review-disclosure > summary').click()
-                expect(page.get_by_text('186 stored opportunities · all time',exact=True)).to_be_visible()
+                expect(page.get_by_text('6 stored opportunities · all time',exact=True)).to_be_visible()
                 page.locator('.ov-review-disclosure > summary').click()
                 page.get_by_role('button',name='Inspect details: Cedar & Vale Dental',exact=True).click()
                 expect(page.locator('.ov-inline-inspector')).to_be_visible()
                 page.get_by_role('button',name='Open evidence',exact=True).click()
-                expect(page.get_by_text('Example only. No live record was opened.')).to_be_visible()
-                page.get_by_role('button',name='Close',exact=True).click()
+                expect(page.get_by_role('heading',name='Discover',exact=True)).to_be_visible()
+                expect(page.get_by_role('heading',name='Cedar & Vale Dental',exact=True)).to_be_visible()
+                expect(page.get_by_role('heading',name='Source evidence',exact=True)).to_be_visible()
+                assert not requests
+                page.go_back()
+                expect(page.get_by_role('heading',name='Overview',exact=True)).to_be_visible()
                 assert not requests
                 for width,height in ((1440,900),(1280,720),(768,900),(390,844),(320,640)):
                     page.set_viewport_size({'width':width,'height':height})
@@ -380,7 +394,7 @@ def test_empty_overview_real_workspace(tmp_path):
                 expect(page.get_by_role('button',name='Juniper Wellness Studio',exact=True)).to_be_visible()
                 expect(page.get_by_role('button',name='Northstar Fabrication',exact=True)).to_have_count(0)
                 page.get_by_role('button',name='Approved',exact=True).click()
-                expect(page.get_by_role('button',name='Northstar Fabrication',exact=True)).to_be_visible()
+                expect(page.get_by_role('button',name='Harborlight Software',exact=True)).to_be_visible()
                 expect(page.get_by_role('button',name='Juniper Wellness Studio',exact=True)).to_have_count(0)
                 page.get_by_role('button',name='All',exact=True).click()
                 page.get_by_role('combobox',name='Sort available records').select_option('name')

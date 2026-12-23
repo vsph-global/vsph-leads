@@ -32,14 +32,17 @@ const view = ():Surface => {
   return ['q','offset','company','section','run'].some(key=>params.has(key))?'discover':'overview';
 };
 export function WorkspaceApp() {
-  const [scenario] = useState(()=>previewScenario(new URL(window.location.href).searchParams.get('scenario')));
-  const [discoverPreview] = useState(()=>window.location.pathname.replace(/\/$/,'')==='/preview' && new URL(window.location.href).searchParams.get('view')==='discover' ? makeDiscoverPreview(new URL(window.location.href).searchParams.get('scenario')) : undefined);
-  const [previewData] = useState(()=>window.location.pathname.replace(/\/$/,'')==='/preview'&&!discoverPreview?makePreviewData(scenario):undefined);
-  const [previewSelection,setPreviewSelection] = useState<string|null>(null);
+  // The route, not the selected surface, determines the isolation boundary.
+  // Every preview destination receives its own typed fictional dataset.
+  const [isPreview] = useState(()=>window.location.pathname.replace(/\/$/,'')==='/preview');
+  const [rawScenario] = useState(()=>new URL(window.location.href).searchParams.get('scenario'));
+  const [scenario] = useState(()=>previewScenario(rawScenario));
+  const [discoverPreview] = useState(()=>isPreview?makeDiscoverPreview(rawScenario):undefined);
+  const [previewData] = useState(()=>isPreview?makePreviewData(scenario):undefined);
   // Start every page load compact; expanding remains a session-local workspace choice.
   const [sidebarCollapsed,setSidebarCollapsed] = useState(true);
-  const [surface, setSurface] = useState<Surface>(()=>discoverPreview?'discover':previewData?'overview':view());
-  const [askOpen,setAskOpen]=useState(()=>!previewData&&!discoverPreview&&new URL(window.location.href).searchParams.get('view')==='assistant');
+  const [surface, setSurface] = useState<Surface>(view);
+  const [askOpen,setAskOpen]=useState(()=>new URL(window.location.href).searchParams.get('view')==='assistant');
   const triggerRef=useRef<HTMLButtonElement|null>(null);
   const [selectedCompanyId,setSelectedCompanyId]=useState<string|null>(()=>{
     const value=new URL(window.location.href).searchParams.get('company');
@@ -67,23 +70,32 @@ export function WorkspaceApp() {
     return ()=>query.removeEventListener('change',reset);
   },[]);
   useEffect(() => {
-    const pop = () => {setMenuOpen(false);if(previewData||discoverPreview)return;setSurface(view());setResearchLaunch(undefined);};
+    const pop = () => {setMenuOpen(false);setSurface(view());setResearchLaunch(undefined);};
     window.addEventListener('popstate', pop);
     return () => window.removeEventListener('popstate', pop);
-  }, [previewData,discoverPreview]);
+  }, []);
   function navigate(next: Surface, target?: {id: string; section: string; runId?: string}) {
     const onPhone=window.matchMedia('(max-width: 720px)').matches;
     setMenuOpen(false);
     if(onPhone&&nav.current?.contains(document.activeElement))menuToggle.current?.focus({preventScroll:true});
-    // Preview record inspection must stay in its own fictional dataset.
-    if(!target&&(previewData||discoverPreview)&&(next==='discover'||next==='overview')&&surface!==next){
-      const url=new URL(window.location.href);url.search='';url.searchParams.set('view',next);
-      window.location.assign(url.href);return;
-    }
-    if(discoverPreview){setPreviewSelection(next==='discover'?null:'This destination is outside the read-only preview.');return;}
-    if(previewData){
-      const company=target&&(previewData.recent_companies.find(c=>c.id===target.id)??previewData.qualification.ranked.find(c=>c.company_id===target.id));
-      setPreviewSelection(company&&target?company.business_name+' · '+target.section+(target.runId?' · '+target.runId:''):next==='overview'?null:'This destination is outside the read-only preview.');
+    // Preview navigation stays within the fictional workspace. A sample record
+    // can be opened in the real dossier layout, but never a live record ID.
+    if(isPreview){
+      if(target&&!discoverPreview?.records.some(record=>record.id===target.id))return;
+      if(!target&&next===surface)return;
+      const url=new URL(window.location.href);
+      url.search='';
+      if(rawScenario)url.searchParams.set('scenario',rawScenario);
+      url.searchParams.set('view',next==='operations'?'settings':next);
+      if(target&&next==='discover'){
+        url.searchParams.set('q','');url.searchParams.set('company',target.id);
+        url.searchParams.set('section',target.section);
+        if(target.runId)url.searchParams.set('run',target.runId);
+      }
+      setCompareOpen(false);setResearchLaunch(undefined);
+      if(url.href!==window.location.href)window.history.pushState(null,'',url);
+      setSurface(next);window.scrollTo(0,0);
+      if(!onPhone)nav.current?.querySelector<HTMLButtonElement>(`[data-view="${next}"]`)?.focus({preventScroll:true});
       return;
     }
     let url = new URL(window.location.href);
@@ -109,7 +121,9 @@ export function WorkspaceApp() {
       handler === 'synthetic_contact_research_v1' ? 'Contacts' :
       handler === 'synthetic_adaptive_research_v1' ? 'Investigation' : 'Audit'})
   };
-  return <div className="workspace-shell" data-sidebar={sidebarCollapsed?'collapsed':'expanded'} data-menu-open={menuOpen}>
+  const askAi=<AskAiButton open={askOpen} onToggle={()=>setAskOpen(open=>!open)} buttonRef={node=>{triggerRef.current=node;}}/>;
+  const previewNotice=<div className="workspace-preview-note"><span className="ov-preview-label" role="note">Fictional data · read-only · not your workspace</span><a className="ov-exit-preview" href="/?view=overview">Exit preview <Icon name="arrow"/></a></div>;
+  return <div className="workspace-shell" data-sidebar={sidebarCollapsed?'collapsed':'expanded'} data-menu-open={menuOpen} data-preview={isPreview}>
     <a className="workspace-skip" href="#workspace-content">Skip to content</a>
     <aside className="workspace-sidebar" onKeyDown={e=>{
       if(menuOpen&&e.key==='Escape'){e.preventDefault();setMenuOpen(false);menuToggle.current?.focus();}
@@ -137,25 +151,23 @@ export function WorkspaceApp() {
       </nav>
     </aside>
     <div className="workspace-body">
+      {isPreview&&surface!=='overview'&&previewNotice}
       {surface!=='overview'&&surface!=='discover'&&<header className="workspace-topbar">
         <h1 className="workspace-title"><strong>{destinations.find(item=>item.id===surface)?.label}</strong></h1>
         <div className="workspace-topbar-actions">
-          <p className="workspace-scope"><span className="workspace-scope-dot" aria-hidden="true"/>Local workspace</p>
-          <AskAiButton open={askOpen} onToggle={()=>setAskOpen(open=>!open)} disabled={Boolean(previewData||discoverPreview)}
-            reason="Ask AI is unavailable in the read-only example workspace" buttonRef={node=>{triggerRef.current=node;}}/>
+          {!isPreview&&<p className="workspace-scope"><span className="workspace-scope-dot" aria-hidden="true"/>Local workspace</p>}
+          {askAi}
         </div>
       </header>}
       <div id="workspace-content" className="workspace-content" tabIndex={-1} role={surface==='knowledge'||surface==='operations'?'main':undefined}>
-    {surface==='overview'?<Overview {...callbacks} previewData={previewData} previewScenario={scenario}
-        askAi={previewData?undefined:<AskAiButton open={askOpen} onToggle={()=>setAskOpen(open=>!open)} buttonRef={node=>{triggerRef.current=node;}}/>}/>:surface==='knowledge'?<KnowledgeSection/>:
-      surface==='operations'?<OperationsSection/>:
+    {surface==='overview'?<Overview {...callbacks} previewData={previewData} previewScenario={scenario} askAi={askAi}/>:surface==='knowledge'?<KnowledgeSection key={isPreview?'sample-knowledge':'knowledge'} preview={isPreview}/>:
+      surface==='operations'?<OperationsSection key={isPreview?'sample-settings':'settings'} preview={isPreview}/>:
       <Discover preview={discoverPreview} compareOpen={compareOpen} setCompareOpen={setCompareOpen}
-        askAi={discoverPreview?undefined:<AskAiButton open={askOpen} onToggle={()=>setAskOpen(open=>!open)} buttonRef={node=>{triggerRef.current=node;}}/>} researchLaunch={researchLaunch} onProviderSettings={()=>navigate('operations')}/>}
+        askAi={askAi} researchLaunch={researchLaunch} onProviderSettings={()=>navigate('operations')}/>}
 
-      {!previewData&&!discoverPreview&&<AssistantDrawer open={askOpen} onClose={()=>{setAskOpen(false);requestAnimationFrame(()=>triggerRef.current?.focus());}} context={{surface,companyId:surface==='discover'?selectedCompanyId:null}} onCompany={(id,section)=>{setAskOpen(false);navigate('discover',{id,section});}} onResearch={(id,name,skill)=>{setAskOpen(false);navigate('discover',{id,section:'Overview'});setResearchLaunch({mode:'skills',target:{id,name},skill});}}/>}
-      {(previewData||discoverPreview)&&previewSelection&&<aside className="ov-preview-inspector" role="status"><div><strong>Preview selection</strong><p>{previewSelection}</p><small>Example only. No live record was opened.</small></div><button className="secondary" onClick={()=>setPreviewSelection(null)}>Close</button></aside>}
+      <AssistantDrawer preview={isPreview} open={askOpen} onClose={()=>{setAskOpen(false);requestAnimationFrame(()=>triggerRef.current?.focus());}} context={{surface,companyId:surface==='discover'?selectedCompanyId:null}} onCompany={(id,section)=>{setAskOpen(false);navigate('discover',{id,section});}} onResearch={(id,name,skill)=>{if(isPreview)return;setAskOpen(false);navigate('discover',{id,section:'Overview'});setResearchLaunch({mode:'skills',target:{id,name},skill});}}/>
       </div>
     </div>
-    {!previewData&&!discoverPreview&&<ToastHost/>}
+    {!isPreview&&<ToastHost/>}
   </div>;
 }

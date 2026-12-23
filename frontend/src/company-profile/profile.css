@@ -86,3 +86,28 @@
 
 .profile-public-link{color:var(--ov-blue-700,var(--blue));text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .profile-research-plans summary{cursor:pointer;color:var(--ov-muted);font-size:13px;margin:8px 0}
+
+/* Preview uses the dossier's existing operating surfaces and typography. */
+.preview-dossier-banner{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:12px;color:var(--ov-muted,var(--muted));padding:8px 0;border-bottom:1px solid var(--ov-line,var(--border))}
+.preview-dossier-banner svg{width:16px;height:16px;flex:none}
+.preview-dossier{display:grid;gap:16px;min-width:0}
+.preview-dossier header h3,.preview-dossier h4{margin:0}
+.preview-dossier header p{margin:4px 0 0;color:var(--ov-muted,var(--muted));font-size:13px;line-height:1.5}
+.preview-dossier .profile-facts{margin:0;font-size:13px}
+.preview-dossier .intelligence-snapshot strong{font-variant-numeric:tabular-nums}
+.preview-dossier-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--ov-line,var(--border));min-width:0}
+.preview-dossier-rows li{padding:12px 0;border-bottom:1px solid var(--ov-line,var(--border));min-width:0}
+.preview-dossier-row-heading{display:flex;align-items:baseline;gap:8px 12px;justify-content:space-between;flex-wrap:wrap}
+.preview-dossier-row-heading strong{font-size:14px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.preview-dossier-row-heading svg{width:16px;height:16px;color:var(--ov-muted,var(--muted))}
+.preview-dossier-rows p{font-size:13px;line-height:1.5;margin:4px 0}
+.preview-dossier-source,.preview-dossier-rows time,.preview-dossier-label,.preview-dossier-state{font-size:12px;color:var(--ov-muted,var(--muted));overflow-wrap:anywhere}
+.preview-dossier-label{display:block;margin-bottom:4px}
+.preview-dossier-state{font-weight:600;white-space:nowrap}
+.preview-dossier-state[data-state=Review]{color:var(--warning-text,var(--navy))}
+.preview-dossier-actions{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.preview-dossier-actions small{font-size:12px;color:var(--ov-muted,var(--muted))}
+.preview-dossier-actions button{min-height:40px}
+.preview-dossier details summary{cursor:pointer;min-height:32px;display:list-item;line-height:1.5}
+.preview-dossier details summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@container(max-width:360px){.preview-dossier-actions button{min-height:44px}}

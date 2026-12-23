@@ -25,7 +25,7 @@ uv run --frozen vsph-leads serve
 
 Open **http://127.0.0.1:8765**.
 
-The default database is `~/.vsph-leads/workspace.sqlite3` (under your Windows user folder). Initialization applies schema migrations without replacing existing records. To use a separate workspace, set `VSPH_LEADS_DB` in your shell before initialization and startup. Visit **/preview** to inspect clearly labeled sample data without changing your real workspace. A fresh real workspace starts empty; recorded examples are not live leads.
+The default database is `~/.vsph-leads/workspace.sqlite3` (under your Windows user folder). Initialization applies schema migrations without replacing existing records. To use a separate workspace, set `VSPH_LEADS_DB` in your shell before initialization and startup. Visit **/preview** to explore a populated fictional workspace: Overview, Discover (Web search and Saved businesses), business evidence and review, Knowledge, Settings, and an example Ask AI conversation. Preview navigation stays in the sample workspace; real search, credentials, saving, and other data-changing actions are disabled. No API calls are needed by the sample, and its document policy blocks network connections. Use **Exit preview** to return to the real workspace. A fresh real workspace starts empty; example records are not live leads.
 
 ## Live lead generation (bring your own key)
 

@@ -406,3 +406,10 @@
 @media(max-width:720px) and (hover:hover){
   .workspace-shell .workspace-menu-toggle:hover{background:var(--ov-surface);border-radius:6px}
 }
+
+/* Read-only preview context belongs to the shell, not to a second dashboard. */
+.workspace-preview-note{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:6px 32px;border-bottom:1px solid var(--ov-line);background:#fff;min-width:0}
+.workspace-preview-note .ov-preview-label{flex:1;min-width:0}
+.workspace-preview-note .ov-exit-preview{flex:none;white-space:nowrap}
+.workspace-preview-note .ov-exit-preview svg{width:14px;height:14px}
+@media(max-width:720px){.workspace-preview-note{padding-inline:16px;gap:8px}.workspace-preview-note .ov-preview-label{font-size:.75rem}}

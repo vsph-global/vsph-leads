@@ -192,3 +192,17 @@
 .live-prior-banner{border:1px solid var(--ov-line);border-inline-start:3px solid var(--ov-amber);border-radius:8px;background:#fff;padding:10px 12px;margin:0 0 12px;overflow-wrap:anywhere;color:var(--ov-ink)}
 .live-prior-banner>strong{font-size:13px;font-weight:600}
 .live-prior-banner p{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--ov-muted)}
+
+.preview-result-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ov-muted)}
+.preview-result-actions button{min-height:36px}
+@media(max-width:600px){.discover-scope-row .discover-toolbar-actions:has(.discover-model-control){flex-wrap:wrap}.preview-result-actions button{min-height:44px}}
+
+@media(max-width:600px){
+ .discover-scope-row .discover-toolbar-actions:has(.discover-model-control){display:grid;grid-template-columns:1fr auto;justify-items:end}
+ .discover-scope-row .discover-model-control{grid-column:1/-1;justify-self:end}
+}
+
+.live-discovery[data-preview=true] .live-sort select{border:1px solid var(--ov-line);border-radius:8px;background:#fff;color:var(--ov-ink);padding:6px 8px;min-height:40px;font-size:13px}
+.live-discovery[data-preview=true] .live-sort select:focus-visible{outline:2px solid var(--ov-blue-500);outline-offset:2px}
+.live-discovery[data-preview=true] span.live-source{color:var(--ov-muted);text-decoration:none}
+@media(max-width:600px){.live-discovery[data-preview=true] .live-sort select{min-height:44px}}
