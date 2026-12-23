@@ -136,7 +136,11 @@ def test_settings_health_is_independent_of_backup_and_no_schedules(workspace, he
     page.route(ORIGIN + '/api/operations/**', get_status)
     page.goto(ORIGIN + '/?view=settings')
     if health_available:
-        expect(page.get_by_text('Healthy fixture',exact=True)).to_be_visible(timeout=30_000)
+        diagnostics = page.locator('details.ops-diagnostics')
+        expect(diagnostics).to_be_visible(timeout=30_000)
+        expect(page.get_by_text('Healthy fixture',exact=True)).to_be_hidden()
+        diagnostics.locator('summary').click()
+        expect(page.get_by_text('Healthy fixture',exact=True)).to_be_visible()
     else:
         expect(page.get_by_role('alert').filter(has_text='Health check unavailable.')).to_be_visible(timeout=30_000)
         expect(button(page,'Retry status')).to_be_visible()

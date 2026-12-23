@@ -29,7 +29,7 @@ The default database is `~/.vsph-leads/workspace.sqlite3` (under your Windows us
 
 ## Live lead generation (bring your own key)
 
-Live discovery uses the agent runtime to search public sources and return grounded business results. Search on the **Discover** page for stored businesses, or start **Live discovery** to find new leads on the web.
+Live discovery uses the agent runtime to search public sources and return grounded business results. **Discover** opens directly to **Web search**. Enter a business type and location and select **Find leads**. Switch to **Saved businesses** in the same screen to view or search local records without contacting a provider.
 
 ### 1. Start a local search service
 

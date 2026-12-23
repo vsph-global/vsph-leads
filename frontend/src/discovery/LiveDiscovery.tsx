@@ -15,8 +15,17 @@ export const hasLiveResume=()=>liveResume!==null;
 const providerLabel = (provider:string|null) => provider ? ({groq:'Groq',gemini:'Gemini',openai:'OpenAI',ollama:'Ollama',nvidia:'NVIDIA',openrouter:'OpenRouter'} as Record<string,string>)[provider] ?? provider : null;
 function providerDescription(status:LiveStatus|null) {
   const provider=providerLabel(status?.provider??null);
-  if(!status?.enabled) return 'Configure a provider and model to start live discovery.';
-  return provider ? 'Ready · '+provider : 'Live search ready';
+  if(!status?.enabled) {
+    switch(status?.reason) {
+      case 'model_not_selected': return 'Choose a model in provider settings.';
+      case 'credential_unavailable': return 'Add or update your API key in provider settings.';
+      case 'local_model_unavailable': return 'Choose an available local model in provider settings.';
+      case 'settings_unavailable': return 'Could not read provider settings. Open Settings and try again.';
+      case 'local_only': return 'Web search is available only in the local workspace.';
+      default: return 'Configure a provider and model to start live discovery.';
+    }
+  }
+  return provider ? 'Provider ready · '+provider : 'Provider configured';
 }
 
 function LeadRow({lead,selectable,checked,saved,locked,onToggle}: {lead:LiveLead;selectable:boolean;checked:boolean;saved:boolean;locked:boolean;onToggle:()=>void}) {
@@ -30,7 +39,7 @@ function LeadRow({lead,selectable,checked,saved,locked,onToggle}: {lead:LiveLead
   </li>;
 }
 
-export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,onOpenStored,onProviderSettings}: {preview:boolean;visible:boolean;seed:{text:string}|null;onPersisted?:()=>void;onBrowseStored?:()=>void;onOpenStored?:(id:string)=>void;onProviderSettings?:()=>void}) {
+export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,onOpenStored,onProviderSettings,unified=false}: {preview:boolean;visible:boolean;unified?:boolean;seed:{text:string}|null;onPersisted?:()=>void;onBrowseStored?:()=>void;onOpenStored?:(id:string)=>void;onProviderSettings?:()=>void}) {
   const [readiness,setReadiness]=useState<'checking'|'ready'|'error'>('checking');
   const [status,setStatus]=useState<LiveStatus|null>(null);
   const [check,setCheck]=useState(0);
@@ -54,7 +63,7 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
     if(seed && seed!==lastSeed.current){setQuery(seed.text);setError('');}
     lastSeed.current=seed;
   },[seed]);
-  useEffect(()=>{if(visible)heading.current?.focus({preventScroll:true});},[visible]);
+  useEffect(()=>{if(visible&&!unified)heading.current?.focus({preventScroll:true});},[visible,unified]);
   useEffect(()=>{
     if(!visible||preview)return;
     const controller=new AbortController();
@@ -67,7 +76,7 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
   useEffect(()=>()=>pending.current?.abort(),[]);
 
   const term=query.trim();
-  const canRun=!preview&&readiness==='ready'&&status?.enabled===true&&!running&&!saving&&term.length>=3&&term.length<=240;
+  const canSubmit=!preview&&readiness!=='checking'&&!running&&!saving&&term.length>=3&&term.length<=240;
   const candidates=result?.runId?result.leads.flatMap(lead=>lead.lead_id?[lead.lead_id]:[]):[];
   const unsaved=candidates.filter(id=>!saved.has(id));
   const selectedIds=unsaved.filter(id=>selected.has(id));
@@ -79,7 +88,8 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
   const selectedForExport=visibleLeads.filter(lead=>lead.lead_id&&selected.has(lead.lead_id));
 
   async function run() {
-    if(!canRun||pending.current)return;
+    if(!canSubmit||pending.current)return;
+    if(readiness!=='ready'||!status?.enabled){setError(readiness==='error'?'Could not check the research service. Retry the connection.':providerDescription(status));return;}
     const controller=new AbortController();
     pending.current=controller;
     setRunning(true);setError('');
@@ -122,14 +132,14 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
     }
   }
 
-  return <section className="search-panel live-discovery" aria-label="Live discovery">
-    <h2 tabIndex={-1} ref={heading}>Live discovery</h2>
-    <p className="live-help">Find businesses on the web, then save or export the results.</p>
-    <form onSubmit={e=>{e.preventDefault();void run();}}>
-      <label htmlFor="live-discovery-query">Research query</label>
+  return <section className={unified?"search-panel live-discovery unified-live":"search-panel live-discovery"} aria-label="Live discovery">
+    <h2 className={unified?"discover-sr-only":undefined} tabIndex={-1} ref={heading}>Live discovery</h2>
+    {!unified&&<p className="live-help">Find businesses on the web, then save or export the results.</p>}
+    <form className="live-search-form" onSubmit={e=>{e.preventDefault();void run();}}>
+      <label className={unified?"discover-sr-only":undefined} htmlFor="live-discovery-query">Research query</label>
       <div className="search-row"><input id="live-discovery-query" autoComplete="off" name="query" placeholder="Dental clinics in Mumbai…"
         aria-describedby="live-connection" minLength={3} maxLength={240} value={query} disabled={running||saving} onChange={e=>{setQuery(e.target.value);setError('');}}/>
-        <button type="submit" disabled={!canRun}>{running?'Searching…':'Find leads'}</button></div>
+        <button type="submit" disabled={!canSubmit}>{running?'Searching…':'Find leads'}</button></div>
     </form>
     <div className="live-provider-row">
       <p id="live-connection" className="live-connection" role="status">{preview?'Live discovery is unavailable in preview.':readiness==='checking'?'Checking live discovery…':readiness==='error'?'Could not check the local research service.':providerDescription(status)}</p>
@@ -139,6 +149,7 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
     </div>
     {running&&<div className="live-progress"><ThinkingLoader phases={['Searching public sources…']} phase={0} variant="plain"/>{result&&<p>Previous results remain available.</p>}</div>}
     {error&&<p role="alert" className="live-error">{error}</p>}
+    {unified&&!result&&!running&&!error&&<div className="live-empty-state"><Icon name="discover"/><h3>Find businesses on the web</h3><p>Enter an industry or business type and a location. Review sources, then save or export the leads you need.</p></div>}
     {result&&<div className="live-results">
       <div className="live-results-heading"><h3>Results for “{result.query}”</h3>{result.provider&&<small title={result.model??undefined}>Via {providerLabel(result.provider)}</small>}</div>
       <p role="status">{result.leads.length?result.leads.length+(result.leads.length===1?' lead with source evidence':' leads with source evidence'):'No leads with source evidence found. Try a broader location or industry.'}</p>

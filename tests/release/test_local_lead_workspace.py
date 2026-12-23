@@ -15,7 +15,7 @@ from playwright.sync_api import expect, sync_playwright
 import pytest
 
 from vsph_leads import app as application
-from vsph_leads.agent_runtime.contracts import ActionProposal, ModelResponse, ProviderError
+from vsph_leads.agent_runtime.contracts import ActionProposal, ModelResponse, ProviderError, SearchBackendUnavailable
 from vsph_leads.agent_runtime.net import PublicResponse
 from vsph_leads.db import ROOT, initialize
 
@@ -104,6 +104,8 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
 
     def offline_search(self, query, limit=15):
         searches.append(query)
+        if len(providers) == 3:
+            raise SearchBackendUnavailable('fixture local search service unavailable')
         return [{'rank': 1, 'title': NAME, 'url': URL,
                  'snippet': NAME + ', Sampleville. Business email: ' + EMAIL}]
 
@@ -155,14 +157,20 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             assert not posts and not providers
             assert api.get('/api/companies').json()['total'] == 0
 
-            def open_live():
-                page.goto(BASE + '/?view=discover')
-                page.get_by_role('button', name='Find new leads', exact=True).click()
-                return page.get_by_role('region', name='Live discovery', exact=True)
-
-            live = open_live()
+            # Fresh Discover is already the live workspace. No extra page, pane
+            # or second search field, and no provider action on navigation alone.
+            page.goto(BASE + '/?view=discover')
+            live = page.get_by_role('region', name='Live discovery', exact=True)
+            expect(live).to_be_visible()
+            expect(page.get_by_role('button', name='Web search', exact=True)).to_have_attribute('aria-pressed','true')
+            expect(page.get_by_role('button', name='Close research', exact=True)).to_have_count(0)
+            expect(page.get_by_role('textbox')).to_have_count(1)
             expect(live.get_by_text('Configure a provider and model to start live discovery.', exact=True)).to_be_visible()
-            expect(live.get_by_role('button', name='Find leads', exact=True)).to_be_disabled()
+            prompt = live.get_by_label('Research query', exact=True)
+            prompt.fill(QUERY)
+            live.get_by_role('button', name='Find leads', exact=True).click()
+            expect(live.get_by_role('alert')).to_have_text('Configure a provider and model to start live discovery.')
+            assert '/api/discovery/live' not in posts and not providers and not searches
             live.get_by_role('button', name='Open provider settings', exact=True).click()
 
             # Actual settings form, no provider metadata discovery or preflight.
@@ -184,9 +192,10 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             assert settings.is_success and KEY not in settings.text
             assert not providers and not searches
 
-            live = open_live()
-            prompt = live.get_by_label('Research query', exact=True)
-            prompt.fill(QUERY)
+            page.get_by_role('button', name='Workspace Discover', exact=True).click()
+            expect(live).to_be_visible()
+            expect(prompt).to_have_value(QUERY)
+            expect(live.get_by_text('Provider ready · Groq', exact=True)).to_be_visible()
             live.get_by_role('button', name='Find leads', exact=True).click()
             expect(live.get_by_role('heading', name=NAME, exact=True)).to_be_visible(timeout=20_000)
             expect(live.get_by_role('link', name='Source: westhill.example.test for '+NAME+' (opens in new tab)')).to_have_attribute('href', URL)
@@ -233,6 +242,14 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             expect(live.get_by_text(NAME, exact=False).first).to_be_visible()
             assert KEY not in page.content() and 'private fixture diagnostic' not in page.content()
 
+            # Real user's local search-service problem gets an actionable
+            # message in the same Web search view, retaining prior results.
+            prompt.fill('Retry web search service')
+            live.get_by_role('button', name='Find leads', exact=True).click()
+            expect(live.get_by_role('alert')).to_have_text('Search service unavailable. Check that SearXNG is running and its JSON endpoint is enabled.', timeout=20_000)
+            expect(live.get_by_role('heading', name=NAME, exact=False)).to_be_visible()
+            assert 'fixture local search service unavailable' not in page.content()
+
             live.get_by_role('button', name='Open saved business', exact=True).click()
             homepage = page.get_by_role('region', name='Homepage check')
             expect(homepage).to_be_visible()
@@ -243,6 +260,10 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             assert homepage_requests == ['https://westhill.example.test/']
 
             page.goto(BASE + '/?view=discover')
+            page.get_by_role('button', name='Saved businesses', exact=True).click()
+            expect(page.get_by_role('button', name='Saved businesses', exact=True)).to_have_attribute('aria-pressed','true')
+            expect(live).not_to_be_visible()
+            expect(page.get_by_role('combobox', name='Search by business, website, industry or location', exact=True)).to_have_count(1)
             field = page.get_by_label('Search by business, website, industry or location')
             field.fill(NAME)
             field.press('Enter')
@@ -255,7 +276,7 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             assert saved_values['business_name'] == NAME and saved_values['email'] == EMAIL
             assert URL in saved_values['source_urls']
             assert KEY not in str(saved_values)
-            assert len(providers) == 2 and posts.count('/api/discovery/live') == 2
+            assert len(providers) == 3 and posts.count('/api/discovery/live') == 3
             assert posts.count('/api/discovery/live/save') == 1
             assert not blocked and not errors
         finally:

@@ -31,7 +31,7 @@ const website = (c: CompanySummary) => c.website_resolution === 'ambiguous' ? 'C
 const identity = (c: CompanySummary) => c.identity_resolution === 'ambiguous' ? 'Identity ambiguous' : c.identity_resolution === 'source_linked' ? 'Source-linked aliases · identity unverified' : 'Identity unresolved';
 const location = (c: CompanySummary) => [c.city, c.region, c.country].filter(Boolean).join(', ') || c.latest_live_details?.location || 'Location unknown';
 
-type SearchMode = 'stored' | 'research';
+type SearchMode = 'live' | 'stored' | 'research';
 type ResearchView = 'skills'|'recording'|'live';
 export type ResearchLaunch = {mode:'live';seed?:string}|{mode:'skills';target:{id:string;name:string};skill:ResearchSkill};
 type ResultView = 'businesses'|'ranked';
@@ -85,11 +85,11 @@ export function Discover({compareOpen, setCompareOpen, preview, askAi, researchL
   const rankIndustries=useMemo(()=>preview?Object.fromEntries(preview.records.map(c=>[c.id,c.industry])):undefined,[preview]);
   const rankedMatches=useMemo(()=>rankedPreview?.filter(v=>preview?.records.some(c=>c.id===v.company_id&&(previewMatches(c,query,filters)||previewMatches(c,'',filters)&&v.service_label.toLowerCase().includes(query.trim().toLowerCase())))),[rankedPreview,preview,query,filters]);
   const [resumeLive]=useState(()=>!preview&&hasLiveResume());
-  const [mode, setMode] = useState<SearchMode>(resumeLive?'research':'stored');
-  const [researchOpened, setResearchOpened] = useState(resumeLive);
+  const [mode, setMode] = useState<SearchMode>(()=>!preview&&(resumeLive||(!hasSearch&&!selected))?'live':'stored');
+  const [researchOpened, setResearchOpened] = useState(false);
   const [researchIntent,setResearchIntent]=useState<{skill?:ResearchSkill;sequence:number}>({sequence:0});
-  const [researchView, setResearchView] = useState<ResearchView>(resumeLive?'live':'skills');
-  const [liveOpened, setLiveOpened] = useState(resumeLive);
+  const [researchView, setResearchView] = useState<ResearchView>('skills');
+  const [liveOpened, setLiveOpened] = useState(!preview);
   const [liveSeed,setLiveSeed] = useState<{text:string}|null>(null);
   const taskReturn = useRef<HTMLElement|null>(null);
   const [recordingOpened, setRecordingOpened] = useState(false);
@@ -99,6 +99,7 @@ export function Discover({compareOpen, setCompareOpen, preview, askAi, researchL
   const composerHeading = useRef<HTMLHeadingElement>(null);
   const compareTrigger = useRef<HTMLButtonElement>(null);
   const researchReturn = useRef<HTMLElement|null>(null);
+  const researchReturnMode=useRef<'stored'|'live'>('stored');
   const rail = useRef<HTMLDivElement>(null);
   const panelLayout = useRef<HTMLDivElement>(null);
   const [layoutWidth,setLayoutWidth] = useState(0);
@@ -202,7 +203,18 @@ export function Discover({compareOpen, setCompareOpen, preview, askAi, researchL
     });
     return ()=>cancelAnimationFrame(frame);
   }, [companyId, compareOpen, mode]);
+  function openLive(seed?:string) {
+    setCompareOpen(false);setLiveOpened(true);
+    if(seed!==undefined)setLiveSeed({text:seed});
+    setMode('live');
+  }
+  function openStored(){
+    setMode('stored');
+    if(!hasSearch&&!selected)resetSearch(true);
+  }
   function openResearch(view:ResearchView='skills', target?:{id:string;name:string},skill?:ResearchSkill, seed?:string) {
+    if(view==='live'&&!preview){openLive(seed);return;}
+    if(mode!=='research') researchReturnMode.current=mode;
     taskReturn.current=null;
     researchReturn.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     setCompareOpen(false);setResearchOpened(true);setResearchView(view);setResearchIntent(old=>({skill,sequence:old.sequence+1}));
@@ -217,12 +229,12 @@ export function Discover({compareOpen, setCompareOpen, preview, askAi, researchL
     if(researchLaunch.mode==='live')openResearch('live',undefined,undefined,researchLaunch.seed);
     else openResearch('skills',researchLaunch.target,researchLaunch.skill);
   },[researchLaunch]);
-  function changeMode(next: SearchMode) {
-    if(next==='research'){openResearch();return;}
-    setMode('stored');
+  function closeResearch() {
+    setMode(researchReturnMode.current);
     requestAnimationFrame(()=>{const previous=researchReturn.current;researchReturn.current=null;if(previous?.isConnected&&previous.getClientRects().length)previous.focus({preventScroll:true});else modeArea.current?.querySelector<HTMLButtonElement>('.discover-new-research')?.focus({preventScroll:true});});
   }
   function changeResearchView(next:ResearchView){
+    if(next==='live'&&!preview){openLive();return;}
     if(next!=='skills')taskReturn.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     setResearchView(next);
     if(next==='live')setLiveOpened(true);
@@ -285,36 +297,40 @@ export function Discover({compareOpen, setCompareOpen, preview, askAi, researchL
   }
   const compareReady = selectedIds.length >= 2;
   const empty = matches && total===0 && !loading && !error;
-  const showContext=selected||compareOpen||mode==='research';
+  const showContext=mode!=='live'&&(selected||compareOpen||mode==='research');
   const researching=mode==='research';
-  const showResults=hasSearch&&!researching;
+  const showResults=hasSearch&&mode==='stored';
   const split=showResults&&showContext;
   useEffect(()=>{
     if(!split||layoutWidth<=850){drag.current=null;setResizing(false);}
   },[split,layoutWidth]);
-  return <main className="discover-page discover-v3 discover-v5 discover-omega discover-intent" data-detail-open={!researching&&(selected||compareOpen)}>
+  return <main className="discover-page discover-v3 discover-v5 discover-omega discover-intent" data-detail-open={mode==='stored'&&(selected||compareOpen)} data-search-mode={mode}>
     <h1 className="discover-sr-only">Discover</h1>
-    <div className="discover-search-area">
-      <div className="discover-compact-toolbar" ref={modeArea}>
+    <div className="discover-search-area" ref={modeArea}>
+      {!preview&&<div className="discover-scope-row">
+        <div className="discover-scope-tabs" role="group" aria-label="Search scope">
+          <button type="button" className="secondary" aria-pressed={mode==='live'} onClick={()=>openLive()}>Web search</button>
+          <button type="button" className="secondary" aria-pressed={mode==='stored'} onClick={openStored}>Saved businesses</button>
+        </div>
+        <div className="discover-toolbar-actions">{!researching&&askAi}{!researching&&<button type="button" className="secondary discover-new-research" aria-label="New research" aria-expanded={false} onClick={()=>openResearch()}>Research tools</button>}</div>
+      </div>}
+      <div className="discover-compact-toolbar" hidden={mode==='live'}>
         <div className="research-stored-controls" hidden={researching}><SearchBox draft={draft} onDraft={setDraft} inputRef={searchInput} preview={Boolean(preview)} ranked={resultView==='ranked'} suggestions={suggestions} onSubmit={submitSearch} onBrowseAll={()=>resetSearch(true)}/>
         {!researching&&<CompactSearchControls key={resultView} filters={filters} facets={facets} onChange={changeFilters} ranked={resultView==='ranked'?{outcome,onOutcome:changeOutcome}:undefined}/>}
-        <div className="discover-toolbar-actions">
-          {preview&&<span className="discover-preview-label" aria-label="Preview environment">Preview</span>}{!researching&&askAi}{preview&&!researching&&<PreviewModelControl/>}
-          {!preview&&!researching&&(hasSearch||showContext)&&<button type="button" className="research-direct" onClick={()=>openResearch('live',undefined,undefined,draft.trim()||undefined)}>Find new leads</button>}
-          {!researching&&<button type="button" className="secondary discover-new-research" aria-label="New research" aria-expanded={false} onClick={()=>openResearch()}>Research tools</button>}
-        </div></div>
-        {researching&&<div className="research-context"><button type="button" className="secondary research-back" onClick={()=>changeMode('stored')}><Icon name="arrow-left"/>Close research</button>{researchView!=='skills'&&<span>{researchView==='live'?'Live search':'Recorded discovery'}</span>}</div>}
+        {preview&&<div className="discover-toolbar-actions"><span className="discover-preview-label" aria-label="Preview environment">Preview</span>{!researching&&<PreviewModelControl/>}{!researching&&<button type="button" className="secondary discover-new-research" aria-label="New research" aria-expanded={false} onClick={()=>openResearch()}>Research tools</button>}</div>}</div>
+        {researching&&<div className="research-context"><button type="button" className="secondary research-back" onClick={closeResearch}><Icon name="arrow-left"/>Close research</button>{researchView!=='skills'&&<span>{researchView==='live'?'Live search':'Recorded discovery'}</span>}</div>}
       </div>
-      {!researching&&(activeFilterKeys.length>0||resultView==='ranked'&&outcome)&&<div className="discover-active-filters" aria-label="Active filters">{activeFilterKeys.map(key=><button key={key} type="button" className="secondary" onClick={()=>changeFilters({...filters,[key]:null})} aria-label={'Remove '+key+' filter'}>{key==='website'?(filters.website==='not_discovered'?'Missing website':'Candidate website'):filters[key]} <Icon name="close"/></button>)}{resultView==='ranked'&&outcome&&<button type="button" className="secondary" aria-label="Remove outcome filter" onClick={()=>changeOutcome('')}>{outcomeLabel(outcome)} <Icon name="close"/></button>}<button type="button" className="secondary" onClick={()=>{if(resultView==='ranked')changeOutcome('');changeFilters({...defaultFilters,sort:filters.sort});}}>Clear filters</button></div>}
+      {mode==='stored'&&(activeFilterKeys.length>0||resultView==='ranked'&&outcome)&&<div className="discover-active-filters" aria-label="Active filters">{activeFilterKeys.map(key=><button key={key} type="button" className="secondary" onClick={()=>changeFilters({...filters,[key]:null})} aria-label={'Remove '+key+' filter'}>{key==='website'?(filters.website==='not_discovered'?'Missing website':'Candidate website'):filters[key]} <Icon name="close"/></button>)}{resultView==='ranked'&&outcome&&<button type="button" className="secondary" aria-label="Remove outcome filter" onClick={()=>changeOutcome('')}>{outcomeLabel(outcome)} <Icon name="close"/></button>}<button type="button" className="secondary" onClick={()=>{if(resultView==='ranked')changeOutcome('');changeFilters({...defaultFilters,sort:filters.sort});}}>Clear filters</button></div>}
     </div>
-    {!hasSearch&&!showContext&&<div className="discover-arrival-stage">
+    {!preview&&liveOpened&&<div className="discover-live-canvas" hidden={mode!=='live'}><LiveDiscovery unified onProviderSettings={onProviderSettings} seed={liveSeed} preview={false} visible={mode==='live'} onPersisted={()=>setReload(n=>n+1)} onBrowseStored={()=>resetSearch(true)} onOpenStored={id=>openCompany(id)}/></div>}
+    {mode==='stored'&&!hasSearch&&!showContext&&<div className="discover-arrival-stage">
       <section className="discover-arrival" aria-label="Start discovery">
       <div className="discover-arrival-inner">
         <h2>What are you looking for?</h2>
-        {!preview&&<><p className="discover-arrival-description">Find businesses by industry and location.</p><button type="button" className="discover-arrival-primary" onClick={()=>openResearch('live',undefined,undefined,draft.trim()||undefined)}>Find new leads</button></>}
+        {!preview&&<p className="discover-arrival-description">Search businesses already saved in your workspace.</p>}
         <div className="discover-arrival-ideas" aria-label="Example searches">
           {([{label:'Dental clinics',query:'Dental clinic',icon:'health'},{label:'Software',query:'Software',icon:'software'},{label:'Accounting',query:'Accounting',icon:'accounting'}] as const).map(({label,query,icon})=>
-            <button key={query} type="button" className="secondary" onClick={()=>{if(preview){setDraft(query);submitSearch(query);requestAnimationFrame(()=>rail.current?.focus({preventScroll:true}));}else openResearch('live',undefined,undefined,query);}}><Icon name={icon}/>{label}</button>)}
+            <button key={query} type="button" className="secondary" onClick={()=>{setDraft(query);submitSearch(query);requestAnimationFrame(()=>rail.current?.focus({preventScroll:true}));}}><Icon name={icon}/>{label}</button>)}
         </div>
       </div>
       </section>
@@ -323,7 +339,7 @@ export function Discover({compareOpen, setCompareOpen, preview, askAi, researchL
 
       </p>
     </div>}
-    <div ref={panelLayout} className={'workspace discover-workspace'+(showContext?' has-selection':'')+(showResults?' has-search':'')+(resizing?' is-resizing':'')} style={preferredRail===null?undefined:{'--discover-preferred-rail':preferredRail+'px'} as CSSProperties} hidden={!hasSearch&&!showContext}>
+    <div ref={panelLayout} className={'workspace discover-workspace'+(showContext?' has-selection':'')+(showResults?' has-search':'')+(resizing?' is-resizing':'')} style={preferredRail===null?undefined:{'--discover-preferred-rail':preferredRail+'px'} as CSSProperties} hidden={mode==='live'||(!hasSearch&&!showContext)}>
       <section id="discover-results-panel" className="results discover-results" aria-label="Business results" hidden={!showResults} aria-busy={resultView==='businesses'&&(loading||(!matches&&!error))}>
         <div className="discover-results-head">
           <div className="section-title">
@@ -383,11 +399,11 @@ export function Discover({compareOpen, setCompareOpen, preview, askAi, researchL
            companyId!==null?<CompanyProfile previewAssessment={rankedPreview?.find(v=>v.company_id===companyId)} summary={preview?preview.records.find(c=>c.id===companyId):!error?items.find(c=>c.id===companyId):undefined} assessmentRevision={qualificationRefresh} onResearch={(target,skill)=>openResearch('skills',target,skill)} previewCompany={preview?preview.profiles.find(c=>c.id===companyId)??null:undefined} companyId={companyId} initialSection={section} initialRunId={initialRunId} onClose={()=>navigation.current?.closeCompany()} onQualificationChanged={()=>setQualificationRefresh(n=>n+1)}/>:
            null}
         </div>
-        {researchOpened&&<div className="discover-research" hidden={mode!=='research'} onKeyDown={event=>{if(event.key==='Escape'&&!event.defaultPrevented){event.stopPropagation();changeMode('stored');}}}>
+        {researchOpened&&<div className="discover-research" hidden={mode!=='research'} onKeyDown={event=>{if(event.key==='Escape'&&!event.defaultPrevented){event.stopPropagation();closeResearch();}}}>
           <div className="section-title discover-composer-heading" hidden={researchView!=='skills'}><h2 tabIndex={-1} ref={composerHeading}>Research tools</h2></div>
           {preview&&researchView==='skills'&&<p className="discover-research-scope">Preview workspace · live discovery unavailable</p>}
-          <div hidden={researchView!=='skills'}><SkillLauncher key={researchTarget?.id??'workspace'} companyId={researchTarget?.id??null} companyName={researchTarget?.name} intent={researchIntent} visible={mode==='research'&&researchView==='skills'} preview={preview} onLive={()=>changeResearchView('live')} onRecorded={()=>changeResearchView('recording')}/></div>
-          {liveOpened&&<div hidden={researchView!=='live'}><button type="button" className="secondary discover-back-research" onClick={()=>changeResearchView('skills')}>All research tasks</button><LiveDiscovery onProviderSettings={onProviderSettings} seed={liveSeed} preview={Boolean(preview)} visible={mode==='research'&&researchView==='live'} onPersisted={()=>setReload(n=>n+1)} onBrowseStored={()=>resetSearch(true)} onOpenStored={id=>openCompany(id)}/></div>}
+          <div hidden={researchView!=='skills'}><SkillLauncher key={researchTarget?.id??'workspace'} companyId={researchTarget?.id??null} companyName={researchTarget?.name} intent={researchIntent} visible={mode==='research'&&researchView==='skills'} preview={preview} onLive={preview?()=>changeResearchView('live'):undefined} onRecorded={()=>changeResearchView('recording')}/></div>
+          {preview&&liveOpened&&<div hidden={researchView!=='live'}><button type="button" className="secondary discover-back-research" onClick={()=>changeResearchView('skills')}>All research tasks</button><LiveDiscovery onProviderSettings={onProviderSettings} seed={liveSeed} preview={Boolean(preview)} visible={mode==='research'&&researchView==='live'} onPersisted={()=>setReload(n=>n+1)} onBrowseStored={()=>resetSearch(true)} onOpenStored={id=>openCompany(id)}/></div>}
           {recordingOpened&&<div hidden={researchView!=='recording'}><button className="secondary discover-back-research" onClick={()=>changeResearchView('skills')}>All research tasks</button><h3 tabIndex={-1} data-recorded-heading>Recorded discovery</h3><RecordedDiscovery preview={Boolean(preview)} onPersisted={()=>setReload(n=>n+1)}/></div>}
 
         </div>}

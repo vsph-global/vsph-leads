@@ -80,7 +80,15 @@ def test_live_research_browser(tmp_path, monkeypatch):
             posts = []
             page.on('request', lambda req: posts.append(req) if req.method == 'POST' and req.url == base + '/api/discovery/live' else None)
             page.goto(base + '/?view=discover')
-            # A stored lookup must not create a provider job.
+            # Bare Discover is direct live search; one visible input, no setup/back screen.
+            expect(page.get_by_role('region',name='Live discovery',exact=True)).to_be_visible()
+            expect(page.get_by_role('button',name='Web search',exact=True)).to_have_attribute('aria-pressed','true')
+            expect(page.locator('#query:visible,#live-discovery-query:visible')).to_have_count(1)
+            expect(page.get_by_role('button',name='Close research',exact=True)).to_have_count(0)
+            assert posts == [] and provider_calls == []
+            # A saved-business lookup must not create a provider job.
+            page.get_by_role('button',name='Saved businesses',exact=True).click()
+            expect(page.locator('#query:visible,#live-discovery-query:visible')).to_have_count(1)
             field = page.get_by_label('Search by business, website, industry or location')
             field.fill(query)
             field.press('Enter')
@@ -91,25 +99,27 @@ def test_live_research_browser(tmp_path, monkeypatch):
             empty_cta = page.get_by_role('button', name='Research this query on the web', exact=True)
             empty_cta.click()
             expect(page.get_by_label('Research query', exact=True)).to_have_value(query)
-            expect(page.get_by_role('heading', name='Live discovery', exact=True)).to_be_focused()
+            expect(page.get_by_role('button',name='Web search',exact=True)).to_have_attribute('aria-pressed','true')
             assert posts == [] and provider_calls == []
-            page.get_by_role('button', name='Close research', exact=True).click()
-            expect(empty_cta).to_be_focused()
+            page.get_by_role('button', name='Saved businesses', exact=True).click()
+            expect(empty_cta).to_be_visible()
             # A broken legacy tool registry must not hide the separate live engine.
             page.route('**/api/research-skills', lambda route: route.fulfill(status=503, body='Unavailable'))
             page.reload()
 
             def open_live():
-                page.get_by_role('button', name='New research', exact=True).click()
-                page.get_by_role('button', name='Live discovery', exact=True).click()
+                page.get_by_role('button', name='Web search', exact=True).click()
 
             open_live()
             expect(page.get_by_text('Configure a provider and model to start live discovery.', exact=True)).to_be_visible()
             expect(page.get_by_role('button', name='Find leads', exact=True)).to_be_disabled()
+            page.get_by_label('Research query',exact=True).fill(query)
+            page.get_by_role('button',name='Find leads',exact=True).click()
+            expect(page.get_by_role('alert')).to_have_text('Configure a provider and model to start live discovery.')
             assert posts == [] and provider_calls == []
             server_env['GROQ_API_KEY'] = 'offline-test-key'
             page.get_by_role('button', name='Retry connection', exact=True).click()
-            expect(page.get_by_text('Ready · Groq', exact=True)).to_be_visible()
+            expect(page.get_by_text('Provider ready · Groq', exact=True)).to_be_visible()
             page.unroute('**/api/research-skills')
             live = page.get_by_role('region', name='Live discovery', exact=True)
             prompt = live.get_by_label('Research query', exact=True)
@@ -136,6 +146,12 @@ def test_live_research_browser(tmp_path, monkeypatch):
             assert searches == [query] and provider_calls == [('groq', 'native')]
             assert len(posts) == 1 and posts[0].post_data_json == {'query': query}
             assert posts[0].all_headers().get('x-csrf-token')
+            page.get_by_role('button',name='Saved businesses',exact=True).click()
+            expect(page.locator('#query:visible,#live-discovery-query:visible')).to_have_count(1)
+            page.get_by_role('button',name='Web search',exact=True).click()
+            expect(prompt).to_have_value(query)
+            expect(live.get_by_role('heading',name='Results for “'+query+'”',exact=True)).to_be_visible()
+            assert len(posts) == 1 and len(provider_calls) == 1
             # Live results are not silently persisted as authenticated/stored leads.
             stored = page.request.get(base + '/api/companies', params={'q': name})
             assert stored.ok and stored.json()['total'] == 0

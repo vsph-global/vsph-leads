@@ -74,7 +74,7 @@ def test_settings_ui_explicit_mocked_preflight(tmp_path, monkeypatch):
                 expect(page.get_by_role('button', name='Provider settings', exact=True)).to_have_count(0)
                 # Searching stored records is model-free, including after a provider is configured.
                 expect(page.get_by_role('button', name='Model', exact=True)).to_have_count(0)
-                expect(page.get_by_role('button', name='Find new leads', exact=True)).to_be_visible()
+                expect(page.get_by_role('button', name='Find leads', exact=True)).to_be_visible()
                 page.get_by_role('button', name='Open workspace menu').click()
                 page.get_by_role('button', name='Workspace Settings').click()
                 panel = page.get_by_role('region', name='Model provider settings')
@@ -111,7 +111,7 @@ def test_settings_ui_explicit_mocked_preflight(tmp_path, monkeypatch):
                 assert all(url.startswith(base + '/api/provider-settings') for url in writes)
                 page.get_by_role('button', name='Workspace Discover').click()
                 expect(page.get_by_role('button', name='Model', exact=True)).to_have_count(0)
-                expect(page.get_by_role('button', name='Find new leads', exact=True)).to_be_visible()
+                expect(page.get_by_role('button', name='Find leads', exact=True)).to_be_visible()
                 expect(page.get_by_role('button', name='Save default')).to_have_count(0)
                 assert len(writes) == 4
             finally:

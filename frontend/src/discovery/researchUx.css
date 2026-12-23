@@ -89,3 +89,37 @@
 }
 
 .live-progress>p{margin:6px 0 0;font-size:13px;color:var(--ov-muted)}
+
+/* One Discover view: the scope switch stays in place and exactly one
+   search control and result surface are visible at a time. */
+.discover-scope-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.discover-scope-tabs{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ov-line);border-radius:8px;padding:3px;background:#fff}
+.discover-scope-tabs button{border-color:transparent;min-height:36px;padding:7px 12px;background:transparent;color:var(--ov-muted);font-weight:500;white-space:nowrap}
+.discover-scope-tabs button[aria-pressed=true]{background:var(--ov-blue-100);color:var(--ov-blue-900)}
+.discover-intent[data-search-mode=live] .discover-scope-row{margin-bottom:0}
+.discover-intent .discover-live-canvas{flex:1;min-height:0;min-width:0;overflow:auto}
+.discover-live-canvas[hidden]{display:none}
+.discover-intent .unified-live{max-width:none;margin:0;padding:0;background:transparent;border:0;border-radius:0;min-width:0}
+.unified-live .live-search-form{max-width:660px;margin:0}
+.unified-live .search-row{gap:8px}
+.unified-live .search-row input{font-size:16px;min-height:44px;background:#fff}
+.unified-live .live-provider-row{max-width:840px;margin:12px 0 18px;gap:8px}
+.unified-live .live-results{margin:16px 0 0;padding:16px;border:1px solid var(--ov-line);border-radius:16px;background:#fff}
+.unified-live .live-results-heading h3{font-size:18px}
+.live-empty-state{display:grid;justify-items:center;align-content:center;text-align:center;gap:10px;min-height:260px;padding:24px;color:var(--ov-muted)}
+.live-empty-state svg{width:28px;height:28px}
+.live-empty-state h3{margin:0;font-size:18px;color:var(--ov-ink)}
+.live-empty-state p{margin:0;max-width:44ch;font-size:14px}
+@container(max-width:850px){
+ .discover-intent[data-detail-open=true] .discover-scope-tabs{display:none}
+ .discover-intent[data-detail-open=true] .discover-scope-row{margin-bottom:0;justify-content:flex-end}
+ .discover-intent[data-detail-open=true] .discover-search-area:has(.discover-scope-row) .discover-compact-toolbar{display:none}
+}
+@media(max-width:600px){
+ .discover-scope-row{gap:8px}
+ .discover-scope-tabs button{min-height:44px}
+ .discover-intent .discover-live-canvas{overflow:visible}
+ .unified-live .live-results{padding:12px}
+ .unified-live .search-row button{width:auto;flex:0 0 auto;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.discover-scope-tabs button{transition:none}}

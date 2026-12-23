@@ -59,9 +59,9 @@ def test_facet_compare_and_context(tmp_path):
                 page.on('request', lambda r: writes.append(r.url) if r.method == 'POST' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(BASE+'/?view=discover')
-                expect(page.locator('.discover-rail .result-row')).to_have_count(0)
-                page.get_by_label('Search by business, website, industry or location').click()
-                page.get_by_role('button', name='Browse all stored businesses').click()
+                expect(page.get_by_role('button', name='Web search', exact=True)).to_have_attribute('aria-pressed','true')
+                page.get_by_role('button', name='Saved businesses', exact=True).click()
+                expect(page.get_by_role('button', name='Saved businesses', exact=True)).to_have_attribute('aria-pressed','true')
                 expect(page.locator('.discover-rail .result-row')).to_have_count(3)
                 expect(page.get_by_role('button', name='Compare selected (0)', exact=True)).to_have_count(0)
 

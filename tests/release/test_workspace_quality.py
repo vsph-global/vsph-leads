@@ -53,6 +53,7 @@ def test_responsive_workspace_semantics(tmp_path):
         page.on('pageerror', lambda e: errors.append(str(e)))
         surfaces = [
             ('Overview', '/?view=overview'), ('Discover', '/?view=discover'),
+            ('Discover', '/?view=discover&q='),
             ('Knowledge', '/?view=knowledge'), ('Settings', '/?view=settings'),
             ('Discover', '/?view=discover&company=' + company),
             ('Overview', '/preview'), ('Discover', '/preview?view=discover'),
@@ -65,6 +66,13 @@ def test_responsive_workspace_semantics(tmp_path):
                     page.goto(BASE + path, wait_until='networkidle')
                     expect(page.get_by_role('heading', level=1, name=heading, exact=True)).to_have_count(1)
                     expect(page.get_by_role('main')).to_have_count(1)
+                    if path == '/?view=discover':
+                        expect(page.get_by_role('button', name='Web search', exact=True)).to_have_attribute('aria-pressed','true')
+                        expect(page.get_by_role('region', name='Live discovery', exact=True)).to_be_visible()
+                        expect(page.get_by_role('textbox')).to_have_count(1)
+                        expect(page.get_by_role('button', name='Close research', exact=True)).to_have_count(0)
+                    if path == '/?view=discover&q=':
+                        expect(page.get_by_role('button', name='Saved businesses', exact=True)).to_have_attribute('aria-pressed','true')
                     if '&company=' in path:
                         expect(page.get_by_role('button', name='Ask AI', exact=True)).to_be_visible()
                     result = page.evaluate("""() => {

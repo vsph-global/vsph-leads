@@ -68,9 +68,10 @@ def test_campaign_not_exposed_in_lead_generation_workspace(tmp_path):
             expect(page.get_by_role('heading', name='Overview', exact=True)).to_be_visible()
             expect(page.get_by_role('button', name='Workspace Campaigns')).to_have_count(0)
             page.goto(base + '/?view=discover')
+            expect(page.get_by_role('button', name='Find leads', exact=True)).to_be_visible()
             page.get_by_role('button', name='New research', exact=True).click()
             expect(page.get_by_role('button', name='Configure campaign', exact=True)).to_have_count(0)
-            expect(page.get_by_role('button', name='Live discovery', exact=True)).to_be_visible()
+            expect(page.get_by_role('button', name='Web search', exact=True)).to_be_visible()
             assert not campaign_requests and not external and not errors
         finally:
             context.close()
