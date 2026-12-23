@@ -76,7 +76,7 @@ async def agent_search(request: Request):
     env = _env()
     if not local_runtime_allowed(request):
         return _error(503, 'live_search_disabled', 'Live discovery is local only.')
-    configured, selected_model, _, key, reason = _configuration(request, env)
+    configured, selected_model, _, key, reason = await run_in_threadpool(_configuration, request, env)
     key_name = PROVIDERS[provider_name]['key_env']
     if configured == provider_name:
         if reason:

@@ -242,6 +242,8 @@ def test_recorded_discovery_browser(tmp_path):
                     return r.width>=340 && r.width<=441 && r.width<pane.width*.5
                         && getComputedStyle(workspace).backgroundColor==='rgba(0, 0, 0, 0)';
                 }""")
+                # The empty detail must share the result rail's grid row, never create a second implicit row.
+                assert page.locator('.discover-standby').evaluate("el=>getComputedStyle(el).gridRowStart")=='1'
                 # Fixed column axes are independent of the lengths of the industry and status labels.
                 assert rows.evaluate_all("""els => {
                     const loc = els.map(el => el.querySelector('.discover-location').getBoundingClientRect().left);
@@ -292,7 +294,7 @@ def test_recorded_discovery_browser(tmp_path):
                 expect(page.get_by_role('region', name='Intelligence snapshot')).to_be_visible()
                 dossier = page.get_by_role('region', name='Business detail')
                 sections = dossier.get_by_role('group', name='Dossier section')
-                expect(sections.get_by_role('button', name='Operations', exact=True)).to_be_disabled()
+                expect(sections.get_by_role('button', name='Operations', exact=True)).to_have_count(0)
                 expect(dossier.get_by_role('heading', name='Local operations')).to_have_count(0)
                 expect(page.locator('.profile-identity .business-avatar svg[data-icon="health"]')).to_be_visible()
                 selected_card = rows.locator('.company-card[aria-pressed=true]')

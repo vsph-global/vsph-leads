@@ -4,7 +4,7 @@ A local-first lead-generation workspace for finding businesses, investigating pu
 
 ## Run locally
 
-Prerequisites: Python 3.12 or 3.13, [uv](https://docs.astral.sh/uv/), Node.js, and npm. From the project root in PowerShell:
+Prerequisites: Python 3.12 or 3.13, [uv](https://docs.astral.sh/uv/), Node.js 22 or newer, and npm. From the project root in PowerShell:
 
 ```powershell
 uv sync --frozen --extra test
@@ -56,7 +56,7 @@ Supported providers and server environment variables:
 | OpenRouter | `OPEN_ROUTER_API_KEY` |
 | FreeAI | `FREEAI_API_KEY` |
 | Kilo Gateway | `KILO_API_KEY` |
-| Ollama (local) | No API key; use a running local Ollama endpoint and installed model |
+| Ollama (local) | No API key; use Ollama on `http://127.0.0.1:11434` and select an installed model |
 
 For cloud providers, choose a session-only key (kept in the server's memory until restart), Windows Credential Manager when available, or an existing root `.env`/process environment secret. To use a file, copy `.env.example` to `.env`, fill only your chosen provider's key, restart the backend, and select its environment credential source. Do not commit credentials. Cloud providers can incur charges; supported models and limits depend on your account. No provider requests are made merely by starting the application or browsing stored leads. Explicit search/connection operations use the configured account without automatically switching providers.
 
@@ -76,7 +76,7 @@ npm run build
 npm run test:dev
 npm run test:search --prefix frontend
 npm run test:modules --prefix frontend
-uv run --frozen pytest
+uv run --frozen --extra test pytest
 ```
 
 The normal lead-generation workspace does not require a background worker or a scheduled campaign. Existing recorded workflows and maintenance utilities remain available for legacy data and development; no legacy queue is started automatically. Automated tests use offline fixtures or mocked provider requests; they do not validate the availability of your own provider account, credits, SearXNG or external sites.

@@ -21,3 +21,9 @@
   .compare-matrix .compare-business-key{display:block;font-size:13px;color:var(--ov-muted,var(--muted))}
 }
 @media(pointer:coarse){.compare-matrix .compare-actions button{min-height:44px}}
+
+.discover-intent .compare-top{justify-content:flex-start}
+.compare-note{font-size:13px;color:var(--ov-muted);margin:8px 0 12px}
+.compare-advanced{margin:0 0 12px;min-height:40px}
+.compare-value small{display:block;color:var(--ov-muted);font-size:12px;margin-top:4px}
+.compare-link{color:var(--ov-blue-700);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}

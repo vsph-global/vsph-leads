@@ -40,6 +40,9 @@ def test_knowledge_retry_drafts_and_scoped_approval(tmp_path):
                 page.route('**/api/knowledge/service_catalog?*',lambda r:r.fulfill(status=503), times=1)
                 page.goto(base+'/?view=knowledge')
                 k = page.get_by_role('region', name='Knowledge versioning')
+                # A short page must not stretch the mobile navigation row; content should retain a real inset.
+                assert page.locator('.workspace-topbar').bounding_box()['y'] < 70
+                assert k.locator('.kn-panel').bounding_box()['x'] >= 12
                 k.get_by_role('button', name='Retry knowledge versions').click()
                 first = k.get_by_role('button', name='Propose first version')
                 expect(first).to_have_count(1)

@@ -33,6 +33,12 @@ class PageBrowser:
         # all other requests including WebSocket and service-worker traffic.
         deadline = time.monotonic() + self.timeout_ms / 1000
         max_requests, max_resource_bytes, max_page_bytes = 32, 1_000_000, 6_000_000
+        # Resolve public redirects before entering Chromium so document.location
+        # and relative resources correspond to the actual final page. Reuse the
+        # retrieved response rather than issuing the same request a second time.
+        initial = get_public(url, max_bytes=max_resource_bytes, timeout=min(self.timeout_ms / 1000, 12))
+        if initial.truncated:
+            raise ValueError('Public document exceeded the browser observation limit')
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_PATH') or None, args=[
                 '--disable-quic', '--disable-background-networking',
@@ -47,11 +53,12 @@ class PageBrowser:
                 context.set_offline(True)
                 context.route_web_socket('**/*', lambda socket: socket.close())
                 page = context.new_page()
-                used_requests = used_bytes = 0
-                document_url, document_status = url, 0
+                used_requests, used_bytes = 1, len(initial.body)
+                document_url, document_status = initial.url, initial.status
+                initial_pending = True
 
                 def relay(route):
-                    nonlocal used_requests, used_bytes, document_url, document_status
+                    nonlocal used_requests, used_bytes, document_url, document_status, initial_pending
                     req = route.request
                     remaining = deadline - time.monotonic()
                     allowance = min(max_resource_bytes, max_page_bytes - used_bytes)
@@ -62,10 +69,14 @@ class PageBrowser:
                     ):
                         route.abort()
                         return
-                    used_requests += 1
                     try:
-                        reply = get_public(req.url, max_bytes=allowance, timeout=min(remaining, 12))
-                        used_bytes += len(reply.body)
+                        if initial_pending and req.resource_type == 'document' and req.frame == page.main_frame:
+                            reply = initial
+                            initial_pending = False
+                        else:
+                            used_requests += 1
+                            reply = get_public(req.url, max_bytes=allowance, timeout=min(remaining, 12))
+                            used_bytes += len(reply.body)
                         if reply.truncated:
                             route.abort()
                             return
@@ -78,7 +89,8 @@ class PageBrowser:
                         route.abort()
 
                 context.route('**/*', relay)
-                page.goto(url, wait_until='domcontentloaded', timeout=self.timeout_ms)
+                remaining_ms = max(1, int((deadline - time.monotonic()) * 1000))
+                page.goto(initial.url, wait_until='domcontentloaded', timeout=remaining_ms)
                 remaining_ms = max(1, min(5000, int((deadline - time.monotonic()) * 1000)))
                 body = page.locator('body').inner_text(timeout=remaining_ms) if page.locator('body').count() else ''
                 return {

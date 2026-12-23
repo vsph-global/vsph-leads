@@ -106,6 +106,9 @@ def test_export_panel_download_and_focus(tmp_path):
                 expect(trigger).to_be_focused()
                 assert not errors and not external
                 assert posts and all(url.startswith(BASE + '/api/exports/') for url in posts)
+                # Direct CSV previews once; explicit XLSX preview must be reused, not silently replaced.
+                assert posts.count(BASE + '/api/exports/preview') == 2
+                assert posts.count(BASE + '/api/exports/generate') == 2
             finally:
                 browser.close()
         assert dump() == before

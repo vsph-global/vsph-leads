@@ -58,3 +58,38 @@ test('stored lead export uses actual selected observation sources and contact ev
   assert.ok(included.source_urls.includes('https://example.test/contact'));
   assert.doesNotMatch(JSON.stringify(included),/fake@recorded.test|secret=not_exported/);
 });
+
+test('native workbook distinguishes literal null marker, preserves line endings and protects formula text', () => {
+  const bytes=serializeResults({scope, rows:[{business_name:'\\N', location:null, phone:'  @SUM(A1)', notes:'line\r\nnext'}], format:'xlsx'});
+  const parsed=spawnSync(process.env.PYTHON || 'python3',['-c',`
+import sys,io,zipfile,xml.etree.ElementTree as ET
+ns={'x':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as z:
+    sheet=ET.fromstring(z.read('xl/worksheets/sheet1.xml'))
+headers,row=sheet.findall('x:sheetData/x:row',ns)
+cells=dict(zip([c.findtext('x:is/x:t',namespaces=ns) for c in headers],row))
+v=lambda key:cells[key].findtext('x:is/x:t',namespaces=ns)
+assert v('business_name')==chr(92)*2+'N'
+assert v('location')==chr(92)+'N'
+assert v('phone')=='  @SUM(A1)'
+assert v('notes')=='line'+chr(13)+chr(10)+'next'
+assert not sheet.findall('.//x:f',ns)
+assert sheet.find('x:sheetViews/x:sheetView/x:pane',ns).get('topLeftCell')=='A2'
+assert sheet.find('x:autoFilter',ns).get('ref')=='A1:G2'
+`],{input:bytes});
+  assert.equal(parsed.status,0,parsed.stderr?.toString());
+});
+
+test('native workbook rejects oversized cells rather than truncating evidence', () => {
+  const rows=[{evidence:'x'.repeat(32768)}];
+  assert.throws(()=>serializeResults({scope,rows,format:'xlsx'}),/CSV instead/);
+  assert.ok(serializeResults({scope,rows,format:'csv'}).includes('x'.repeat(32768)));
+});
+
+test('live export omits unsupported fields when source attribution is present', () => {
+  const record=liveRows([{...lead,field_sources:{name:[lead.source_url],email:[lead.source_url],phone:[],person:['javascript:alert(1)']}}],true)[0];
+  assert.equal(record.email,lead.email);
+  assert.equal(record.phone,null);
+  assert.equal(record.contact_name,null);
+  assert.equal(record.role,null);
+});

@@ -3,7 +3,7 @@ import {ProviderSettings} from '../../provider-settings/ProviderSettings';
 import {operationsHealth,operationsBackup,operationsRestore,type HealthView} from './api';
 import './operations.css';
 
-const label = (value:string) => value.replaceAll('_',' ');
+const label = (value:string) => value.charAt(0).toUpperCase()+value.slice(1).replaceAll('_',' ');
 
 export function OperationsSection({compact=false}:{compact?:boolean}={}) {
   const [health,setHealth]=useState<HealthView|null>(null);
@@ -66,37 +66,30 @@ export function OperationsSection({compact=false}:{compact?:boolean}={}) {
   const refreshAll=()=>setHealthAttempt(n=>n+1);
 
   return <div className={'operations-page'+(compact?' is-compact':'')} aria-busy={loading||busy}>
-    {compact?<div className="ops-compact-bar"><h3>Local operations</h3>
-      <button type="button" className="ops-secondary" onClick={refreshAll}>Recheck status</button></div>:<header className="ops-header">
-      <div className="ops-heading">
-        <p className="ops-lede">Provider configuration, local storage and diagnostics. Local storage and diagnostics stay on this machine. Configured providers are contacted only by an explicit provider test or research request.</p>
-      </div>
-      <button type="button" className="ops-secondary" onClick={refreshAll}>Recheck status</button>
-    </header>}
-    {error&&<p className="ops-notice is-error" role="alert">{error}</p>}
-    {notice&&<p className="ops-notice" role="status">{notice}</p>}
-
-    <section className="ops-card" aria-label="Provider configuration">
+    <section className="ops-provider" aria-label="Provider configuration">
       <ProviderSettings/>
     </section>
 
     <section className="ops-card" aria-labelledby="ops-health-heading">
-      <div className="ops-card-head"><h2 id="ops-health-heading">System health</h2>
-        <p>Recorded state of the local database, worker and provider configuration.</p></div>
+      <div className="ops-health-title"><div className="ops-card-head"><h2 id="ops-health-heading">System health</h2><p>Local database and provider status</p></div><button type="button" className="ops-secondary" disabled={loading} onClick={refreshAll}>Recheck status</button></div>
       {healthState==='loading'&&<p role="status">Checking system health…</p>}
       {healthState==='failed'&&<p role="alert">Health check unavailable. <button type="button" className="ops-secondary" disabled={busy} onClick={()=>setHealthAttempt(n=>n+1)}>Retry status</button></p>}
-      {health?<ul className="ops-checks">{health.checks.map(check=>
-        <li key={check.name} data-state={check.status}>
-          <div className="ops-check-head"><strong>{label(check.name)}</strong><span className="ops-chip" data-state={check.status}>{label(check.status)}</span></div>
-          <p>{check.detail}</p>
-        </li>)}</ul>:null}
+      {health?<ul className="ops-checks">{health.checks.map(check=>{
+        const optionalWorker=check.name==='worker'&&['no worker heartbeat; readiness unverified','workers stopped'].includes(check.detail);
+        const noProvider=check.name==='provider'&&check.detail==='no provider configured';
+        return <li key={check.name} data-state={optionalWorker||noProvider?'neutral':check.status}>
+          <div className="ops-check-head"><strong>{check.name==='worker'?'Recorded research worker':label(check.name)}</strong><span className="ops-chip" data-state={optionalWorker||noProvider?'neutral':check.status}>{optionalWorker?'Not running':noProvider?'Not configured':check.status==='ok'?'Ready':check.status==='warn'?'Review':'Unavailable'}</span></div>
+          <p>{optionalWorker?'Optional for recorded research. Live discovery does not need this worker.':check.detail}</p>
+        </li>;
+      })}</ul>:null}
     </section>
 
-    <div>
-      <section className="ops-card" aria-labelledby="ops-backup-heading">
+    <section className="ops-card" aria-labelledby="ops-backup-heading">
         <div className="ops-card-head"><h2 id="ops-backup-heading">Backup and restore</h2>
-          <p>Backups copy the workspace database and stored artifacts. Restore only validates an isolated copy; the active workspace is never replaced here.</p></div>
-        <div className="ops-form">
+          <p>Save a copy of local records, or validate a backup without replacing the active workspace.</p></div>
+        {error&&<p className="ops-notice is-error" role="alert">{error}</p>}
+        {notice&&<p className="ops-notice" role="status">{notice}</p>}
+        <div className="ops-backup-grid"><div className="ops-form">
           <label className="ops-field">Backup directory
             <input type="text" disabled={busy} value={backupDir} onChange={e=>setBackupDir(e.target.value)} placeholder=".vsph-leads/backups"/></label>
           <div className="ops-actions"><button type="button" className="ops-primary" disabled={busy} onClick={()=>void backup()}>{action==='backup'?'Backing up…':'Backup now'}</button></div>
@@ -105,11 +98,9 @@ export function OperationsSection({compact=false}:{compact?:boolean}={}) {
           <label className="ops-field">Restore from
             <input type="text" disabled={busy} value={restorePath} onChange={e=>setRestorePath(e.target.value)} placeholder="path/to/backup.sqlite3"/></label>
           <label className="ops-check"><input type="checkbox" disabled={busy} checked={confirmRestore} onChange={e=>setConfirmRestore(e.target.checked)}/>
-            <span>I confirm creation of an isolated validated restore copy. Active replacement is disabled.</span></label>
+            <span>Create an isolated restore copy; keep the current workspace unchanged.</span></label>
           <div className="ops-actions"><button type="button" className="ops-secondary" disabled={busy||!restorePath||!confirmRestore} onClick={()=>void restore()}>{action==='restore'?'Validating…':'Validate and stage restore'}</button></div>
-        </div>
+        </div></div>
       </section>
-
-    </div>
   </div>;
 }

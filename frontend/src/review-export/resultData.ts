@@ -38,22 +38,28 @@ function fieldSources(sources: Record<string,string[]>|undefined, contacts:boole
 
 /** Only fields shown in the validated result contract; no raw provider response. */
 export function liveRows(leads: readonly LiveLead[], includeContacts: boolean): Row[] {
-  return leads.map(lead => ({
+  return leads.map(lead => {
+    const sources=fieldSources(lead.field_sources,includeContacts);
+    // An explicit source map must support each optional claim.
+    const supported=(key:typeof publicContactFields[number]|'location'|'size'|'website') =>
+      lead.field_sources===undefined || Boolean(sources[key]?.length) ? lead[key] : null;
+    return {
     business_name: lead.name,
-    location: optional(lead.location),
-    website_url: publicUrl(lead.website),
-    size: optional(lead.size),
+    location: optional(supported('location')),
+    website_url: publicUrl(supported('website')),
+    size: optional(supported('size')),
     source_url: publicUrl(lead.source_url),
-    detail_sources: fieldSources(lead.field_sources,includeContacts),
+    detail_sources: sources,
     ...(includeContacts ? {
-      email: optional(lead.email),
-      phone: optional(lead.phone),
-      contact_name: optional(lead.person),
-      role: optional(lead.role),
-      linkedin_url: publicUrl(lead.linkedin),
-      instagram_url: publicUrl(lead.instagram),
+      email: optional(supported('email')),
+      phone: optional(supported('phone')),
+      contact_name: optional(supported('person')),
+      role: optional(supported('role')),
+      linkedin_url: publicUrl(supported('linkedin')),
+      instagram_url: publicUrl(supported('instagram')),
     } : {}),
-  }));
+    };
+  });
 }
 
 export function companyRows(companies: readonly CompanySummary[], profiles: readonly Company[] = [], includeContacts = false): Row[] {
@@ -162,7 +168,7 @@ function workbook(rows: readonly (readonly Cell[])[]): Uint8Array {
   const encoder = new TextEncoder();
   const xml = (value: string) => value
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/gu, '�')
-    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\r','&#13;');
   function column(index: number): string {
     let result = '';
     for (let n=index+1;n>0;n=Math.floor((n-1)/26)) result=String.fromCharCode(65+(n-1)%26)+result;
@@ -172,9 +178,16 @@ function workbook(rows: readonly (readonly Cell[])[]): Uint8Array {
     const ref = column(j)+(i+1);
     if (typeof value==='number' && Number.isFinite(value)) return '<c r="'+ref+'" t="n"><v>'+value+'</v></c>';
     if (typeof value==='boolean') return '<c r="'+ref+'" t="b"><v>'+Number(value)+'</v></c>';
-    const valueText=value===null?'\\N':typeof value==='string'?value:JSON.stringify(value);
+    const valueText=value===null?'\\N':typeof value==='string'
+      ?value.startsWith('\\')?'\\'+value:value:JSON.stringify(value);
+    if(valueText.length>32767)throw new Error('Some evidence exceeds Excel’s cell limit. Export CSV instead.');
     return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xml(valueText)+'</t></is></c>';
   }).join('')+'</row>').join('');
+  const columns=rows[0].map((value,i) => {
+    const width=Math.min(48,Math.max(14,String(value).length+3,...rows.slice(1).map(row=>Math.min(48,String(row[i]??'').length+2))));
+    return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+width+'" customWidth="1"/>';
+  }).join('');
+  const extent='A1:'+column(rows[0].length-1)+rows.length;
   const header='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const spreadsheet='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -184,7 +197,7 @@ function workbook(rows: readonly (readonly Cell[])[]): Uint8Array {
     '_rels/.rels':'<Relationships xmlns="'+packageRel+'"><Relationship Id="rId1" Type="'+rel+'/officeDocument" Target="xl/workbook.xml"/></Relationships>',
     'xl/workbook.xml':'<workbook xmlns="'+spreadsheet+'" xmlns:r="'+rel+'"><sheets><sheet name="Leads" sheetId="1" r:id="rId1"/></sheets></workbook>',
     'xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+packageRel+'"><Relationship Id="rId1" Type="'+rel+'/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
-    'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+spreadsheet+'"><sheetData>'+sheet+'</sheetData></worksheet>',
+    'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+spreadsheet+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+columns+'</cols><sheetData>'+sheet+'</sheetData><autoFilter ref="'+extent+'"/></worksheet>',
   };
   const crc = (bytes: Uint8Array) => {
     let value=0xffffffff;

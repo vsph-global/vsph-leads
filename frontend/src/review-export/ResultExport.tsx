@@ -44,9 +44,9 @@ function ResultExport(props: Props) {
         document.body.appendChild(link);
         try {link.click();} finally {link.remove();}
       } finally {window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
-      setNotice(format.toUpperCase()+' prepared for download.');
+      setNotice((format==='xlsx'?'Excel workbook':format.toUpperCase())+' prepared for download.');
     } catch (e) {
-      if(!controller.signal.aborted)setError(e instanceof Error?'Download could not be prepared. Retry to load the stored evidence.':'Download could not be prepared.');
+      if(!controller.signal.aborted)setError(e instanceof Error&&e.message.endsWith('Export CSV instead.')?e.message:'Download could not be prepared. Try again.');
     } finally {
       if(active.current===controller){active.current=null;if(!controller.signal.aborted)setBusy(false);}
     }

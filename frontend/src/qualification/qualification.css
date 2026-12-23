@@ -30,3 +30,5 @@
 .discover-omega .ranked-row .rank-evidence{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-width:0}
 .discover-omega .ranked-row .rank-evidence .rank-coverage{flex:0 1 4rem;min-width:1rem}
 .discover-omega .ranked-row .rank-evidence>span:last-child{font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}
+
+.qualification-compact>.assessment-scope{padding:10px 14px;margin:0;font-size:13px;line-height:1.45;border-bottom:1px solid var(--ov-line)}

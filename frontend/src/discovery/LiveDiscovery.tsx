@@ -22,7 +22,7 @@ function LeadRow({lead,selectable,checked,saved,locked,onToggle}: {lead:LiveLead
   const details = (Object.keys(fields) as (keyof typeof fields)[]).filter(key => lead[key]);
   return <li className={selectable?'live-selectable':''}>
     {!!selectable && <input className="live-lead-select" type="checkbox" checked={checked} disabled={saved||locked} aria-label={'Select '+lead.name+' to save'} onChange={onToggle}/>}
-    <div className="live-lead-identity"><h4>{lead.name}{saved&&<small className="live-saved-label">Saved</small>}</h4>{lead.location && <p>{lead.location}</p>}</div>
+    <div className="live-lead-identity"><h4><span>{lead.name}</span>{saved&&<small className="live-saved-label">Saved</small>}</h4>{lead.location && <p>{lead.location}</p>}</div>
     <a className="live-source" href={lead.source_url} target="_blank" rel="noopener noreferrer" aria-label={'Source: '+host+' for '+lead.name+' (opens in new tab)'}><Icon name="evidence"/>{host}</a>
     {details.length>0 && <details className="live-lead-more"><summary>Business details</summary><dl>{details.map(key=><div key={key}><dt>{fields[key]}</dt><dd>{['website','linkedin','instagram'].includes(key)&&webUrl(lead[key])?<a href={lead[key]} target="_blank" rel="noopener noreferrer">{lead[key]}</a>:lead[key]}{lead.field_sources?.[key]?.map((url,index)=><a key={url} className="live-field-source" href={url} target="_blank" rel="noopener noreferrer" aria-label={fields[key]+' evidence '+(index+1)+' (opens in new tab)'}>Source {lead.field_sources![key].length>1?index+1:''}</a>)}</dd></div>)}</dl></details>}
   </li>;
@@ -121,10 +121,10 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
 
   return <section className="search-panel live-discovery" aria-label="Live discovery">
     <h2 tabIndex={-1} ref={heading}>Live discovery</h2>
-    <p className="live-help">Find public businesses with source evidence. Save the leads you want to keep or export your results.</p>
+    <p className="live-help">Find businesses on the web, then save or export the results.</p>
     <form onSubmit={e=>{e.preventDefault();void run();}}>
       <label htmlFor="live-discovery-query">Research query</label>
-      <div className="search-row"><input id="live-discovery-query" autoComplete="off" placeholder="Dental clinics in Mumbai"
+      <div className="search-row"><input id="live-discovery-query" autoComplete="off" name="query" placeholder="Dental clinics in Mumbai…"
         aria-describedby="live-connection" minLength={3} maxLength={240} value={query} disabled={running||saving} onChange={e=>{setQuery(e.target.value);setError('');}}/>
         <button type="submit" disabled={!canRun}>{running?'Searching…':'Find leads'}</button></div>
     </form>

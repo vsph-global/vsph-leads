@@ -22,7 +22,7 @@ _PUBLIC_FIELDS = ('name', 'location', 'phone', 'email', 'person', 'role', 'size'
 _LINK_FIELDS = ('source_url', 'website', 'linkedin', 'instagram')
 
 
-def local_runtime_allowed(request: Request, env: dict[str, str] | None = None) -> bool:
+def local_runtime_allowed(request: Request) -> bool:
     """Loopback client, without redirected proxy identity; middleware handles CSRF."""
     try:
         local_peer = request.client is not None and ipaddress.ip_address(request.client.host).is_loopback
@@ -47,10 +47,6 @@ def _configuration(request: Request, env: dict[str, str]):
         if not key.lower().startswith(('your-', 'your_')) and 'placeholder' not in key.lower():
             return 'groq', PROVIDERS['groq']['model'], 'native', key, None
     return provider, model, mode, key, reason
-
-
-def local_runtime_ready(request: Request, env: dict[str, str]) -> bool:
-    return _configuration(request, env)[-1] is None
 
 
 def _browser_link(value: str | None) -> str | None:
@@ -166,7 +162,7 @@ def live_capability(request: Request):
 async def live_search(request: Request):
     from .providers import PROVIDERS
     env = _env()
-    provider, model, mode, key, reason = _configuration(request, env)
+    provider, model, mode, key, reason = await run_in_threadpool(_configuration, request, env)
     if reason:
         return _error(503, 'live_search_disabled', 'Select a provider, model and credential in Settings first.')
     try:

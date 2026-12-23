@@ -113,12 +113,12 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
         }
       }}>
       <header className="ws-ai-head">
-        <div><h2>Ask AI</h2><p className="ws-ai-scope">Scope: {scope}</p><p className="ws-ai-scope">Local evidence assistant · no model calls</p></div>
+        <div><h2>Ask AI</h2><p className="ws-ai-scope">Scope: {scope}</p><p className="ws-ai-scope">Local records only</p></div>
         <button type="button" className="ws-ai-close" aria-label="Close Ask AI" onClick={onClose}>Close</button>
       </header>
       <div className="ws-ai-body" ref={log} tabIndex={0} aria-label="Conversation" aria-live="polite">
         {entries.length===0?<div className="ws-ai-intro">
-          <p>Read recorded facts, compare businesses, or prepare a typed research plan. Nothing is inferred about purchase intent or sent to a provider.</p>
+          <p>Review saved evidence, compare businesses, or prepare a research plan. No information is sent to a provider.</p>
           {selectedId&&<ul className="ws-ai-suggestions">{suggestions.map(({text,intent:next})=><li key={text}><button type="button" onClick={()=>void send(text,next)} disabled={loading}>{text}</button></li>)}</ul>}
         </div>:entries.map((entry,index)=>{
           const response=entry.response;const draft=response?.draft;
@@ -157,7 +157,7 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
             onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void send(input);}}}/>
         </label>
         <div className="ws-ai-actions">
-          <small>{intent==='compare'?'Select 2–4 distinct businesses.':'Read-only until you open and run a plan.'}</small>
+          <small>{intent==='compare'?'Select 2–4 distinct businesses.':'Research runs only after you choose to run a plan.'}</small>
           {loading?<button type="button" className="ws-ai-send" onClick={stop}>Stop</button>:<button type="submit" className="ws-ai-send" disabled={!ready||!input.trim()}>Send</button>}
         </div>
       </form>

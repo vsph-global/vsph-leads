@@ -5,7 +5,7 @@ import './knowledge.css';
 type Kind = typeof kinds[number];
 type Content = Record<string, unknown>;
 const labels: Record<Kind, string> = { service_catalog: 'Service catalog', exclusion_rules: 'Exclusion rules', targeting_rules: 'Targeting rules', qualification_rules: 'Qualification rules' };
-const hints: Record<Kind, string> = { service_catalog: 'Services your research can match to a business.', exclusion_rules: 'Patterns that exclude businesses from qualification.', targeting_rules: 'Industry sectors your research should consider.', qualification_rules: 'How much each factor contributes to an opportunity’s score.' };
+const hints: Record<Kind, string> = { service_catalog: 'Services your team offers.', exclusion_rules: 'Business patterns your team wants to avoid.', targeting_rules: 'Industry sectors your team wants to target.', qualification_rules: 'How much each factor contributes to an opportunity’s score.' };
 const schemaFor = (kind: Kind) => kind.replaceAll('_', '-') + '-v1';
 const weightLabels = { improvement_need: 'Improvement need', service_fit: 'Service fit', commercial_potential: 'Commercial potential', contact_availability: 'Contact availability', evidence_quality: 'Evidence quality' };
 const weights = Object.entries(weightLabels);
@@ -134,7 +134,7 @@ function Category({kind,drafts,isBusy}: {kind:Kind;drafts:Partial<Record<Kind,Dr
     {loadState==='loading'&&<p role="status">Loading knowledge versions…</p>}
     {loadState==='failed'&&<><p role="alert">Knowledge versions could not be loaded.</p><button className="secondary" onClick={()=>setAttempt(n=>n+1)}>Retry knowledge versions</button></>}
     {notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}
-    {effect&&<p className="kn-impact">{effect.summary}{effect.recompute?' Existing assessments retain their recorded rubric.':''}</p>}
+    {effect&&<p className="kn-impact">{effect.summary}</p>}
     {loadState==='ready'&&(draft ? <ProposalForm kind={kind} draft={draft} onChange={setDraft} onCancel={cancel} onSave={apply=>void save(apply?'apply':'propose')} busy={busy}/> : <>
       {!current&&!pending.length&&<div className="kn-section"><h3>No versions yet</h3><p>Create your first version and apply it when ready.</p><button disabled={busy} onClick={()=>begin()}>Propose first version</button></div>}
       {pending.map(v=><div className="kn-section" key={v.id}><h3>Pending version v{v.version}</h3><ContentView version={v}/>
@@ -155,7 +155,7 @@ export function KnowledgeSection() {
   const [busy,setBusy] = useState(false);
   const drafts = useRef<Partial<Record<Kind,Draft>>>({});
   return <section className="kn-workspace" aria-label="Knowledge versioning">
-    <div className="kn-intro"><h2>Knowledge versioning</h2><p>Manage the service catalog and rules used across this workspace.</p></div>
+    <div className="kn-intro"><p>Manage versioned service and targeting references, and the weights used in stored qualification assessments.</p></div>
     <div className="kn-layout"><nav className="kn-categories" aria-label="Knowledge categories">{kinds.map(key=><button type="button" key={key} disabled={busy} aria-pressed={key===kind} onClick={()=>setKind(key)}>{labels[key]}</button>)}</nav>
       <label className="kn-mobile">Knowledge category<select disabled={busy} value={kind} onChange={e=>setKind(e.target.value as Kind)}>{kinds.map(key=><option key={key} value={key}>{labels[key]}</option>)}</select></label>
       <Category key={kind} kind={kind} drafts={drafts.current} isBusy={setBusy}/>

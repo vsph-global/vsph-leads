@@ -1,5 +1,6 @@
 """Run against the built same-origin UI, using a temporary database and real server."""
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -49,7 +50,9 @@ def test_discover_browser(tmp_path):
                 expect(page.get_by_role('heading', name='What are you looking for?')).to_be_visible()
                 expect(card).to_have_count(0)
                 canvas = page.get_by_role('region', name='Start discovery')
-                expect(canvas.get_by_role('button')).to_have_count(3)
+                expect(canvas.get_by_role('button', name='Find new leads', exact=True)).to_be_visible()
+                for idea in ('Dental clinics', 'Software', 'Accounting'):
+                    expect(canvas.get_by_role('button', name=idea, exact=True)).to_be_visible()
                 expect(canvas.get_by_role('button', name='Dental clinics')).to_have_css('border-radius', '999px')
                 expect(canvas.locator('svg[data-icon="arrow"]')).to_have_count(0)
                 expect(canvas.get_by_text('Stored search does not perform live discovery.')).to_have_count(0)
@@ -66,23 +69,23 @@ def test_discover_browser(tmp_path):
                 expect(page.locator('.discover-query')).to_have_css('background-color', 'rgb(255, 255, 255)')
                 smooth_corners = page.evaluate("CSS.supports('corner-shape', 'squircle')")
                 if smooth_corners:
-                    expect(page.locator('.discover-query')).to_have_css('corner-shape', 'squircle')
-                    expect(page.get_by_role('button', name='New research')).to_have_css('corner-shape', 'squircle')
-                    expect(canvas.get_by_role('button', name='Dental clinics')).to_have_css('corner-shape', 'round')
+                    expect(page.locator('.discover-query')).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
+                    expect(page.get_by_role('button', name='New research')).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
+                    expect(canvas.get_by_role('button', name='Dental clinics')).to_have_css('corner-shape', re.compile(r'^(?:round|superellipse\(1\))$'))
                 page.get_by_label('Search by business, website, industry or location').click()
                 page.get_by_role('button', name='Browse all stored businesses').click()
                 expect(card).to_be_visible()
                 if smooth_corners:
-                    expect(page.locator('.discover-workspace')).to_have_css('corner-shape', 'squircle')
-                    expect(card.locator('.business-avatar')).to_have_css('corner-shape', 'squircle')
+                    expect(page.locator('.discover-workspace')).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
+                    expect(card.locator('.business-avatar')).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
                     shape = page.locator('.discover-check-shape').first
-                    expect(shape).to_have_css('corner-shape', 'squircle')
+                    expect(shape).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
                     checkbox = page.locator('.compare-select').first
                     checkbox.check()
-                    expect(shape).to_have_css('corner-shape', 'round')
+                    expect(shape).to_have_css('corner-shape', re.compile(r'^(?:round|superellipse\(1\))$'))
                     expect(shape).to_have_css('border-radius', '50%')
                     checkbox.uncheck()
-                    expect(shape).to_have_css('corner-shape', 'squircle')
+                    expect(shape).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
                 results_panel = page.get_by_role('region', name='Business results')
                 expect(results_panel).to_have_css('border-radius', '16px')
                 initial_panel = results_panel.bounding_box()

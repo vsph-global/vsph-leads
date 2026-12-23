@@ -63,3 +63,27 @@
 
 .discover-arrival-description{max-width:44ch;line-height:1.5;color:var(--ov-muted);margin:-8px 0 0;font-size:14px}
 .discover-arrival-primary{min-height:44px;padding:10px 22px}
+
+/* A compact research surface: one back action, readable measure, no empty card
+   forced to fill the entire viewport. */
+.research-context .research-back{min-height:40px;white-space:nowrap}
+.discover-intent .discover-back-research{background:transparent;border-color:transparent;color:var(--ov-muted);box-shadow:none;padding-inline:0;margin-bottom:12px}
+.discover-intent .discover-research .live-discovery{max-width:780px;margin:8px auto 0}
+.discover-intent .discover-workspace:not(.has-search):has(.live-discovery) .discover-dossier-viewport{align-items:start;overflow:auto}
+.discover-intent .discover-workspace:not(.has-search):has(.live-discovery) .discover-detail{align-self:start;min-height:0}
+.live-discovery h2{width:fit-content;max-width:100%;font-size:clamp(20px,2.2vw,26px);font-weight:600;line-height:1.25}
+.live-discovery .live-help{margin:8px 0 18px;max-width:56ch}
+.live-discovery .live-connection{font-size:13px}
+.live-discovery .search-row input{font-size:16px;min-height:44px}
+.live-discovery .live-result-actions{padding-block:12px;border-block:1px solid var(--ov-line);gap:10px 14px}
+.live-discovery .live-result-actions .result-export{flex-basis:100%;margin:0}
+.live-discovery .live-lead-list li{padding-block:14px}
+.live-discovery .live-lead-identity h4{font-size:16px;line-height:1.35}
+.live-discovery .live-lead-more summary{min-height:40px;padding-block:10px}
+.live-discovery .live-field-source{display:inline-block;min-height:30px;padding-block:6px}
+@media(max-width:500px){
+ .research-context>span{display:none}
+ .research-context .research-back{min-height:44px}
+ .live-discovery .live-result-actions{align-items:flex-start}
+ .live-discovery .live-field-source{min-height:44px}
+}

@@ -102,3 +102,32 @@ def test_real_browser_relay_blocks_private_and_non_read_only_requests(monkeypatc
     assert transmitted == ['http://example.net/', 'http://example.net/site.js']
     assert 'http://127.0.0.1/private' in observed
     assert not any(url.endswith('/write') for url in observed)
+
+
+def test_browser_redirect_preserves_final_document_relative_urls(monkeypatch):
+    import os
+    if not os.environ.get('CHROMIUM_PATH'):
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            if not os.path.isfile(p.chromium.executable_path):
+                pytest.skip('Chromium not installed')
+    old = 'http://example.net/'
+    final = 'https://www.example.net/about/'
+    transmitted = []
+
+    def get(url, **_kw):
+        transmitted.append(url)
+        if url == old:
+            return net.PublicResponse(200, final, {'content-type':'text/html'},
+                b'<title>Business site</title><body><p id="name">Placeholder</p><script src="relative.js"></script></body>', False)
+        if url == final+'relative.js':
+            return net.PublicResponse(200, url, {'content-type':'text/javascript'},
+                b'document.getElementById("name").textContent = "Actual business";', False)
+        raise AssertionError('Unexpected request '+url)
+
+    monkeypatch.setattr('vsph_leads.agent_runtime.browser.validate_public_url', lambda _url: None)
+    monkeypatch.setattr('vsph_leads.agent_runtime.browser.get_public', get)
+    page = PageBrowser(timeout_ms=6000).open(old)
+    assert page['url'] == final
+    assert 'Actual business' in page['text']
+    assert transmitted == [old, final+'relative.js']

@@ -34,12 +34,12 @@
 .intelligence-snapshot>div{display:grid;gap:4px;padding:0 12px;min-width:0}
 .intelligence-snapshot>div:first-child{padding-left:0}
 .intelligence-snapshot>div+div{border-inline-start:1px solid var(--ov-line,#e4e7ec)}
-.intelligence-snapshot span,.intelligence-eyebrow{font-size:12px;color:var(--ov-muted,var(--muted))}
+.intelligence-snapshot span{font-size:12px;color:var(--ov-muted,var(--muted))}
 .intelligence-snapshot strong{font-size:16px;color:var(--ov-ink,var(--navy));line-height:1.35}
-.intelligence-next{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--ov-blue-50,#f2f9ff);border:1px solid var(--ov-blue-300,#a8cbe9);border-radius:6px;padding:16px}
+.intelligence-next{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--ov-surface,#f7f8fa);border:1px solid var(--ov-line,#e4e7ec);border-radius:8px;padding:16px}
 .intelligence-next>div{flex:1;min-width:160px}
 .intelligence-next h3,.intelligence-brief h3{margin:0;font-size:15px}
-.intelligence-next h3{font-size:17px;margin-top:4px}
+.intelligence-next h3{font-size:17px;margin:0}
 .intelligence-next p{margin:4px 0 0;font-size:13px}
 .intelligence-next button{display:flex;gap:8px;align-items:center;min-height:40px}
 .intelligence-next button svg{width:16px;height:16px}
@@ -80,3 +80,6 @@
 .omega-profile .profile-location svg{width:13px;height:13px;flex:none}
 .omega-profile .profile-location>span{min-width:0;overflow-wrap:anywhere}
 .profile-live-details{border-top:1px solid var(--ov-line,var(--border));padding:14px 0;margin:14px 0}.profile-live-details>p,.live-website-check>p{color:var(--ov-muted,var(--muted));font-size:13px;line-height:1.5}.profile-live-details details{border:1px solid var(--ov-line,var(--border));border-radius:8px;padding:10px;margin:8px 0}.profile-live-details summary{cursor:pointer;font-weight:600;font-size:13px;overflow-wrap:anywhere}.profile-live-field{display:contents}.profile-live-field dd{overflow-wrap:anywhere}.profile-live-field small,.profile-live-field small span{display:block;color:var(--ov-muted,var(--muted));font-size:12px;line-height:1.4;overflow-wrap:anywhere}.profile-live-field small span{margin-top:3px}.profile-live-source{overflow-wrap:anywhere;font-size:12px;color:var(--ov-muted,var(--muted))}
+
+.omega-profile .profile-location{line-height:1.5}.omega-profile .profile-status{font-size:12px;line-height:1.5}.omega-profile .profile-identity>button{min-height:40px}.intelligence-next p{max-width:58ch;line-height:1.5}.profile-decision-actions button{min-height:40px}
+@container(max-width:480px){.omega-profile .profile-identity>button{min-height:44px}.intelligence-next button,.profile-decision-actions button{min-height:44px}}

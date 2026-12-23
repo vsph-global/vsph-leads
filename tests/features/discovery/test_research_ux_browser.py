@@ -118,31 +118,29 @@ def test_mobile_workspace_menu_keyboard_on_knowledge(workspace):
     no_page_overflow(page)
 
 
-@pytest.mark.parametrize('failed', ['health', 'schedules'])
-def test_operations_shows_partial_status(workspace, failed):
+@pytest.mark.parametrize('health_available', [True, False])
+def test_settings_health_is_independent_of_backup_and_no_schedules(workspace, health_available):
     page = workspace
     page.set_viewport_size({'width': 390, 'height': 844})
     health = {'status': 'ok', 'checked_at': '2026-01-01T12:00:00Z',
               'checks': [{'name': 'fixture_database', 'status': 'ok', 'detail': 'Healthy fixture'}]}
+    operations = []
     def get_status(route):
         if route.request.method != 'GET':
-            return route.fallback()  # The common route fails any writes.
-        resource = urlsplit(route.request.url).path.rsplit('/', 1)[-1]
-        if resource == failed:
-            return route.fulfill(status=503, json={})
-        return route.fulfill(json=health if resource == 'health' else [])
-
-    page.route(ORIGIN + '/api/operations/health', get_status)
-    page.route(ORIGIN + '/api/operations/schedules', get_status)
-    page.goto(ORIGIN + '/?view=operations')
-    if failed == 'health':
-        expect(page.get_by_role('alert').filter(has_text='Health check unavailable.')).to_be_visible(timeout=30_000)
-        expect(page.get_by_text('No schedules defined.', exact=True)).to_be_visible()
+            return route.fallback()
+        resource = urlsplit(route.request.url).path.rsplit('/',1)[-1]
+        operations.append(resource)
+        if resource != 'health':
+            return route.fulfill(status=404, json={})
+        return route.fulfill(json=health) if health_available else route.fulfill(status=503,json={})
+    page.route(ORIGIN + '/api/operations/**', get_status)
+    page.goto(ORIGIN + '/?view=settings')
+    if health_available:
+        expect(page.get_by_text('Healthy fixture',exact=True)).to_be_visible(timeout=30_000)
     else:
-        expect(page.get_by_text('Healthy fixture', exact=True)).to_be_visible(timeout=30_000)
-        expect(page.get_by_role('alert').filter(has_text='Schedules unavailable.')).to_be_visible()
-        expect(page.get_by_text('No schedules defined.', exact=True)).to_have_count(0)
-    expect(button(page, 'Retry status')).to_be_visible()
-    expect(button(page, 'Backup now')).to_be_enabled()
-    expect(button(page, 'Validate and stage restore')).to_be_disabled()
+        expect(page.get_by_role('alert').filter(has_text='Health check unavailable.')).to_be_visible(timeout=30_000)
+        expect(button(page,'Retry status')).to_be_visible()
+    expect(button(page,'Backup now')).to_be_enabled()
+    expect(button(page,'Validate and stage restore')).to_be_disabled()
+    assert 'schedules' not in operations
     no_page_overflow(page)

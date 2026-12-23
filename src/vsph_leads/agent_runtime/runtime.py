@@ -52,12 +52,25 @@ class EvidenceStore:
             'CREATE TABLE IF NOT EXISTS evidence (id TEXT PRIMARY KEY, run_id TEXT NOT NULL, data TEXT NOT NULL)'
         )
 
+    def save_many(self, run_id: str, evidence: list[Evidence]) -> None:
+        if evidence:
+            with self._db:
+                self._db.executemany(
+                    'INSERT OR REPLACE INTO evidence (id, run_id, data) VALUES (?, ?, ?)',
+                    ((item.id, run_id, item.model_dump_json()) for item in evidence),
+                )
+
     def save(self, run_id: str, evidence: Evidence) -> None:
-        self._db.execute(
-            'INSERT OR REPLACE INTO evidence (id, run_id, data) VALUES (?, ?, ?)',
-            (evidence.id, run_id, evidence.model_dump_json()),
-        )
-        self._db.commit()
+        self.save_many(run_id, [evidence])
+
+    def close(self) -> None:
+        self._db.close()
+
+    def __enter__(self) -> 'EvidenceStore':
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
 
     def list(self, run_id: str) -> list[Evidence]:
         rows = self._db.execute('SELECT data FROM evidence WHERE run_id = ? ORDER BY id', (run_id,)).fetchall()
@@ -78,7 +91,9 @@ class AgentRuntime:
         self.model = model
         self.tools = {tool.name: tool for tool in tools}
         self.limits = limits or RunLimits()
-        self.store = store or EvidenceStore()
+        # The ordinary run already holds evidence in RunResult. Only duplicate
+        # it to SQLite when the caller actually requests a durable store.
+        self.store = store
         self.run_id = run_id or uuid4().hex
 
     def run(self, prompt: str, cancel: Callable[[], bool] | None = None) -> RunResult:
@@ -86,6 +101,9 @@ class AgentRuntime:
         evidence: list[Evidence] = []
         events: list[dict[str, Any]] = []
         steps = tool_calls = no_progress = 0
+        # Tool definitions are immutable within this run; don't regenerate the
+        # expensive Pydantic schemas every provider turn.
+        specs = [t.spec for t in self.tools.values()]
 
         def finish(status: str, reason: str | None = None, final: dict[str, Any] | None = None) -> RunResult:
             return RunResult(
@@ -98,7 +116,7 @@ class AgentRuntime:
                 return finish('cancelled', 'cancelled')
             steps = step
             request = ModelRequest(
-                model=self.model, messages=[*messages], tools=[t.spec for t in self.tools.values()],
+                model=self.model, messages=[*messages], tools=specs,
                 step=step, limits=self.limits,
             )
             try:
@@ -148,24 +166,26 @@ class AgentRuntime:
         tool = self.tools.get(action.tool)
         if tool is None:
             events.append({'type': 'ACTION_DENIED', 'tool': action.tool, 'reason': 'unknown_tool'})
-            return {'status': 'denied', 'error': f'unknown tool: {action.tool}'}, 'denied'
+            return ToolResult(status='denied', error='unknown tool').model_dump(mode='json'), 'denied'
         try:
             args = tool.args_model.model_validate(action.args)
-        except ValidationError as exc:
+        except ValidationError:
             events.append({'type': 'ACTION_DENIED', 'tool': action.tool, 'reason': 'invalid_args'})
-            return {'status': 'denied', 'error': f'invalid args: {exc.errors()}'}, 'denied'
+            return ToolResult(status='denied', error='invalid args: use the declared tool schema').model_dump(mode='json'), 'denied'
         if tool_calls >= self.limits.max_tool_calls:
             events.append({'type': 'TOOL_BUDGET_EXCEEDED', 'tool': action.tool})
-            return {'status': 'denied', 'error': 'tool budget exceeded'}, 'tool_budget'
+            return ToolResult(status='denied', error='tool budget exceeded').model_dump(mode='json'), 'tool_budget'
         try:
             result = tool.handler(args)
         except SearchBackendUnavailable:
             events.append({'type': 'TOOL_COMPLETED', 'tool': action.tool, 'status': 'error'})
-            return {'status': 'error', 'error': 'search_unavailable', 'evidence': []}, 'search_unavailable'
-        except Exception as exc:
-            result = ToolResult(status='error', error=f'{type(exc).__name__}: {exc}')
-        for item in result.evidence:
-            evidence.append(item)
-            self.store.save(self.run_id, item)
+            return ToolResult(status='error', error='search_unavailable').model_dump(mode='json'), 'search_unavailable'
+        except Exception:
+            # A tool exception may contain machine paths or internal secrets.
+            # Its observation goes to the provider, so expose only a stable error.
+            result = ToolResult(status='error', error='tool execution failed')
+        evidence.extend(result.evidence)
+        if self.store is not None:
+            self.store.save_many(self.run_id, result.evidence)
         events.append({'type': 'TOOL_COMPLETED', 'tool': action.tool, 'status': result.status})
         return result.model_dump(mode='json'), None

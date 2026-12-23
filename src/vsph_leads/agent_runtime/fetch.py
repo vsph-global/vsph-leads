@@ -87,6 +87,8 @@ class PageFetcher:
         artifact = self.artifacts.get(artifact_id)
         if artifact is None:
             raise KeyError('unknown artifact')
+        if artifact['status'] != 200 or not artifact['content_type'].lower().startswith(('text/html','application/xhtml+xml','text/plain')):
+            raise ValueError('No successful text page to extract')
         parser = _TextParser()
         parser.feed(artifact['body'])
         text = ' '.join(' '.join(parser.parts).split())[:MAX_TEXT]
@@ -126,7 +128,7 @@ def fetch_tool(fetcher: PageFetcher) -> Tool:
         now = datetime.now(timezone.utc)
         evidence = [Evidence(
             id=uuid4().hex, tool='fetch_page', source_url=artifact['url'],
-            excerpt=artifact['body'][:300], observed_at=now,
+            excerpt='Retrieved public page (HTTP 200)', observed_at=now,
             payload={'artifact_id': artifact['id'], 'status': artifact['status']},
         )] if artifact['status'] == 200 else []
         return ToolResult(
@@ -150,6 +152,8 @@ def extract_tool(fetcher: PageFetcher) -> Tool:
             page = fetcher.extract(args.artifact_id)
         except KeyError:
             return ToolResult(status='error', error='unknown artifact')
+        except ValueError:
+            return ToolResult(status='error', error='No successful text page to extract')
         now = datetime.now(timezone.utc)
         evidence = [Evidence(
             id=uuid4().hex, tool='extract_page', source_url=page['url'], excerpt=page['text'],

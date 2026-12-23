@@ -251,3 +251,23 @@ def test_native_xlsx_contains_safe_typed_cells(engine):
     assert cells['score_lower'].findtext('x:v', namespaces=ns) == '51.0'
     assert cells['opportunity_id'].findtext('x:is/x:t', namespaces=ns) == op.id
     assert cells['contacts_json'].findtext('x:is/x:t', namespaces=ns) == r'\N'
+
+def test_workbook_exact_null_text_crlf_and_usable_header():
+    from zipfile import ZipFile
+    from xml.etree import ElementTree as ET
+    from vsph_leads.review_export.serialization import workbook
+    ns = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+    with ZipFile(io.BytesIO(workbook([['name', 'unknown', 'formula', 'lines'], [r'\N', None, '  @SUM(A1)', 'line\r\nnext']]))) as archive:
+        sheet = ET.fromstring(archive.read('xl/worksheets/sheet1.xml'))
+    row = sheet.findall('x:sheetData/x:row', ns)[1]
+    values = [cell.findtext('x:is/x:t', namespaces=ns) for cell in row]
+    assert values == [r'\\N', r'\N', '  @SUM(A1)', 'line\r\nnext']
+    assert sheet.find('x:sheetViews/x:sheetView/x:pane', ns).get('topLeftCell') == 'A2'
+    assert sheet.find('x:autoFilter', ns).get('ref') == 'A1:D2'
+    assert sheet.findall('.//x:f', ns) == []
+
+
+def test_workbook_rejects_excel_cell_limit_without_truncation():
+    from vsph_leads.review_export.serialization import workbook
+    with pytest.raises(ValueError, match='CSV instead'):
+        workbook([['data'], ['x' * 32768]])

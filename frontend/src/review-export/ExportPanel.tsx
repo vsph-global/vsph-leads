@@ -48,6 +48,13 @@ function validate(v: unknown, selection: Selection): Preview {
   return {schema_version: 1, selection: {...selection, count: v.records.length, contact_count: v.selection.contact_count, order: v.selection.order},
     records: v.records, preview_digest: v.preview_digest, previewed_at: v.previewed_at, csv_columns: v.csv_columns};
 }
+async function exportFailure(response:Response,fallback:string):Promise<Error> {
+  const value:unknown=await response.json().catch(()=>null);
+  const detail=record(value)&&record(value.detail)?value.detail:null;
+  if(detail?.code==='excel_cell_limit')return new Error('Some evidence exceeds Excel’s cell limit. Export CSV instead.');
+  if(detail?.code==='stale_preview')return new Error('Stored records changed while preparing the export. Try downloading again.');
+  return new Error(fallback);
+}
 async function post(path: string, body: unknown, signal: AbortSignal): Promise<Response> {
   const token = await fetch('/api/session', {signal, redirect:'error', cache:'no-store'});
   if (!token.ok) throw new Error('Local session unavailable.');
@@ -110,7 +117,7 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
     invalidate();const controller=new AbortController();active.current=controller;setBusy(true);
     const spec=selection();
     try {const r=await post('preview',spec,controller.signal);
-      if(!r.ok)throw new Error(r.status===404?'No matching opportunities.':'Preview rejected. Check the selection and evidence bounds.');
+      if(!r.ok)throw await exportFailure(r,r.status===404?'No matching opportunities.':'Preview unavailable. Check the selected results.');
       const p=validate(await r.json(),spec);if(!controller.signal.aborted)setPreview(p);
     }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Preview failed.');}
     finally{if(active.current===controller){active.current=null;setBusy(false);}}
@@ -120,13 +127,16 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
     const controller=new AbortController();active.current=controller;setBusy(true);setError('');setNotice('');
     const spec=selection();
     try {
-      // The click is the user's explicit request. Prepare a fresh exact snapshot
-      // and retain the server's digest check without a second confirmation screen.
-      const prepared=await post('preview',spec,controller.signal);
-      if(!prepared.ok)throw new Error(prepared.status===404?'No matching opportunities.':'Check the selection and stored evidence.');
-      const snapshot=validate(await prepared.json(),spec);
+      // Honor an explicit preview as shown. Direct downloads need just one
+      // automatic preview followed by a server-side digest check.
+      let snapshot=preview;
+      if(!snapshot){
+        const prepared=await post('preview',spec,controller.signal);
+        if(!prepared.ok)throw await exportFailure(prepared,prepared.status===404?'No matching opportunities.':'Download unavailable. Check the selected results.');
+        snapshot=validate(await prepared.json(),spec);
+      }
       const r=await post('generate',{request:spec,preview_digest:snapshot.preview_digest,confirmed:true,contacts_confirmed:spec.include_contacts},controller.signal);
-      if(!r.ok){if(r.status===409){setPreview(null);throw new Error('Stored records changed while preparing the export. Try downloading again.');}throw new Error('Export could not be generated.');}
+      if(!r.ok){setPreview(null);throw await exportFailure(r,'Export could not be generated. Try again.');}
       const expected=spec.format==='csv'?'text/csv':spec.format==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/json';
       if(!r.headers.get('content-type')?.startsWith(expected))throw new Error('Unexpected export content type.');
       const blob=await r.blob();if(controller.signal.aborted)return;
@@ -175,8 +185,7 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
         <p>{format.toUpperCase()} · {preview.selection.order==='selected_order'?'Explicit selection order':'Qualification rank'} · {contacts?`${preview.selection.contact_count} supported contact values`:'Contact values excluded'}</p>
         <p>Includes identity, qualification, score interval, human disposition, membership, evidence provenance, versions and limitations.</p>
         {preview.records.map(r=><details key={r.opportunity_id}><summary>{r.company.business_name??'Unknown business'} · {r.outcome} · {r.lower}–{r.upper} · human {r.review.disposition} · {r.review.saved?'saved':'unsaved'}</summary>
-          <dl><dt>Opportunity</dt><dd>{r.opportunity_id}</dd><dt>Assessment</dt><dd>{r.assessment_id}</dd><dt>Evidence references</dt><dd>{r.evidence.length}</dd><dt>Contact records</dt><dd>{r.contacts===null?'Excluded':r.contacts.length}</dd></dl>
-          <details><summary>Inspect exact structured record</summary><pre>{JSON.stringify(r,null,2)}</pre></details>
+          <dl><dt>Evidence references</dt><dd>{r.evidence.length}</dd><dt>Contact records</dt><dd>{r.contacts===null?'Excluded':r.contacts.length}</dd></dl>
         </details>)}
         {preview.csv_columns&&<details><summary>Spreadsheet columns</summary><p>{preview.csv_columns.join(', ')}</p></details>}
       </div>}

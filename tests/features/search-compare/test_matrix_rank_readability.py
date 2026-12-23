@@ -45,6 +45,12 @@ def test_attribute_matrix_and_score_meanings():
             assert cells.nth(1).evaluate("""cell => cell.headers.split(' ').map(id => document.getElementById(id).textContent)""") == ['Latest stored audit', 'Northstar Fabrication']
             # When a reader narrows the whole viewport, comparisons stay by attribute.
             assert cells.nth(0).bounding_box()['y'] == cells.nth(1).bounding_box()['y']
+            expect(table.get_by_role('rowheader',name='Audit eligibility',exact=True)).to_have_count(0)
+            disclosure=page.get_by_role('button',name='More evidence details',exact=True)
+            disclosure.click()
+            expect(table.get_by_role('rowheader',name='Audit eligibility',exact=True)).to_be_visible()
+            page.get_by_role('button',name='Hide evidence details',exact=True).click()
+            expect(table.get_by_role('rowheader',name='Audit eligibility',exact=True)).to_have_count(0)
             page.set_viewport_size({'width': 390, 'height': 844})
             expect(cells.nth(0).locator('.compare-business-key')).to_be_visible()
             assert cells.nth(1).bounding_box()['y'] > cells.nth(0).bounding_box()['y']

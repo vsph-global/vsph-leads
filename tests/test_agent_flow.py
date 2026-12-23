@@ -203,3 +203,47 @@ def test_rich_lead_fields_are_verified_and_unsupported_optional_fields_dropped()
     for field in ('location', 'phone', 'email', 'linkedin'):
         assert getattr(plain, field) is None
         assert field not in plain.field_evidence
+
+
+
+def test_leads_never_borrow_unrelated_contact_or_visited_website():
+    now = datetime(2026, 12, 23, tzinfo=timezone.utc)
+    alpha = Evidence(id='a', tool='extract_page', source_url='https://alpha.test/',
+        observed_at=now, excerpt='Alpha Dental, Mumbai, contact alpha@alpha.test or +91 98765 43210')
+    beta = Evidence(id='b', tool='extract_page', source_url='https://beta.test/',
+        observed_at=now, excerpt='Beta Dental in Pune')
+    leads, rejected = validate_leads({'leads': [
+        {'name':'Alpha Dental','website':'https://alpha.test/','source_url':'https://alpha.test/','email':'alpha@alpha.test'},
+        {'name':'Beta Dental','source_url':'https://beta.test/','email':'alpha@alpha.test','phone':'+91 98765 43210','location':'Mumbai'},
+        {'name':'Beta Dental','source_url':'https://beta.test/','website':'https://alpha.test/'},
+    ]}, [alpha, beta])
+    assert rejected == 1
+    assert len(leads) == 2
+    assert leads[0].email == 'alpha@alpha.test'
+    assert leads[1].email is None and leads[1].phone is None and leads[1].location is None
+
+
+def test_shared_directory_contact_is_not_assigned_without_business_specific_source():
+    now = datetime(2026, 12, 23, tzinfo=timezone.utc)
+    listing = Evidence(id='list', tool='extract_page', source_url='https://directory.test/list',
+        observed_at=now, excerpt='Alpha Dental, alpha@alpha.test. Beta Dental.')
+    own = Evidence(id='own', tool='extract_page', source_url='https://alpha.test/',
+        observed_at=now, excerpt='Alpha Dental. Contact alpha@alpha.test.')
+    leads, rejected = validate_leads({'leads': [
+        {'name':'Alpha Dental','source_url':listing.source_url,'website':own.source_url,'email':'alpha@alpha.test'},
+        {'name':'Beta Dental','source_url':listing.source_url,'email':'alpha@alpha.test'},
+    ]}, [listing, own])
+    assert rejected == 0
+    assert leads[0].email == 'alpha@alpha.test'
+    assert leads[0].field_evidence['email'] == ['own']
+    assert leads[1].email is None
+
+
+def test_failed_page_cannot_support_extracted_lead():
+    from vsph_leads.agent_runtime.fetch import PageFetcher, extract_tool, ExtractArgs
+    fetcher = PageFetcher()
+    fetcher.artifacts['a'] = {'id':'a','url':'https://blocked.test/','status':403,
+        'content_type':'text/html','body':'<title>Fictional Dentist</title>'}
+    result = extract_tool(fetcher).handler(ExtractArgs(artifact_id='a'))
+    assert result.status == 'error'
+    assert result.evidence == []

@@ -7,7 +7,7 @@
 .ws-ai-scrim{position:fixed;inset:0;z-index:35;background:#18223033;opacity:0;visibility:hidden;transition:opacity 200ms ease,visibility 0s linear 200ms}
 .ws-ai-scrim.is-open{opacity:1;visibility:visible;transition:opacity 200ms ease}
 .ws-ai-head{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:16px;border-bottom:1px solid var(--ov-line)}
-.ws-ai-head h2{margin:0;font-size:.9375rem;color:var(--navy)}
+.ws-ai-head h2{margin:0;font-size:1.125rem;color:var(--ov-ink);font-weight:600}
 .ws-ai-scope{display:flex;align-items:center;gap:6px;margin:4px 0 0;font-size:.75rem;color:var(--ov-muted);overflow-wrap:anywhere}
 .ws-ai-scope-dot{width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
 .ws-ai-close{min-height:30px;padding:4px 10px;border:1px solid var(--ov-line);border-radius:6px;background:#fff;color:var(--ov-muted);font-size:.75rem;font-weight:600;transition:background-color 120ms ease,color 120ms ease}
@@ -16,13 +16,13 @@
 .ws-ai-intro{display:grid;gap:12px}
 .ws-ai-intro p{margin:0;font-size:.8125rem;color:var(--ov-muted);line-height:1.5}
 .ws-ai-suggestions{display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.ws-ai-suggestions button{width:100%;text-align:start;padding:8px 10px;border:1px solid var(--ov-line);border-radius:6px;background:var(--ov-surface);color:var(--navy);font-size:.8125rem;font-weight:500;transition:background-color 120ms ease,border-color 120ms ease}
-.ws-ai-suggestions button:hover:not(:disabled){background:#fff;border-color:var(--blue)}
+.ws-ai-suggestions button{width:100%;text-align:start;min-height:40px;padding:8px 10px;border:1px solid var(--ov-line);border-radius:6px;background:#fff;color:var(--navy);font-size:.8125rem;font-weight:500;transition:background-color 120ms ease,border-color 120ms ease}
+.ws-ai-suggestions button:hover:not(:disabled){background:var(--ov-surface);border-color:var(--blue)}
 .ws-ai-turn{display:grid;gap:6px;padding:10px 12px;border-radius:8px;font-size:.8125rem;line-height:1.5}
 .ws-ai-turn.is-user{background:var(--ov-blue-50);color:var(--navy);justify-self:end;max-width:100%}
 .ws-ai-turn.is-user p{margin:0;color:var(--navy)}
 .ws-ai-turn.is-assistant{background:var(--ov-surface);color:var(--navy)}
-.ws-ai-turn h3{margin:0 0 2px;font-size:.6875rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ov-muted)}
+.ws-ai-turn h3{margin:0 0 4px;font-size:.75rem;font-weight:600;color:var(--ov-muted)}
 .ws-ai-turn ul{margin:0;padding-inline-start:16px;display:grid;gap:3px}
 .ws-ai-citations{margin:0;font-size:.75rem;color:var(--ov-muted)}
 .ws-ai-draft{margin:0;padding:6px 8px;border-inline-start:3px solid var(--blue);background:#fff;font-size:.75rem;color:var(--navy)}
@@ -64,3 +64,5 @@
 .workspace-topbar .ws-ai-trigger{min-height:32px}
 @media(prefers-reduced-motion:reduce){.ws-ai-trigger{transition:none}.ws-ai-trigger:active:not(:disabled){transform:none}}
 .ws-ai-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end;font-size:.75rem}.ws-ai-picker label{display:grid;gap:3px;font-weight:600}.ws-ai-picker input{width:100%;min-width:0;padding:7px 9px;border:1px solid var(--ov-line);border-radius:6px;font:inherit}.ws-ai-picker small,.ws-ai-results,.ws-ai-selected{grid-column:1/-1}.ws-ai-results{max-height:120px;overflow:auto;display:grid;gap:4px}.ws-ai-results button{text-align:left;overflow-wrap:anywhere}.ws-ai-selected{display:flex;flex-wrap:wrap;gap:4px}.ws-ai-selected button{font-size:.75rem;padding:4px 8px}.ws-ai-text-link{border:0;background:none;color:var(--blue);padding:3px 0;text-decoration:underline;text-align:start;overflow-wrap:anywhere}.ws-ai-draft p{margin:4px 0 8px}.ws-ai-draft{border-inline-start:0;border:1px solid var(--ov-line);border-radius:6px;padding:8px}.ws-ai-turn small{color:var(--ov-muted)}.ws-ai-turn{overflow-wrap:anywhere}.ws-ai-composer{max-height:60%;overflow:auto}.ws-ai-picker input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+@media(max-width:720px){.ws-ai-close,.ws-ai-suggestions button,.ws-ai-send{min-height:44px}.ws-ai-intents button{min-height:36px;border-radius:6px}.ws-ai-input textarea{font-size:.875rem}.ws-ai .ws-ai-results button,.ws-ai-picker>button{min-height:44px}.ws-ai-body{padding:16px}.ws-ai-head,.ws-ai-composer{padding:12px 16px}}

@@ -1,5 +1,6 @@
 """Field-level evidence verification for discovered leads (Phase 8)."""
 import re
+import unicodedata
 from urllib.parse import urlsplit
 
 from .contracts import Evidence
@@ -11,7 +12,7 @@ OPTIONAL_FIELDS = (
 
 
 def _norm(value: str) -> str:
-    return re.sub(r'[^a-z0-9]+', ' ', value.lower()).strip()
+    return re.sub(r'[^\w]+', ' ', unicodedata.normalize('NFKC', value).casefold().replace('_',' ')).strip()
 
 
 def _digits(value: str) -> str:
@@ -21,8 +22,13 @@ def _digits(value: str) -> str:
 def _host(url: str | None) -> str:
     if not url:
         return ''
-    host = (urlsplit(url).hostname or '').lower()
-    return host.removeprefix('www.')
+    try:
+        parts = urlsplit(url)
+        if parts.scheme not in ('http', 'https'):
+            return ''
+        return (parts.hostname or '').casefold().removeprefix('www.')
+    except ValueError:
+        return ''
 
 
 def _payload_text(value) -> str:
@@ -39,39 +45,33 @@ def evidence_text(evidence: Evidence) -> str:
     return f'{evidence.excerpt} {_payload_text(evidence.payload)}'
 
 
-def _text_supported(value: str, text: str, threshold: float = 0.6) -> bool:
+def _text_supported(value: str, text: str) -> bool:
     norm_value = _norm(value)
-    if not norm_value:
-        return False
-    norm_text = _norm(text)
-    if norm_value in norm_text:
-        return True
-    tokens = [t for t in norm_value.split() if len(t) >= 3]
-    if not tokens:
-        return False
-    words = set(norm_text.split())
-    return sum(1 for t in tokens if t in words) / len(tokens) >= threshold
+    return bool(norm_value and f' {norm_value} ' in f' {_norm(text)} ')
 
 
 def _name_supported(name: str, text: str) -> bool:
     return _text_supported(name, text)
 
 
-def _website_support(website: str, source_evidence: list[Evidence], all_evidence: list[Evidence]) -> list[str]:
+def _website_support(website: str, name: str, source_evidence: list[Evidence], all_evidence: list[Evidence],
+                     shared_source: bool) -> list[str]:
     host = _host(website)
     if not host:
         return []
-    norm_host = _norm(host)
-    ids = []
-    for e in source_evidence:
-        if _host(e.source_url) == host or norm_host in _norm(evidence_text(e)):
-            ids.append(e.id)
-    if ids:
-        return ids
-    for e in all_evidence:
-        if _host(e.source_url) == host:
-            ids.append(e.id)
-    return ids
+    # A visited host alone is not proof that a different searched business
+    # owns it. Require an explicit link from an unambiguous source, or the
+    # full business name observed on that candidate website itself.
+    linked = re.compile(r'(?<![\w.-])(?:www\.)?' + re.escape(host) + r'(?![\w.-])', re.I)
+    if not shared_source:
+        ids = [e.id for e in source_evidence
+               if _host(e.source_url) == host or linked.search(evidence_text(e))]
+        if ids:
+            return ids
+    source_urls = {e.source_url for e in source_evidence}
+    return [e.id for e in all_evidence
+            if _host(e.source_url) == host and _name_supported(name, evidence_text(e))
+            and not (shared_source and e.source_url in source_urls)]
 
 
 def _field_support(field: str, value: str, evidence: list[Evidence]) -> list[str]:
@@ -79,21 +79,25 @@ def _field_support(field: str, value: str, evidence: list[Evidence]) -> list[str
         digits = _digits(value)
         if len(digits) < 7:
             return []
-        return [e.id for e in evidence if digits in _digits(evidence_text(e))]
+        return [e.id for e in evidence if any(
+            _digits(candidate) == digits for candidate in re.findall(
+                r'(?<!\d)\+?\d[\d ().-]{5,}\d(?!\d)', evidence_text(e)))]
     if field == 'email':
         needle = value.strip().lower()
         if '@' not in needle:
             return []
-        return [e.id for e in evidence if needle in evidence_text(e).lower()]
+        email = re.compile(r'(?<![\w.+-])' + re.escape(needle) + r'(?![\w+-]|\.[\w])', re.I)
+        return [e.id for e in evidence if email.search(evidence_text(e))]
     if field in ('linkedin', 'instagram'):
         allowed = 'linkedin.com' if field == 'linkedin' else 'instagram.com'
         host = _host(value)
         if not value.startswith(('http://', 'https://')) or not (host == allowed or host.endswith('.' + allowed)):
             return []
         needle = value.strip().lower().rstrip('/')
-        return [e.id for e in evidence if needle in evidence_text(e).lower()]
+        social = re.compile(re.escape(needle) + r'/?(?![\w/?&=.%+-])', re.I)
+        return [e.id for e in evidence if social.search(evidence_text(e))]
     if field == 'location':
-        return [e.id for e in evidence if _text_supported(value, evidence_text(e), threshold=0.5)]
+        return [e.id for e in evidence if _text_supported(value, evidence_text(e))]
     if field in ('person', 'role', 'size'):
         return [e.id for e in evidence if _text_supported(value, evidence_text(e))]
     return []
@@ -110,6 +114,17 @@ def verify_leads(final: dict | None, evidence: list[Evidence]) -> tuple[list[Lea
     leads: list[Lead] = []
     rejected = 0
     seen: set[tuple[str, str]] = set()
+    names_by_source: dict[str, set[str]] = {}
+    names_by_host: dict[str, set[str]] = {}
+    for raw in final['leads']:
+        if isinstance(raw, dict) and isinstance(raw.get('name'), str) and isinstance(raw.get('source_url'), str):
+            if not any(_name_supported(raw['name'], evidence_text(e)) for e in by_url.get(raw['source_url'], [])):
+                continue
+            normalized = _norm(raw['name'])
+            names_by_source.setdefault(raw['source_url'], set()).add(normalized)
+            names_by_host.setdefault(_host(raw['source_url']), set()).add(normalized)
+            if isinstance(raw.get('website'), str) and _host(raw['website']):
+                names_by_host.setdefault(_host(raw['website']), set()).add(normalized)
     for raw in final['leads']:
         if not isinstance(raw, dict):
             rejected += 1
@@ -130,16 +145,15 @@ def verify_leads(final: dict | None, evidence: list[Evidence]) -> tuple[list[Lea
         if not source_evidence:
             rejected += 1
             continue
-        if lead.website and not lead.website.startswith(('http://', 'https://')):
+        if lead.website and not _host(lead.website):
             rejected += 1
             continue
         name_ids = [e.id for e in source_evidence if _name_supported(lead.name, evidence_text(e))]
         if not name_ids:
             rejected += 1
             continue
-        website_ids = [e.id for e in source_evidence] if lead.website and _host(lead.website) == _host(lead.source_url) else []
-        if lead.website and not website_ids:
-            website_ids = _website_support(lead.website, source_evidence, evidence)
+        shared_source = len(names_by_source.get(lead.source_url, set())) > 1
+        website_ids = _website_support(lead.website, lead.name, source_evidence, evidence, shared_source) if lead.website else []
         if lead.website and not website_ids:
             rejected += 1
             continue
@@ -149,11 +163,24 @@ def verify_leads(final: dict | None, evidence: list[Evidence]) -> tuple[list[Lea
         }
         if lead.website:
             field_evidence['website'] = website_ids
+        source_host, website_host = _host(lead.source_url), _host(lead.website)
+        related = []
+        for item in evidence:
+            if item.source_url == lead.source_url and not shared_source:
+                related.append(item)
+            elif website_host and _host(item.source_url) == website_host:
+                # A shared directory host is not its listed businesses' site.
+                # For separate pages on that host, require the identity itself.
+                unique_site = len(names_by_host.get(website_host, ())) <= 1
+                if unique_site and not (shared_source and item.source_url == lead.source_url):
+                    related.append(item)
+                elif _name_supported(lead.name, evidence_text(item)) and item.source_url != lead.source_url:
+                    related.append(item)
         for field in OPTIONAL_FIELDS:
             value = getattr(lead, field)
             if not value:
                 continue
-            ids = _field_support(field, value, evidence)
+            ids = _field_support(field, value, related)
             if ids:
                 field_evidence[field] = ids
             else:

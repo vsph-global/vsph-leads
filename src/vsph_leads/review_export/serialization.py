@@ -84,25 +84,40 @@ def serialize(document: dict[str, Any], format: str) -> bytes:
         raise ValueError('Export exceeds byte limit')
     return data
 
+class ExcelCellTooLong(ValueError):
+    """The workbook cannot preserve a cell in Excel's native text limit."""
+
+
 def workbook(rows: list[Any]) -> bytes:
     """Native Open XML spreadsheet, with all untrusted strings as inline text."""
     spreadsheet = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
     rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
     package_rel = 'http://schemas.openxmlformats.org/package/2006/relationships'
 
-    def cell(value: Any, col: int, row: int) -> str:
+    def column(col: int) -> str:
         name = ''
         while col:
             col, digit = divmod(col - 1, 26)
             name = chr(65 + digit) + name
-        ref = name + str(row)
+        return name
+
+    def cell(value: Any, col: int, row: int) -> str:
+        ref = column(col) + str(row)
         if type(value) in (int, float):
             return f'<c r="{ref}" t="n"><v>{value}</v></c>'
         if isinstance(value, bool):
             return f'<c r="{ref}" t="b"><v>{int(value)}</v></c>'
-        value = NULL if value is None else value if isinstance(value, str) else canonical(value)
+        if value is None:
+            value = NULL
+        elif isinstance(value, str):
+            if value.startswith('\\'):
+                value = '\\' + value
+        else:
+            value = canonical(value)
+        if len(value.encode('utf-16-le')) // 2 > 32767:
+            raise ExcelCellTooLong('Some evidence exceeds Excel’s cell limit. Export CSV instead.')
         # XML 1.0 excludes these code points. Never emit a formula element.
-        value = escape(re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]', '�', value))
+        value = escape(re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]', '�', value)).replace('\r', '&#13;')
         return f'<c r="{ref}" t="inlineStr"><is><t xml:space="preserve">{value}</t></is></c>'
 
     sheet_rows = []
@@ -113,12 +128,17 @@ def workbook(rows: list[Any]) -> bytes:
         if size > MAX_EXPORT_BYTES * 4:
             raise ValueError('Export exceeds byte limit')
         sheet_rows.append(content)
+    widths = []
+    for col, heading in enumerate(rows[0], 1):
+        width = min(48, max(14, len(str(heading)) + 3, *(min(48, len(str(row[col - 1])) + 2) for row in rows[1:])))
+        widths.append(f'<col min="{col}" max="{col}" width="{width}" customWidth="1"/>')
+    extent = f'A1:{column(len(rows[0]))}{len(rows)}'
     parts = {
         '[Content_Types].xml': '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
         '_rels/.rels': f'<Relationships xmlns="{package_rel}"><Relationship Id="rId1" Type="{rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>',
         'xl/workbook.xml': f'<workbook xmlns="{spreadsheet}" xmlns:r="{rel}"><sheets><sheet name="Leads" sheetId="1" r:id="rId1"/></sheets></workbook>',
         'xl/_rels/workbook.xml.rels': f'<Relationships xmlns="{package_rel}"><Relationship Id="rId1" Type="{rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
-        'xl/worksheets/sheet1.xml': f'<worksheet xmlns="{spreadsheet}"><sheetData>{"".join(sheet_rows)}</sheetData></worksheet>',
+        'xl/worksheets/sheet1.xml': f'<worksheet xmlns="{spreadsheet}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>{"".join(widths)}</cols><sheetData>{"".join(sheet_rows)}</sheetData><autoFilter ref="{extent}"/></worksheet>',
     }
     result = io.BytesIO()
     with ZipFile(result, 'w', compression=ZIP_DEFLATED) as archive:

@@ -4,6 +4,7 @@ Adapters only translate messages/tools and parse responses. They never execute t
 retry across providers, or fall back to another provider.
 """
 import json
+import math
 import os
 import urllib.error
 import urllib.request
@@ -73,11 +74,18 @@ def _post_json(url: str, headers: dict[str, str], body: dict[str, Any], timeout:
                 raise ProviderError('malformed provider response')
             return result
     except urllib.error.HTTPError as exc:
-        raise ProviderError(f'HTTP {exc.code}') from None
+        # HTTPError carries an open response body. Its raw contents can include
+        # credentials, so don't read them and deterministically release it.
+        with exc:
+            raise ProviderError(f'HTTP {exc.code}') from None
     except urllib.error.URLError as exc:
         raise ProviderError('provider connection error') from None
-    except (TimeoutError, json.JSONDecodeError) as exc:
-        raise ProviderError(type(exc).__name__) from None
+    except TimeoutError:
+        raise ProviderError('TimeoutError') from None
+    except OSError:
+        raise ProviderError('provider connection error') from None
+    except (ValueError, RecursionError):
+        raise ProviderError('malformed provider response') from None
 
 
 def _parse_json_object(text: str) -> dict | None:
@@ -164,7 +172,8 @@ def _gemini_function_call(action: dict[str, Any]) -> dict[str, Any]:
 def _parse_usage(usage: Any) -> dict[str, int]:
     if not isinstance(usage, dict):
         return {}
-    return {k: int(v) for k, v in usage.items() if isinstance(v, (int, float))}
+    return {k: int(v) for k, v in usage.items()
+            if type(v) is int and v >= 0 or type(v) is float and math.isfinite(v) and v >= 0}
 
 
 class OpenAICompatProvider:
@@ -232,15 +241,20 @@ class OpenAICompatProvider:
         try:
             choice = data['choices'][0]
             message = choice['message']
+            if not isinstance(choice, dict) or not isinstance(message, dict):
+                raise TypeError
         except (KeyError, IndexError, TypeError) as exc:
             raise ProviderError('malformed provider response') from exc
         usage = _parse_usage(data.get('usage'))
-        call_id = data.get('id')
-        finish = choice.get('finish_reason') or 'stop'
+        call_id = data.get('id') if isinstance(data.get('id'), str) else None
+        finish = choice.get('finish_reason') if isinstance(choice.get('finish_reason'), str) else 'stop'
         if self.mode == 'native' and message.get('tool_calls'):
+            calls = message['tool_calls']
+            if not isinstance(calls, list) or not all(isinstance(c, dict) and isinstance(c.get('function'), dict) for c in calls):
+                raise ProviderError('malformed provider tool calls')
             actions = []
-            for call in message['tool_calls']:
-                fn = call.get('function') or {}
+            for call in calls:
+                fn = call['function']
                 args = fn.get('arguments')
                 if isinstance(args, str):
                     try:
@@ -250,6 +264,8 @@ class OpenAICompatProvider:
                 actions.append(ActionProposal(tool=str(fn.get('name') or ''), args=args if isinstance(args, dict) else {}))
             return ModelResponse(actions=actions, usage=usage, provider_call_id=call_id, finish_reason=finish)
         text = message.get('content') or ''
+        if not isinstance(text, str):
+            raise ProviderError('malformed provider content')
         if self.mode == 'json':
             obj = _parse_json_object(text)
             if obj is not None:
@@ -322,11 +338,13 @@ class GeminiProvider:
         try:
             candidate = data['candidates'][0]
             parts = candidate['content']['parts']
+            if not isinstance(candidate, dict) or not isinstance(parts, list) or not all(isinstance(p, dict) for p in parts):
+                raise TypeError
         except (KeyError, IndexError, TypeError) as exc:
             raise ProviderError('malformed or blocked provider response') from exc
         usage = _parse_usage(data.get('usageMetadata'))
-        call_id = data.get('responseId')
-        finish = candidate.get('finishReason') or 'STOP'
+        call_id = data.get('responseId') if isinstance(data.get('responseId'), str) else None
+        finish = candidate.get('finishReason') if isinstance(candidate.get('finishReason'), str) else 'STOP'
         if finish in ('MALFORMED_FUNCTION_CALL', 'SAFETY', 'BLOCKED', 'RECITATION', 'MAX_TOKENS'):
             raise ProviderError(f'provider finish reason: {finish}')
         actions, texts = [], []

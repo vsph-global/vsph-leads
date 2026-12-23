@@ -1,0 +1,39 @@
+# Local lead-generation handoff — TCT-025
+
+**Date:** 2026-12-23 · **Branch:** `feat/local-product-completion` on ThunderKhan/vsph-leads
+**Disposition:** Ready for local handoff and user acceptance on the tested branch; **not** a production deployment or claim of live-provider availability.
+
+## Scope and integration
+
+This branch combines the fork's main (`d6ce664`), Hardik's live discovery integration (`a8cb740`) and product completion/polish branch (`3a440d8`). It preserves existing data and migrations. The product scope is discovering, inspecting, saving, comparing and exporting leads on a user's own computer, not campaign management. Campaign navigation and launch affordances have been removed from the main UI; historical data and backend contracts remain intact. No background campaign worker is required to find real leads.
+
+- Discover now has a clear live-search entry, source-backed business details, optional research-readiness ordering by available observed details (not a sales score), selection, local saves, stored search and side-by-side comparison.
+- Settings contains model selection and BYOK credentials; explicit searches use the selected provider only. Supported adapters are described in README. The existing local provider and source service need to be available. No external call is made merely by browsing or starting the workspace.
+- Model outputs are validated against public source evidence. Unsupported fields are omitted, and optional communication/contact fields cannot borrow evidence from unrelated businesses; shared listings are treated conservatively. This is not independent verification of ownership or contactability.
+- Homepage checks are explicit, bounded HTTP/HTTPS observations for a saved candidate website. They report status and static HTML metadata, not rendered accessibility, a guarantee of website quality, or an opportunity score.
+- Native CSV and actual .xlsx export support selected/displayed live and stored results, with explicit public-contact inclusion, source links, safe spreadsheet values, and no outreach. A saved reviewed-opportunity export retains its displayed review snapshot. The existing recorded ranking/assessment tools are labeled as recorded/sample evidence, not live sales predictions.
+- The obsolete standalone discovery experiment is retired in favor of the Discover workflow. No keys, fixtures masquerading as real companies, private databases, or local build artifacts are published.
+- The local assistant provides evidence-backed stored summaries, comparison and explicit research draft handoff; it does not silently make provider calls. Knowledge save/apply is one local action. A2UI remains optional and not required for the core flow.
+
+## Verification evidence
+
+Tested on Linux, Python 3.12, the locked frontend and Python dependencies, Chromium. No live public-search or model-provider requests made; browser acceptance used actual compiled UI + real ASGI routes + deterministic external adapter fixtures.
+
+- Fresh temporary SQLite initialization and `npm run dev`: Vite and backend both healthy, empty real workspace and provider-not-configured state, both child processes cleaned up.
+- TypeScript and Vite production build passed. Bundle-size warning is nonblocking for the local app.
+- Broad offline regression before the final quality pass: 473 passed, one platform-dependent skip, including the one loopback test rerun successfully without the environment's SOCKS proxy. Focused final regressions followed the changed paths.
+- End-to-end compiled-browser acceptance: BYOK through Settings → live runtime fixture → sourced lead and unsupported lead/field rejection → CSV and real OpenXML .xlsx downloaded and parsed → explicit local save → persisted source field provenance → rate-limit retains prior results → explicit homepage check. No outbound browser traffic.
+- Final quality pass: 28 responsive rendered states (320, 390, 768, 1440 CSS px), keyboard/focus, labels, no horizontal overflow, no accidental external browser requests; 10 Discover/search/compare/recorded browser tests; final mobile assistant, company dossier, Overview and Knowledge flows pass.
+- Export quality: 24 backend + six client tests; independent spreadsheet reader opened both generators' workbooks, preserved cell types, line breaks, literal null marker and safe formula text; freeze/filter and widths checked. Reviewed opportunity Chromium download pass.
+- Provider/runtime quality: 87 targeted passes and one Windows-only skip on intermediate pass; 53 final provider/runtime/live/experiment tests pass. Removed repeat tool-schema generation and incidental evidence DB writes, corrected complete tool-response contracts, sanitized errors and resource closure. No live test/provider spends.
+- Public lookup, source-evidence association, homepage and flow: 55 final tests pass (including real offline browser redirect/subresource behavior, private-address denial, failed-page evidence rejection, unrelated contact rejection and shared listing ambiguity).
+- Repo-local Impeccable Distill/Polish/Adapt, Charles/Unslop, interface and WCAG guidance applied manually to actual rendered pages; local web-quality HTML audit reported zero issues/warnings. Python architecture, resource-management, performance, security, differential review, test and verification skills applied to changed backend boundaries. No claim that an unavailable design CLI was executed.
+
+## Remaining acceptance and limitations
+
+1. Run README commands on Windows, including the local SearXNG JSON service, and choose a model/provider with the user's own API key (or Ollama). Try one permitted real search. Rate limits, provider model capability, SearXNG network availability, public-site accessibility and operating costs depend on the user's environment. No Windows or live-provider/account/credit verification performed here.
+2. Real leads can be fewer than requested because evidence may be unavailable or ambiguous. Saved business identities and websites are candidate records, not identity/ownership verification. Readiness ordering counts sourced data availability. This local app is not a geographic mapping service and does not invent coordinates.
+3. Ordinary usage has no shared account, admin approvals, attestations or extra confirmation dialogs; keys are server-side and the app remains bound to loopback with basic same-origin/CSRF and validated public network destinations. Do not expose the no-login workspace publicly. No official production security sign-off implied.
+4. Human maintainer checks and accepts this feature branch before any merge. No upstream/main refs altered and no deployment, prospect contact, or paid provider requests. Rollback is switching back to the prior branch; no schema changes in this slice, and the separate local SQLite workspace should be preserved/backed up.
+
+See README for exact setup, launch and verification commands. The published branch tree is compared against the tested local Git tree; use the actual feature-branch HEAD in the final handoff.
