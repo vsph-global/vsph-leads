@@ -66,3 +66,32 @@
 @media(max-width:720px){.ops-diagnostics summary{min-height:44px}}
 
 @media(prefers-reduced-motion:no-preference){.ops-chip{transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease}.ops-field input{transition:border-color 120ms ease,background-color 120ms ease}}
+
+/* Settings is a bounded operator ledger, not full-width dashboard cards. */
+.operations-page{width:100%;max-width:1040px;gap:24px;padding:28px 32px 40px;margin:0}
+.operations-page .ops-card{gap:8px;padding-top:16px}
+.operations-page .provider-settings>header.provider-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.operations-page .provider-settings>header h2{font-size:1.125rem;color:var(--ov-ink)}
+.operations-page .provider-settings>p[role=status]{margin:8px 0;max-width:68ch}
+.operations-page .provider-panel{background:transparent;border:0;padding:16px 0;border-bottom:1px solid var(--ov-line);border-radius:0}
+.operations-page .provider-panel h3{font-size:.875rem;font-weight:600;color:var(--ov-ink);margin:0;padding:8px 0}
+.operations-page .provider-panel form{margin:0;max-width:none}
+.operations-page .provider-panel label{font-size:.8125rem}
+.ops-health-title{justify-content:space-between}
+.ops-checks{display:grid;gap:6px;max-width:none}
+.ops-checks li{padding:4px 0;border:0;gap:2px}
+.ops-check-head{display:flex;justify-content:flex-start;gap:12px;align-items:center;flex-wrap:wrap}
+.ops-check-head strong{font-size:.875rem;font-weight:500;min-width:132px}
+.ops-checks p{padding-left:0;max-width:65ch}
+.ops-diagnostics{padding-top:4px;border:0}
+.ops-diagnostics summary,.ops-backup-disclosure summary{padding:8px 0;min-height:36px;cursor:pointer;font-size:.875rem;color:var(--navy);font-weight:600}
+.ops-diagnostics .ops-worker-check{margin-top:8px}
+.ops-diagnostics dl{margin:12px 0 0;max-width:68ch}
+.ops-backup-disclosure summary{font-size:1.125rem;color:var(--ov-ink)}
+.ops-backup-disclosure>p{font-size:.8125rem;max-width:68ch;color:var(--ov-muted);margin:4px 0 12px}
+.ops-backup-grid{gap:16px;max-width:720px}
+.ops-backup-grid .ops-form+.ops-form{padding-inline-start:16px}
+.operations-page.is-compact{max-width:1040px}
+@media(max-width:720px){.operations-page{padding:20px 16px 32px;gap:20px}.operations-page .ops-card{padding-top:12px}.ops-check-head strong{min-width:0}.ops-diagnostics summary,.ops-backup-disclosure summary{min-height:44px;padding:12px 0}.ops-backup-grid .ops-form+.ops-form{padding-inline-start:0}.operations-page .provider-panel h3{padding:0 0 6px}}
+
+.operations-page .provider-ledger .provider-panel form{max-width:540px}

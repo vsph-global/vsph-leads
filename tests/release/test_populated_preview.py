@@ -60,8 +60,12 @@ def test_populated_preview_routes_and_isolation(tmp_path):
                         expect(page.get_by_role('heading',name='Service catalog',exact=True)).to_be_visible()
                         expect(page.get_by_text('Current version v2',exact=True)).to_be_visible()
                     else:
-                        expect(page.get_by_role('region',name='Model provider settings')).to_be_visible()
+                        panel=page.get_by_role('region',name='AI connection')
+                        expect(panel).to_be_visible()
+                        expect(panel.get_by_role('button',name='Inspect connection',exact=True)).to_be_visible()
+                        expect(panel.get_by_label('Provider',exact=True)).to_be_hidden()
                         expect(page.get_by_role('heading',name='System health',exact=True)).to_be_visible()
+                        expect(page.get_by_role('button',name='Backup now',exact=True)).to_be_hidden()
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,slug)
                     assert page.evaluate("""()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return new Set(ids).size===ids.length}"""),(width,slug)
                     if width in (390,1440):

@@ -177,7 +177,7 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             live.get_by_role('button', name='Open provider settings', exact=True).click()
 
             # Actual settings form, no provider metadata discovery or preflight.
-            panel = page.get_by_role('region', name='Model provider settings')
+            panel = page.get_by_role('region', name='AI connection')
             expect(panel).to_be_visible()
             panel.get_by_label('Provider', exact=True).select_option('groq')
             expect(panel.get_by_label('Credential source')).to_have_count(0)
@@ -190,7 +190,10 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             expect(panel.get_by_label('API key', exact=True)).not_to_be_visible()
             panel.get_by_label('Model ID', exact=True).fill(MODEL)
             panel.get_by_role('button', name='Save model', exact=True).click()
-            expect(panel.get_by_text('Provider and model saved. Connection not tested.', exact=True)).to_be_visible()
+            expect(panel.get_by_text('Connection not tested.', exact=True)).to_be_visible()
+            expect(panel.get_by_role('button',name='Edit connection',exact=True)).to_be_focused()
+            expect(panel.get_by_role('button',name='Test connection',exact=True)).to_be_enabled()
+            expect(panel.get_by_label('Model ID',exact=True)).to_be_hidden()
             settings = api.get('/api/provider-settings')
             assert settings.is_success and KEY not in settings.text
             assert not providers and not searches

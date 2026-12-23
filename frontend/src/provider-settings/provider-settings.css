@@ -22,3 +22,33 @@
 .provider-settings>header{margin-bottom:12px}.provider-settings>p.provider-current{font-size:.875rem;line-height:1.5;margin:0 0 4px}.provider-columns{margin-top:12px}.provider-panel p.provider-key-status{font-size:.875rem;line-height:1.45;margin:4px 0;color:var(--ov-muted,var(--muted))}.provider-panel .provider-key-actions{margin:0 0 4px}.provider-panel .provider-disconnect{display:inline-flex;margin-top:8px;align-items:center}.provider-panel .provider-model-actions{margin-top:4px}.provider-panel .provider-advanced{margin-top:12px}.provider-panel .provider-advanced p{font-size:.8125rem;line-height:1.45;margin:8px 0}.provider-panel :is(input:not([type=checkbox]),select){min-height:42px}.provider-panel .provider-actions button{min-height:40px;white-space:normal}.provider-panel :is(.provider-key-actions,.provider-model-actions) button{flex:0 1 auto}@media(max-width:680px){.provider-panel :is(.provider-key-actions,.provider-model-actions) button{flex:1;min-width:128px;min-height:44px;width:auto}.provider-panel .provider-disconnect{min-height:44px}}
 
 @media(max-width:680px){.provider-panel :is(.provider-key-actions,.provider-model-actions){align-items:stretch}.provider-panel :is(.provider-key-actions,.provider-model-actions) button{font-size:.875rem;padding:8px 12px}}
+
+/* The connection is an at-rest summary with explicit, task-focused editing. */
+.provider-settings{max-width:none;color:var(--ov-ink,var(--navy))}
+.provider-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px 24px;border-block:1px solid var(--ov-line,var(--border));padding:12px 0}
+.provider-summary dl{display:grid;gap:10px;margin:0;min-width:0}
+.provider-summary dl>div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:start;min-width:0}
+.provider-summary dt,.provider-summary dd{margin:0;font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
+.provider-summary dt{font-weight:500;color:var(--ov-muted,var(--muted))}.provider-summary dd{font-weight:500;color:var(--ov-ink,var(--navy))}
+.provider-summary dd strong{font-weight:600}
+.provider-summary .provider-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.provider-settings button:not(.provider-text-action){font-size:.875rem;min-height:38px;padding:8px 12px}
+.provider-status{font-size:.8125rem;color:var(--ov-muted,var(--muted));margin:8px 0}
+.provider-ledger{border-top:1px solid var(--ov-line,var(--border));margin-top:12px;display:grid;max-width:none}
+.provider-ledger .provider-panel{display:grid;grid-template-columns:144px minmax(0,1fr);gap:8px 20px;align-items:start;min-width:0;max-width:none}
+.provider-ledger .provider-panel>h3{grid-column:1;grid-row:1}
+.provider-ledger .provider-panel>:not(h3){grid-column:2;max-width:540px;width:100%;min-width:0}
+.provider-ledger .provider-panel>button{justify-self:start;width:auto;margin:0}
+.provider-ledger .provider-panel form{display:grid;gap:6px}
+.provider-ledger .provider-panel :is(input:not([type=checkbox]),select){font-size:.875rem;min-height:40px;padding:8px 10px}
+.provider-ledger .provider-panel .provider-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.provider-ledger .provider-panel .provider-actions button{width:auto;flex:0 1 auto;min-width:0}
+.provider-ledger .provider-panel .provider-advanced button[type=submit]{justify-self:start;width:auto}
+.provider-management,.provider-advanced{margin:4px 0 0;border-top:1px solid var(--ov-line,var(--border));padding-top:8px}
+.provider-management summary,.provider-advanced summary{cursor:pointer;font-size:.8125rem;font-weight:600;color:var(--navy);padding:5px 0}
+.provider-management .provider-key-actions{margin:6px 0}
+.provider-management .provider-disconnect{margin:4px 0}
+@media(max-width:800px){.provider-summary{grid-template-columns:minmax(0,1fr)}.provider-summary .provider-actions{justify-content:flex-start}}
+@media(max-width:720px){.provider-ledger .provider-panel{grid-template-columns:minmax(0,1fr);gap:8px}.provider-ledger .provider-panel>h3,.provider-ledger .provider-panel>:not(h3){grid-column:1;grid-row:auto}.provider-summary dl>div{grid-template-columns:90px minmax(0,1fr);gap:8px}.provider-settings button:not(.provider-text-action),.provider-ledger .provider-panel :is(input:not([type=checkbox]),select){min-height:44px}.provider-ledger .provider-panel .provider-actions button,.provider-summary .provider-actions button{flex:1 1 auto;min-width:120px;width:auto}.provider-management summary,.provider-advanced summary{min-height:44px;padding:12px 0}.provider-ledger .provider-panel .provider-text-action{min-height:44px}}
+
+.provider-summary{grid-template-columns:minmax(0,1fr) minmax(0,280px)}.provider-summary-controls{display:grid;align-content:start;gap:8px;min-width:0}.provider-summary-controls .provider-status{margin:0;line-height:1.45}.provider-summary .provider-actions{justify-content:flex-start}@media(max-width:800px){.provider-summary{grid-template-columns:minmax(0,1fr)}}

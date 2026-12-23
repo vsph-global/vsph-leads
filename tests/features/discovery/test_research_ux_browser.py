@@ -195,6 +195,8 @@ def test_settings_health_is_independent_of_backup_and_no_schedules(workspace, he
     else:
         expect(page.get_by_role('alert').filter(has_text='Health check unavailable.')).to_be_visible(timeout=30_000)
         expect(button(page,'Retry status')).to_be_visible()
+    expect(button(page,'Backup now')).to_be_hidden()
+    page.get_by_text('Backup and restore',exact=True).click()
     expect(button(page,'Backup now')).to_be_enabled()
     expect(button(page,'Validate and stage restore')).to_be_disabled()
     assert 'schedules' not in operations

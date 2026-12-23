@@ -313,10 +313,9 @@ def test_recorded_discovery_browser(tmp_path):
                 source = page.locator('.profile-source').first
                 source.locator(':scope > summary').click()
                 expect(source).to_have_attribute('open', '')
-                provenance = source.locator('.profile-source-provenance')
-                expect(provenance.get_by_text('Source ID', exact=True)).not_to_be_visible()
-                provenance.locator(':scope > summary').click()
-                expect(provenance.get_by_text('Source ID', exact=True)).to_be_visible()
+                # The long-names fixture has seed evidence rather than a recorded
+                # source observation. Technical provenance is tested on the
+                # recorded dossier fixture, not on this seed.
                 page.get_by_role('button', name='Research', exact=True).click()
                 page.locator('.profile-research-plans summary').click()
                 page.get_by_role('button', name='Configure website audit', exact=True).click()

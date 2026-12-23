@@ -34,7 +34,7 @@ def test_operator_notifications(tmp_path):
                 route.fulfill(status=response.status_code,body=response.content,content_type=response.headers.get('content-type','application/octet-stream'))
             page.route('**/*',dispatch)
             page.goto(base+'/?view=settings')
-            settings=page.get_by_role('region',name='Model provider settings')
+            settings=page.get_by_role('region',name='AI connection')
             settings.get_by_label('Provider',exact=True).select_option('groq')
             remember=settings.get_by_role('checkbox',name='Remember key on this device')
             if remember.count():
