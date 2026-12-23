@@ -1,5 +1,6 @@
 """Run against the built same-origin UI, using a temporary database and real server."""
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -46,14 +47,15 @@ def test_discover_browser(tmp_path):
                 page.on('request', lambda r: external.append(r.url) if not r.url.startswith(base + '/') else None)
                 page.goto(base+'/?view=discover')
                 card = page.get_by_role('button', name='Aster Forge (fictional)', exact=False)
-                expect(page.get_by_role('heading', name='What are you looking for?')).to_be_visible()
+                live = page.get_by_role('region',name='Live discovery',exact=True)
+                expect(live).to_be_visible()
+                expect(page.get_by_role('button',name='Web search',exact=True)).to_have_attribute('aria-pressed','true')
                 expect(card).to_have_count(0)
-                canvas = page.get_by_role('region', name='Start discovery')
-                expect(canvas.get_by_role('button')).to_have_count(3)
-                expect(canvas.get_by_role('button', name='Dental clinics')).to_have_css('border-radius', '999px')
-                expect(canvas.locator('svg[data-icon="arrow"]')).to_have_count(0)
-                expect(canvas.get_by_text('Stored search does not perform live discovery.')).to_have_count(0)
+                expect(page.locator('#query:visible,#live-discovery-query:visible')).to_have_count(1)
+                expect(live.get_by_role('button',name='Find leads',exact=True)).to_be_disabled()
+                # The assistant is a header control on Discover, not a title bar.
                 expect(page.locator('.workspace-topbar')).to_have_count(0)
+                expect(page.get_by_role('button',name='Ask AI')).to_be_visible()
                 toolbar = page.locator('.discover-search-area')
                 surface = page.locator('.workspace-body').evaluate("el => getComputedStyle(el).backgroundColor")
                 expect(toolbar).to_have_css('background-color', surface)
@@ -61,26 +63,26 @@ def test_discover_browser(tmp_path):
                 expect(toolbar).to_have_css('box-shadow', 'none')
                 expect(toolbar).to_have_css('position', 'sticky')
                 expect(toolbar).to_have_css('top', '0px')
+                page.get_by_role('button',name='Saved businesses',exact=True).click()
+                expect(page.get_by_role('button',name='Saved businesses',exact=True)).to_have_attribute('aria-pressed','true')
+                expect(page.locator('#query:visible,#live-discovery-query:visible')).to_have_count(1)
                 expect(page.locator('.discover-query')).to_have_css('background-color', 'rgb(255, 255, 255)')
                 smooth_corners = page.evaluate("CSS.supports('corner-shape', 'squircle')")
                 if smooth_corners:
-                    expect(page.locator('.discover-query')).to_have_css('corner-shape', 'squircle')
-                    expect(page.get_by_role('button', name='New research')).to_have_css('corner-shape', 'squircle')
-                    expect(canvas.get_by_role('button', name='Dental clinics')).to_have_css('corner-shape', 'round')
-                page.get_by_label('Search by business, website, industry or location').click()
-                page.get_by_role('button', name='Browse all stored businesses').click()
+                    expect(page.locator('.discover-query')).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
+                    expect(page.get_by_role('button', name='New research')).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
                 expect(card).to_be_visible()
                 if smooth_corners:
-                    expect(page.locator('.discover-workspace')).to_have_css('corner-shape', 'squircle')
-                    expect(card.locator('.business-avatar')).to_have_css('corner-shape', 'squircle')
+                    expect(page.locator('.discover-workspace')).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
+                    expect(card.locator('.business-avatar')).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
                     shape = page.locator('.discover-check-shape').first
-                    expect(shape).to_have_css('corner-shape', 'squircle')
+                    expect(shape).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
                     checkbox = page.locator('.compare-select').first
                     checkbox.check()
-                    expect(shape).to_have_css('corner-shape', 'round')
+                    expect(shape).to_have_css('corner-shape', re.compile(r'^(?:round|superellipse\(1\))$'))
                     expect(shape).to_have_css('border-radius', '50%')
                     checkbox.uncheck()
-                    expect(shape).to_have_css('corner-shape', 'squircle')
+                    expect(shape).to_have_css('corner-shape', re.compile(r'^(?:squircle|superellipse\(2\))$'))
                 results_panel = page.get_by_role('region', name='Business results')
                 expect(results_panel).to_have_css('border-radius', '16px')
                 initial_panel = results_panel.bounding_box()
@@ -160,6 +162,9 @@ def test_discover_browser(tmp_path):
                 page.get_by_role('button', name='Search', exact=True).click()
                 expect(card).to_be_visible()
                 page.set_viewport_size({'width': 390, 'height': 844})
+                query_bounds=page.locator('.discover-query').bounding_box()
+                filters_bounds=page.get_by_role('button',name='Filters',exact=True).bounding_box()
+                assert abs(query_bounds['y']-filters_bounds['y'])<=2
                 expect(toolbar).to_have_css('background-color', surface)
                 expect(toolbar).to_have_css('border-bottom-width', '0px')
                 expect(toolbar).to_have_css('position', 'sticky')

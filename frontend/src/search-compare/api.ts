@@ -1,3 +1,4 @@
+import {liveSourceDetails,type LiveSourceDetails} from '../discovery/api';
 export type Sort = 'name' | 'city' | 'industry' | 'country';
 export type WebsiteStatus = 'candidate_unverified' | 'not_discovered';
 export type WebsiteResolution = WebsiteStatus | 'ambiguous';
@@ -29,6 +30,7 @@ export interface CompanySummary {
   industry: string | null; city: string | null; region: string | null;
   country: string | null; source_observation_count: number; evidence_count: number; attributions: string[];
   source_attributions: string[]; eligibility: Eligibility; latest_audit: LatestAudit | null;
+  latest_live_details?:LiveSourceDetails|null; latest_live_source_url?:string|null; latest_live_observed_at?:string|null;
 }
 export interface SummaryPage {
   items: CompanySummary[]; total: number; limit: number; offset: number; as_of: string;
@@ -85,7 +87,8 @@ function summary(value: unknown): value is CompanySummary {
     nullable(value.industry) && nullable(value.city) && nullable(value.region) && nullable(value.country) &&
     count(value.source_observation_count) && count(value.evidence_count) && stringList(value.attributions) &&
     stringList(value.source_attributions) &&
-    eligibility(value.eligibility) && (value.latest_audit === null || latestAudit(value.latest_audit));
+    eligibility(value.eligibility) && (value.latest_audit === null || latestAudit(value.latest_audit)) &&
+    (value.latest_live_details==null||liveSourceDetails(value.latest_live_details)) && (value.latest_live_source_url==null||text(value.latest_live_source_url)) && (value.latest_live_observed_at==null||time(value.latest_live_observed_at));
 }
 
 export async function searchStored(q: string, filters: Filters, offset: number,

@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from .contracts import ExportConfirmation, ExportRequest
 from .service import StalePreview
+from .serialization import ExcelCellTooLong
 
 router = APIRouter(prefix='/api/exports', tags=['review-export'])
 NO_STORE = {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}
@@ -17,6 +18,8 @@ def preview(spec: ExportRequest, request: Request):
         return JSONResponse(result, headers=NO_STORE)
     except LookupError as exc:
         raise HTTPException(404, detail='No matching stored selection') from exc
+    except ExcelCellTooLong as exc:
+        raise HTTPException(409, detail={'code': 'excel_cell_limit', 'message': 'Some evidence exceeds Excel’s cell limit. Export CSV instead.'}) from exc
     except ValueError as exc:
         raise HTTPException(409, detail='Export preview rejected; check scope, bounds and stored evidence') from exc
     except SQLAlchemyError as exc:
@@ -31,6 +34,8 @@ def generate(spec: ExportConfirmation, request: Request):
             **NO_STORE, 'Content-Disposition': f'attachment; filename="{result.filename}"'})
     except StalePreview as exc:
         raise HTTPException(409, detail={'code': 'stale_preview', 'message': 'Refresh the export preview'}) from exc
+    except ExcelCellTooLong as exc:
+        raise HTTPException(409, detail={'code': 'excel_cell_limit', 'message': 'Some evidence exceeds Excel’s cell limit. Export CSV instead.'}) from exc
     except ValueError as exc:
         raise HTTPException(409, detail='Export rejected; check confirmation and stored evidence') from exc
     except SQLAlchemyError as exc:

@@ -68,17 +68,16 @@ def test_company_profile_journey(tmp_path):
                 detail = page.get_by_role('region', name='Business detail')
                 expect(detail.get_by_role('heading', name=seed['business_name'])).to_be_focused()
                 dossier = detail.get_by_role('group', name='Dossier section')
-                with page.expect_response(lambda r: r.url == base + '/api/operations/health' and r.status == 200):
-                    dossier.get_by_role('button', name='Operations', exact=True).click()
-                expect(detail.get_by_role('heading', name='Local operations')).to_be_visible()
-                assert 'section=Operations' in page.url
-                dossier.get_by_role('button', name='Intelligence', exact=True).click()
+                expect(dossier.get_by_role('button', name='Operations', exact=True)).to_have_count(0)
+                expect(dossier.get_by_role('button', name='Settings', exact=True)).to_have_count(0)
+                expect(detail.get_by_role('button', name='Backup now')).to_have_count(0)
+                expect(page.get_by_role('button', name='Workspace Settings')).to_be_visible()
                 detail.get_by_text('Record details', exact=True).click()
                 expect(detail.get_by_text(company['id'], exact=True)).to_be_visible()
                 detail.get_by_text('Record details', exact=True).click()
                 expect(detail.get_by_text('Synthetic operator fixture', exact=True)).to_be_visible()
                 detail.get_by_role('button', name='Evidence', exact=True).click()
-                detail.locator('.profile-source').first.locator('summary').click()
+                detail.locator('.profile-source').first.locator(':scope > summary').click()
                 expect(detail.get_by_text(company['evidence'][0]['id'], exact=True)).to_be_visible()
                 expect(detail.get_by_text(seed['source_url'], exact=True)).to_be_visible()
                 assert detail.get_by_role('link').count() == 0
@@ -124,7 +123,11 @@ def test_company_profile_journey(tmp_path):
                 detail.get_by_role('button', name='Evidence', exact=True).click()
                 obs = recorded['source_details']['observations']
                 for source in detail.locator('.profile-source').all():
-                    source.locator('summary').click()
+                    source.locator(':scope > summary').click()
+                    expect(source.get_by_text('Observed business name',exact=True)).to_be_visible()
+                    technical = source.locator('.profile-source-provenance')
+                    expect(technical).not_to_have_attribute('open', '')
+                    technical.locator(':scope > summary').click()
                 for o in obs:
                     expect(detail.get_by_text(o['id'], exact=True)).to_be_visible()
                 expect(detail.get_by_text('Unverified recorded observation', exact=True)).to_have_count(len(obs))

@@ -1,0 +1,13 @@
+# Local provider credentials; never commit these.
+.env
+__pycache__/
+*.egg-info/
+.env.*
+!.env.example
+.venv/
+node_modules/
+dist/
+.pytest_cache/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm

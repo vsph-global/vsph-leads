@@ -167,7 +167,8 @@ def test_provider_http_error_becomes_provider_error(monkeypatch):
             io.BytesIO(json.dumps({'error': {'message': 'rate limited'}}).encode()),
         )
 
-    monkeypatch.setattr('urllib.request.urlopen', fake_urlopen)
+    from types import SimpleNamespace
+    monkeypatch.setattr('urllib.request.build_opener', lambda *a: SimpleNamespace(open=fake_urlopen))
     provider = OpenAICompatProvider('m', 'https://api.test/chat', 'secret')
 
     with pytest.raises(ProviderError, match='HTTP 429'):
@@ -236,3 +237,22 @@ def test_gemini_malformed_function_call_raises(monkeypatch):
     provider = GeminiProvider('gemini-test', 'https://gemini.test/v1beta/models', 'secret')
     with pytest.raises(ProviderError, match='MALFORMED_FUNCTION_CALL'):
         provider.complete(request())
+
+@pytest.mark.parametrize(('adapter','payload'), [
+    ('openai', {'choices':[{'message':'invalid secret diagnostic'}]}),
+    ('openai', {'choices':[{'message':{'tool_calls':['invalid secret diagnostic']}}]}),
+    ('openai', {'choices':[{'message':{'content':{'secret':'diagnostic'}}}]}),
+    ('gemini', {'candidates':[{'content':{'parts':['invalid secret diagnostic']}}]}),
+])
+def test_malformed_provider_shapes_report_bounded_error(adapter, payload, monkeypatch):
+    monkeypatch.setattr('vsph_leads.agent_runtime.providers._post_json', lambda *a, **k:payload)
+    provider = build_provider(adapter, {'OPENAI_API_KEY':'fixture', 'GEMINI_API_KEY':'fixture'})
+    with pytest.raises(ProviderError, match='malformed') as error:
+        provider.complete(request())
+    assert 'secret' not in str(error.value)
+
+
+def test_provider_usage_ignores_nonfinite_external_numbers(monkeypatch):
+    data = {'choices':[{'message':{'content':'{"leads":[]}'}}], 'usage':{'completion_tokens':5,'bad':float('nan'),'overflow':float('inf')}}
+    monkeypatch.setattr('vsph_leads.agent_runtime.providers._post_json',lambda *a, **k:data)
+    assert build_provider('openai', {'OPENAI_API_KEY':'fixture'}).complete(request()).usage == {'completion_tokens':5}

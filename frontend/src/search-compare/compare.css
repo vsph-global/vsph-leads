@@ -1,0 +1,31 @@
+/* A resizable detail pane, not the viewport, determines the reading layout. */
+.compare-viewport{container:comparison / inline-size;min-width:0}
+.compare-scroll{max-width:100%;overflow-x:auto;border-block:1px solid var(--ov-line,var(--border))}
+.compare-scroll:focus-visible{outline:2px solid var(--ov-blue-500,var(--blue));outline-offset:2px}
+.compare-matrix{width:100%;min-width:calc(8rem + var(--business-count)*9.5rem);border-collapse:collapse;table-layout:fixed;text-align:start;font-size:14px;line-height:1.45}
+.compare-matrix :is(th,td){padding:10px 12px;vertical-align:top;overflow-wrap:anywhere;text-align:start}
+.compare-matrix thead{background:var(--ov-surface,#f7f8fa)}
+.compare-matrix thead th:first-child{width:8rem}
+.compare-matrix tbody th{font-weight:500;color:var(--ov-muted,var(--muted))}
+.compare-matrix tr+tr,.compare-matrix tbody tr:first-child{border-block-start:1px solid var(--ov-line,var(--border))}
+.compare-matrix .compare-business-key{display:none}
+.compare-matrix .compare-actions{display:flex;gap:6px;flex-wrap:wrap}
+.compare-matrix .compare-actions button{padding:4px 8px;min-height:32px;font-size:13px}
+@container comparison (max-width:32rem){
+  .compare-matrix,.compare-matrix tbody,.compare-matrix tr,.compare-matrix tbody th{display:block;width:100%;min-width:0}
+  .compare-matrix thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .compare-matrix tbody tr{padding-block:10px}
+  .compare-matrix tbody tr:first-child{border-block-start:0}
+  .compare-matrix tbody th{color:var(--ov-ink,var(--navy));font-weight:600;padding:0 0 4px}
+  .compare-matrix td{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:baseline;gap:12px;padding:4px 0}
+  .compare-matrix .compare-business-key{display:block;font-size:13px;color:var(--ov-muted,var(--muted))}
+}
+@media(pointer:coarse){.compare-matrix .compare-actions button{min-height:44px}}
+
+.discover-intent .compare-top{justify-content:flex-start}
+.compare-note{font-size:13px;color:var(--ov-muted);margin:8px 0 12px}
+.compare-advanced{margin:0 0 12px;min-height:40px}
+.compare-value small{display:block;color:var(--ov-muted);font-size:12px;margin-top:4px}
+.compare-link{color:var(--ov-blue-700);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+
+.compare-advanced[aria-expanded=true]{background:var(--ov-blue-100);color:var(--ov-blue-900)}

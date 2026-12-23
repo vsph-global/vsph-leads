@@ -9,7 +9,7 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 
 from .adapters import Provider, ProviderFailure
-from .service import SettingsService, Source, Status
+from .service import Mode, SettingsService, Source, Status
 
 
 class SafeRoute(APIRoute):
@@ -24,7 +24,7 @@ class SafeRoute(APIRoute):
             except RequestValidationError:
                 return failure(422, 'invalid_input')
             except ProviderFailure as exc:
-                status = {'request_rejected': 422, 'local_policy': 403, 'execution_denied': 403,
+                status = {'request_rejected': 422, 'invalid_model_id': 422, 'local_policy': 403, 'execution_denied': 403,
                           'model_not_found': 404, 'credential_store_unavailable': 503,
                           'service_unavailable': 503}.get(exc.code, 409)
                 return failure(status, exc.code)
@@ -45,6 +45,11 @@ class Configure(Input):
     provider: Provider
     credential_source: Source | None = None
     endpoint: Annotated[str, StringConstraints(max_length=256)] | None = None
+    tool_mode: Mode | None = None
+
+
+class Activate(Input):
+    provider: Provider
 
 
 class Credential(Input):
@@ -73,7 +78,12 @@ def status(request: Request):
 
 @router.put('', response_model=Status)
 def configure(data: Configure, request: Request):
-    return service(request).configure(data.provider, credential_source=data.credential_source, endpoint=data.endpoint)
+    return service(request).configure(data.provider, credential_source=data.credential_source, endpoint=data.endpoint, tool_mode=data.tool_mode)
+
+
+@router.post('/activate', response_model=Status)
+def activate(data: Activate, request: Request):
+    return service(request).activate(data.provider)
 
 
 @router.post('/clear', response_model=Status)

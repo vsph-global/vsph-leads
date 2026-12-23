@@ -82,9 +82,9 @@ def test_review_queue_persists_after_reopen(tmp_path):
                 review.get_by_label('Reason (required)').fill('Supported navigation finding.')
                 review.get_by_role('button', name='Record Approved').click()
                 current = review.locator('div:has(> h4:has-text("Current review"))')
-                expect(current.get_by_text('approved', exact=True)).to_be_visible(timeout=10000)
+                expect(current.get_by_text('Approved', exact=True)).to_be_visible(timeout=10000)
                 expect(current.get_by_text('Supported navigation finding.', exact=True)).to_be_visible()
-                expect(review.get_by_role('listitem').filter(has_text='approved')).to_be_visible()
+                expect(review.get_by_role('listitem').filter(has_text='Approved')).to_be_visible()
                 assert review_rows(db) == 1
 
                 page.close()
@@ -98,7 +98,7 @@ def test_review_queue_persists_after_reopen(tmp_path):
                 detail.get_by_role('button', name='Review', exact=True).click()
                 review = detail.get_by_role('region', name='Review queue')
                 current = review.locator('div:has(> h4:has-text("Current review"))')
-                expect(current.get_by_text('approved', exact=True)).to_be_visible(timeout=10000)
+                expect(current.get_by_text('Approved', exact=True)).to_be_visible(timeout=10000)
                 expect(current.get_by_text('operator', exact=True)).to_be_visible()
                 assert review_rows(db) == 1
 

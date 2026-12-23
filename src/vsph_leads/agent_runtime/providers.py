@@ -4,6 +4,7 @@ Adapters only translate messages/tools and parse responses. They never execute t
 retry across providers, or fall back to another provider.
 """
 import json
+import math
 import os
 import urllib.error
 import urllib.request
@@ -15,6 +16,14 @@ TIMEOUT = 60
 MAX_TOKENS = 2048
 
 PROVIDERS: dict[str, dict[str, Any]] = {
+    'openai': {
+        'kind': 'openai', 'url': 'https://api.openai.com/v1/chat/completions',
+        'model': 'gpt-4.1-mini', 'key_env': 'OPENAI_API_KEY',
+    },
+    'ollama': {
+        'kind': 'openai', 'url': 'http://127.0.0.1:11434/v1/chat/completions',
+        'model': '', 'key_env': None,
+    },
     'groq': {
         'kind': 'openai', 'url': 'https://api.groq.com/openai/v1/chat/completions',
         'model': 'openai/gpt-oss-20b', 'key_env': 'GROQ_API_KEY',
@@ -52,20 +61,31 @@ def _post_json(url: str, headers: dict[str, str], body: dict[str, Any], timeout:
         headers={'Content-Type': 'application/json', 'User-Agent': 'vsph-agent-runtime/0.1', **headers},
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode('utf-8'))
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args, **kwargs):
+                raise ProviderError('provider redirect rejected')
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+        with opener.open(req, timeout=timeout) as resp:
+            raw = resp.read(2_000_001)
+            if len(raw) > 2_000_000:
+                raise ProviderError('provider response too large')
+            result = json.loads(raw.decode('utf-8'))
+            if not isinstance(result, dict):
+                raise ProviderError('malformed provider response')
+            return result
     except urllib.error.HTTPError as exc:
-        detail = ''
-        try:
-            payload = json.loads(exc.read().decode('utf-8', 'replace'))
-            detail = str(payload.get('error', {}).get('message', ''))[:200]
-        except Exception:
-            pass
-        raise ProviderError(f'HTTP {exc.code}: {detail}'.strip()) from exc
+        # HTTPError carries an open response body. Its raw contents can include
+        # credentials, so don't read them and deterministically release it.
+        with exc:
+            raise ProviderError(f'HTTP {exc.code}') from None
     except urllib.error.URLError as exc:
-        raise ProviderError(f'connection error: {exc.reason}') from exc
-    except (TimeoutError, json.JSONDecodeError) as exc:
-        raise ProviderError(f'{type(exc).__name__}: {exc}') from exc
+        raise ProviderError('TimeoutError' if isinstance(exc.reason, TimeoutError) else 'provider connection error') from None
+    except TimeoutError:
+        raise ProviderError('TimeoutError') from None
+    except OSError:
+        raise ProviderError('provider connection error') from None
+    except (ValueError, RecursionError):
+        raise ProviderError('malformed provider response') from None
 
 
 def _parse_json_object(text: str) -> dict | None:
@@ -152,7 +172,8 @@ def _gemini_function_call(action: dict[str, Any]) -> dict[str, Any]:
 def _parse_usage(usage: Any) -> dict[str, int]:
     if not isinstance(usage, dict):
         return {}
-    return {k: int(v) for k, v in usage.items() if isinstance(v, (int, float))}
+    return {k: int(v) for k, v in usage.items()
+            if type(v) is int and v >= 0 or type(v) is float and math.isfinite(v) and v >= 0}
 
 
 class OpenAICompatProvider:
@@ -220,15 +241,20 @@ class OpenAICompatProvider:
         try:
             choice = data['choices'][0]
             message = choice['message']
+            if not isinstance(choice, dict) or not isinstance(message, dict):
+                raise TypeError
         except (KeyError, IndexError, TypeError) as exc:
             raise ProviderError('malformed provider response') from exc
         usage = _parse_usage(data.get('usage'))
-        call_id = data.get('id')
-        finish = choice.get('finish_reason') or 'stop'
+        call_id = data.get('id') if isinstance(data.get('id'), str) else None
+        finish = choice.get('finish_reason') if isinstance(choice.get('finish_reason'), str) else 'stop'
         if self.mode == 'native' and message.get('tool_calls'):
+            calls = message['tool_calls']
+            if not isinstance(calls, list) or not all(isinstance(c, dict) and isinstance(c.get('function'), dict) for c in calls):
+                raise ProviderError('malformed provider tool calls')
             actions = []
-            for call in message['tool_calls']:
-                fn = call.get('function') or {}
+            for call in calls:
+                fn = call['function']
                 args = fn.get('arguments')
                 if isinstance(args, str):
                     try:
@@ -238,6 +264,8 @@ class OpenAICompatProvider:
                 actions.append(ActionProposal(tool=str(fn.get('name') or ''), args=args if isinstance(args, dict) else {}))
             return ModelResponse(actions=actions, usage=usage, provider_call_id=call_id, finish_reason=finish)
         text = message.get('content') or ''
+        if not isinstance(text, str):
+            raise ProviderError('malformed provider content')
         if self.mode == 'json':
             obj = _parse_json_object(text)
             if obj is not None:
@@ -259,6 +287,8 @@ class GeminiProvider:
         self.api_key = api_key
         self.mode = mode
         self.system = system
+        self.timeout = TIMEOUT
+        self.max_tokens = MAX_TOKENS
 
     def _contents(self, request: ModelRequest) -> list[dict[str, Any]]:
         contents: list[dict[str, Any]] = []
@@ -291,7 +321,7 @@ class GeminiProvider:
     def complete(self, request: ModelRequest) -> ModelResponse:
         body: dict[str, Any] = {
             'contents': self._contents(request),
-            'generationConfig': {'temperature': 0, 'maxOutputTokens': MAX_TOKENS},
+            'generationConfig': {'temperature': 0, 'maxOutputTokens': self.max_tokens},
         }
         system = self.system
         if self.mode == 'json':
@@ -304,15 +334,17 @@ class GeminiProvider:
                 'parameters': _gemini_schema(t.input_schema),
             } for t in request.tools]}]
         url = f'{self.url}/{self.model}:generateContent'
-        data = _post_json(url, {'x-goog-api-key': self.api_key}, body)
+        data = _post_json(url, {'x-goog-api-key': self.api_key}, body, timeout=self.timeout)
         try:
             candidate = data['candidates'][0]
             parts = candidate['content']['parts']
+            if not isinstance(candidate, dict) or not isinstance(parts, list) or not all(isinstance(p, dict) for p in parts):
+                raise TypeError
         except (KeyError, IndexError, TypeError) as exc:
             raise ProviderError('malformed or blocked provider response') from exc
         usage = _parse_usage(data.get('usageMetadata'))
-        call_id = data.get('responseId')
-        finish = candidate.get('finishReason') or 'STOP'
+        call_id = data.get('responseId') if isinstance(data.get('responseId'), str) else None
+        finish = candidate.get('finishReason') if isinstance(candidate.get('finishReason'), str) else 'STOP'
         if finish in ('MALFORMED_FUNCTION_CALL', 'SAFETY', 'BLOCKED', 'RECITATION', 'MAX_TOKENS'):
             raise ProviderError(f'provider finish reason: {finish}')
         actions, texts = [], []
@@ -354,12 +386,17 @@ def build_provider(
         raise ValueError(f'unknown provider: {name}')
     cfg = PROVIDERS[name]
     env = env if env is not None else os.environ
-    key = env.get(cfg['key_env'])
+    key = env.get(cfg['key_env']) if cfg['key_env'] else 'ollama-local'
+    if name == 'openrouter' and not key:
+        key = env.get('OPENROUTER_API_KEY')
     if not key:
         raise ValueError(f'missing {cfg["key_env"]}')
     if key.lower().startswith(('your-', 'your_')) or 'placeholder' in key.lower():
         raise ValueError(f'{cfg["key_env"]} is a placeholder; set a real key in .env')
     model = model or cfg['model']
+    from ..provider_settings.adapters import valid_model_id
+    if not valid_model_id(name, model):
+        raise ValueError('A valid model ID is required.')
     if cfg['kind'] == 'gemini':
         return GeminiProvider(model, cfg['url'], key, mode=mode, system=system)
     return OpenAICompatProvider(

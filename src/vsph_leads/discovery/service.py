@@ -80,6 +80,51 @@ class DiscoveryService:
             row = connection.execute(select(self.companies).where(self.companies.c.id == company_id)).one()
             return ImportResult(created=created, business=self._read(connection, row))
 
+    def import_live(self, run_id: str, query: str, provider: str, model: str, leads: list[dict]) -> list[str]:
+        """Persist only server-owned, verified live results selected by the user.
+
+        Stable identity is tied to name and source, not fuzzy merging across
+        domains. The exact observed fields and their public source links are
+        recorded as live observations, not synthetic contact verification.
+        """
+        source_id = 'live_public_web_v1'
+        result = {'query': query, 'policy_version': 'live-public-v1', 'provider': provider, 'model': model}
+        company_ids = []
+        with self.engine.connect() as connection:
+            connection.exec_driver_sql('BEGIN IMMEDIATE')
+            try:
+                connection.execute(insert(self.runs).values(id=run_id,
+                    result_json=json.dumps(result, sort_keys=True)).on_conflict_do_nothing(index_elements=['id']))
+                for lead in leads:
+                    name = lead['name'].strip()
+                    source_url = lead['source_url']
+                    external_id = stable_id('live-business', name.casefold(), source_url)
+                    company_id = stable_id('source-company', source_id, external_id)
+                    record_id = stable_id('source-record', source_id, external_id)
+                    payload = dict(external_id=external_id, business_name=name, website_url=lead.get('website'),
+                        source_url=source_url, observed_at=lead['observed_at'],
+                        attribution='Live public-web research (field evidence checked)',
+                        industry=None, city=None, region=None, country=None, alias_of=None,
+                        website_hint_status='candidate_unverified' if lead.get('website') else 'not_discovered',
+                        live_details={**{k: lead[k] for k in ('location', 'phone', 'email', 'person', 'role',
+                            'linkedin', 'instagram', 'size') if lead.get(k)}, 'field_sources': lead['field_sources']})
+                    connection.execute(insert(self.companies).values(id=company_id, business_name=name,
+                        website_url=lead.get('website')).on_conflict_do_nothing(index_elements=['id']))
+                    connection.execute(insert(self.records).values(id=record_id, source_id=source_id,
+                        external_id=external_id, company_id=company_id).on_conflict_do_nothing(index_elements=['id']))
+                    observation_id = stable_id('source-observation', record_id, run_id, payload)
+                    connection.execute(insert(self.observations).values(id=observation_id, record_id=record_id,
+                        run_id=run_id, payload_json=json.dumps(payload, sort_keys=True), observed_at=lead['observed_at'],
+                        resolution_note='Live result saved by operator; identity unresolved')
+                        .on_conflict_do_nothing(index_elements=['id']))
+                    if company_id not in company_ids:
+                        company_ids.append(company_id)
+                connection.commit()
+            except BaseException:
+                connection.rollback()
+                raise
+        return company_ids
+
     def discover(self, request: SourceRequest) -> SourceResult:
         with self.engine.connect() as connection:
             connection.exec_driver_sql('BEGIN IMMEDIATE')
@@ -167,14 +212,27 @@ class DiscoveryService:
             row = connection.execute(select(self.companies).where(self.companies.c.id == company_id)).one_or_none()
             return self._read(connection, row) if row is not None else None
 
+    def live_text_match(self, company_column, q: str):
+        """Match actual observed location/contact text without assigning inferred facets."""
+        records, observations = self.records, self.observations
+        fields = ('location', 'phone', 'email', 'person', 'role', 'linkedin', 'instagram', 'size')
+        return (select(records.c.id)
+                .select_from(records.join(observations, records.c.id == observations.c.record_id))
+                .where(records.c.company_id == company_column,
+                       records.c.source_id == 'live_public_web_v1',
+                       or_(*(func.json_extract(observations.c.payload_json, '$.live_details.' + field)
+                             .icontains(q.strip(), autoescape=True) for field in fields)))
+                .correlate(company_column.table).exists())
+
     def search(self, q: str = '', limit: int = 50, offset: int = 0) -> CompanyPage:
         if not 1 <= limit <= 100 or not 0 <= offset <= 10000 or len(q) > 200:
             raise ValueError('Search bounds exceeded')
         c = self.companies.c
         query = select(self.companies)
         if q.strip():
-            query = query.where(or_(*(column.icontains(q.strip(), autoescape=True)
-                                     for column in (c.business_name, c.website_url, c.industry, c.city, c.region, c.country))))
+            query = query.where(or_(self.live_text_match(c.id, q),
+                *(column.icontains(q.strip(), autoescape=True)
+                  for column in (c.business_name, c.website_url, c.industry, c.city, c.region, c.country))))
         with self.engine.connect() as connection:
             connection.exec_driver_sql('BEGIN')
             total = connection.execute(select(func.count()).select_from(query.subquery())).scalar_one()

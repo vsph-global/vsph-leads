@@ -30,7 +30,7 @@ export async function saveReview(company:string,opportunityId:string,disposition
     body:JSON.stringify({disposition,reason,operator})});
   if(!r.ok)throw new Error('Review not recorded.');
   const value:unknown=await r.json();
-  if(!reviewRead(value,company))throw new Error('Invalid or foreign review response.');
+  if(!reviewRead(value,company)||value.opportunity_id!==opportunityId)throw new Error('Invalid or foreign review response.');
   return value;
 }
 export async function getReview(company:string,opportunityId:string,signal:AbortSignal):Promise<ReviewRead|null>{
@@ -38,7 +38,7 @@ export async function getReview(company:string,opportunityId:string,signal:Abort
   if(r.status===404)return null;
   if(!r.ok)throw new Error('Review unavailable.');
   const value:unknown=await r.json();
-  if(!reviewRead(value,company))throw new Error('Invalid or foreign review response.');
+  if(!reviewRead(value,company)||value.opportunity_id!==opportunityId)throw new Error('Invalid or foreign review response.');
   return value;
 }
 export {dispositions};

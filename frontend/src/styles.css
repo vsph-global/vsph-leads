@@ -22,9 +22,15 @@
   :where(.workspace-shell, .workspace-shell *) {
     corner-shape: squircle;
   }
-  /* Capsules, checked circles and quantitative tracks retain their geometry. */
+  /* Capsules, native checks, circular indicators, branding and quantitative
+     tracks retain their existing geometry. Rounded rectangular avatars still
+     receive the same enhancement as ordinary cards. */
   :where(.workspace-shell) :is(
-    .discover-arrival-ideas button,
+    img, svg, input[type="checkbox"], input[type="radio"],
+    .workspace-scope-dot, .ws-ai-scope-dot, .app-toast-mark,
+    .ws-ai-intents button, .ws-ai-trigger, .ops-chip,
+    .discover-arrival-ideas button, .discover-arrival-more button,
+    .live-filter-chips button, .discover-splitter > span,
     .compare-select:checked + .discover-check-shape,
     .rank-coverage,
     .ov-coverage, .ov-coverage span,
@@ -34,3 +40,8 @@
     corner-shape: round;
   }
 }
+
+/* Source, evidence and navigation links share the same keyboard treatment as
+   controls. This leaves native anchoring/navigation intact. */
+:where(.workspace-shell) a{text-underline-offset:3px}
+:where(.workspace-shell) a:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:3px}

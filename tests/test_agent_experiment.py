@@ -17,7 +17,24 @@ FIXTURE = json.loads((Path(__file__).parent.parent / 'prototypes/agent-runtime/e
 def client(tmp_path):
     db = tmp_path / 'agent.sqlite3'
     initialize(db)
-    return TestClient(create_app(db), base_url=BASE)
+    return TestClient(create_app(db), base_url=BASE, client=('127.0.0.1', 54321))
+
+
+def enable_runtime(monkeypatch):
+    monkeypatch.setenv('VSPH_LIVE_DISCOVERY_LOCAL_ENABLED', '1')
+    monkeypatch.setenv('VSPH_LIVE_DISCOVERY_EGRESS_ISOLATED', '1')
+    monkeypatch.setenv('VSPH_GROQ_FREE_PLAN_CONFIRMED', '1')
+    monkeypatch.setenv('GROQ_API_KEY', 'fixture-only')
+    monkeypatch.setenv('GEMINI_API_KEY', 'fixture-only')
+
+
+def test_experiment_cannot_run_without_provider_key(tmp_path, monkeypatch):
+    monkeypatch.setenv('GEMINI_API_KEY', '')
+    with client(tmp_path) as c:
+        token = c.get('/api/session').json()['csrf_token']
+        r = c.post('/experiment/agent/api/search', json={'query': 'dental clinics', 'provider': 'gemini'},
+                   headers={'Origin': BASE, 'X-CSRF-Token': token})
+    assert r.status_code == 503
 
 
 def test_experiment_page_assets_and_csp(tmp_path):
@@ -48,6 +65,7 @@ def test_experiment_api_requires_csrf_and_validates(tmp_path):
 
 
 def test_experiment_api_returns_flow_result(tmp_path, monkeypatch):
+    enable_runtime(monkeypatch)
     now = '2026-12-17T00:00:00Z'
     fake = FlowResult(
         status='completed', provider='fake', model='fake-model', steps=2, tool_calls=1, elapsed_ms=5,
@@ -76,6 +94,7 @@ def test_experiment_api_returns_flow_result(tmp_path, monkeypatch):
 
 
 def test_experiment_api_reports_provider_error_visibly(tmp_path, monkeypatch):
+    enable_runtime(monkeypatch)
     from vsph_leads.agent_runtime.contracts import ProviderError
 
     class FailingProvider:
@@ -94,7 +113,7 @@ def test_experiment_api_reports_provider_error_visibly(tmp_path, monkeypatch):
     assert response.status_code == 200
     body = response.json()
     assert body['status'] == 'failed'
-    assert 'provider_error' in body['reason'] and '429' in body['reason']
+    assert body['reason'] == 'provider_rate_limited'
     assert body['leads'] == []
 
 

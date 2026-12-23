@@ -99,3 +99,21 @@ def test_browser_guard_and_wrapper(monkeypatch):
 def test_browser_denies_private_url():
     result = browser_tool(PageBrowser()).handler(type('A', (), {'url': 'http://localhost/'})())
     assert result.status == 'denied'
+
+
+def test_search_page_uses_bounded_searxng_parameter(monkeypatch):
+    import io
+    from types import SimpleNamespace
+    from urllib.parse import parse_qs, urlsplit
+    from vsph_leads.agent_runtime.search import SearxngSearch
+    seen = []
+    def open_response(req, **kwargs):
+        seen.append(parse_qs(urlsplit(req.full_url).query))
+        return io.BytesIO(b'{"results":[{"title":"Page two","url":"https://page-two.test/","content":"Fixture"}]}')
+    monkeypatch.setattr('urllib.request.build_opener', lambda *a:SimpleNamespace(open=open_response))
+    result = search_tool(SearxngSearch()).handler(SearchArgs(query='fixture clinics',page=2))
+    assert result.data['page']==2
+    assert seen[0]=={'q':['fixture clinics'],'format':['json'],'pageno':['2']}
+    assert result.evidence[0].source_url=='https://page-two.test/'
+    with pytest.raises(Exception):
+        SearchArgs(query='fixture clinics',page=6)

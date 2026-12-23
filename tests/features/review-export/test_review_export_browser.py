@@ -7,6 +7,8 @@ import sqlite3
 import subprocess
 import sys
 import time
+from zipfile import ZipFile
+from xml.etree import ElementTree as ET
 
 import httpx
 import pytest
@@ -46,7 +48,7 @@ def test_export_panel_download_and_focus(tmp_path):
         for _ in range(100):
             assert server.poll() is None
             try:
-                if httpx.get(BASE + '/api/companies', timeout=.2).status_code == 200:
+                if httpx.get(BASE + '/api/companies', timeout=.2, trust_env=False).status_code == 200:
                     break
             except httpx.HTTPError:
                 pass
@@ -72,36 +74,48 @@ def test_export_panel_download_and_focus(tmp_path):
                 page.keyboard.press('Enter')
                 expect(panel.get_by_role('heading', name='Export stored opportunities')).to_be_focused()
                 expect(panel.get_by_text('1 selected (limit 50)')).to_be_visible(timeout=10000)
-                contact = panel.get_by_label('Include assessment-linked public business contact values in preview')
+                contact = panel.get_by_label('Include assessment-linked public business contacts')
                 expect(contact).not_to_be_checked()
-                panel.get_by_role('button', name='Preview export').click()
-                expect(panel.get_by_role('heading', name='Confirm preview — 1 opportunities')).to_be_visible(timeout=10000)
-                expect(panel.get_by_text('Contact values excluded', exact=False)).to_be_visible()
                 page.screenshot(path=str(tmp_path / 'export-desktop.png'), full_page=True)
                 with page.expect_download() as download:
-                    panel.get_by_role('button', name='Confirm and download CSV').click()
+                    panel.get_by_role('button', name='Download CSV').click()
                 download.value.save_as(str(tmp_path / 'download.csv'))
                 rows = list(csv.DictReader(io.StringIO((tmp_path/'download.csv').read_text(encoding='utf-8-sig'))))
                 assert len(rows) == 1 and rows[0]['opportunity_id'] == op['id']
                 assert rows[0]['human_review'] == 'approved' and rows[0]['contacts_json'] == r'\N'
                 page.set_viewport_size({'width': 390, 'height': 844})
-                panel.get_by_label('Format').select_option('json')
+                panel.get_by_label('Format').select_option('xlsx')
+                # Keep the native control next to its own text at narrow widths.
+                for control in panel.locator('input[type=radio], input[type=checkbox]').all():
+                    if control.is_visible():
+                        box = control.bounding_box()
+                        label_box = control.locator('..').bounding_box()
+                        assert box['width'] <= 20 and box['height'] <= 20
+                        assert abs(box['x'] - label_box['x']) <= 4
                 contact.check()
                 panel.get_by_role('button', name='Preview export').click()
-                generate = panel.get_by_role('button', name='Confirm and download JSON')
-                expect(generate).to_be_disabled(timeout=10000)
-                panel.get_by_label('I confirm including these supported public business contacts in the file').check()
+                expect(panel.get_by_role('heading', name='Export preview — 1 opportunities')).to_be_visible(timeout=10000)
+                generate = panel.get_by_role('button', name='Download XLSX')
                 expect(generate).to_be_enabled()
                 page.screenshot(path=str(tmp_path / 'export-narrow.png'), full_page=True)
                 with page.expect_download() as download:
                     generate.click()
-                download.value.save_as(str(tmp_path / 'download.json'))
-                record = json.loads((tmp_path/'download.json').read_bytes())['records'][0]
-                assert record['assessment_id'] == op['assessment_id'] and record['contacts'] == []
-                panel.get_by_role('button', name='Cancel / close export').click()
+                assert download.value.suggested_filename == 'vsph-opportunities.xlsx'
+                with ZipFile(download.value.path()) as archive:
+                    assert archive.testzip() is None
+                    sheet = ET.fromstring(archive.read('xl/worksheets/sheet1.xml'))
+                ns = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+                cells = [[cell.findtext('x:is/x:t', namespaces=ns) or cell.findtext('x:v', namespaces=ns)
+                          for cell in row] for row in sheet.findall('x:sheetData/x:row', ns)]
+                record = dict(zip(*cells))
+                assert record['assessment_id'] == op['assessment_id'] and record['contacts_json'] == '[]'
+                panel.get_by_role('button', name='Close export panel').click()
                 expect(trigger).to_be_focused()
                 assert not errors and not external
                 assert posts and all(url.startswith(BASE + '/api/exports/') for url in posts)
+                # Direct CSV previews once; explicit XLSX preview must be reused, not silently replaced.
+                assert posts.count(BASE + '/api/exports/preview') == 2
+                assert posts.count(BASE + '/api/exports/generate') == 2
             finally:
                 browser.close()
         assert dump() == before

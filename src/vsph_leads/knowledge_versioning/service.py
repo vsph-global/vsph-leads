@@ -196,27 +196,26 @@ class KnowledgeService:
             return EffectPreview(
                 kind=kind,
                 affected_scope='Stored opportunity assessments and qualification gates.',
-                impact_summary=('Recompute would re-run qualification against the proposed rules '
-                                'and refresh review_state for affected opportunities.') if recompute
-                                else 'No stored opportunity assessments to recompute.',
+                impact_summary=('New stored assessments use the applied rubric. Existing assessments retain their original recorded rubric.') if recompute
+                                else 'New stored assessments use the applied rubric.',
                 recompute_required=recompute)
         if kind == 'service_catalog':
             return EffectPreview(
                 kind=kind,
-                affected_scope='Campaign service mapping and opportunity service fit.',
-                impact_summary='Campaigns would map opportunities to the proposed service catalog on next launch.',
+                affected_scope='Stored service catalog reference.',
+                impact_summary='Saved services are available as a workspace reference. Live discovery does not automatically use this catalog.',
                 recompute_required=False)
         if kind == 'exclusion_rules':
             return EffectPreview(
                 kind=kind,
-                affected_scope='Candidate discovery and opportunity eligibility.',
-                impact_summary='Excluded patterns would filter candidates before audit and qualification stages.',
+                affected_scope='Stored exclusion-rule reference.',
+                impact_summary='Saved exclusion patterns are a workspace reference. Live discovery does not automatically apply these filters.',
                 recompute_required=False)
         if kind == 'targeting_rules':
             return EffectPreview(
                 kind=kind,
-                affected_scope='Candidate discovery scope (sectors, geography, size).',
-                impact_summary='Targeting rules would narrow the discovered candidate set for future campaigns.',
+                affected_scope='Stored targeting-rule reference.',
+                impact_summary='Saved sectors are a workspace reference. Choose your search scope in Discover.',
                 recompute_required=False)
         return EffectPreview(
             kind=kind, affected_scope='Unknown knowledge kind.',

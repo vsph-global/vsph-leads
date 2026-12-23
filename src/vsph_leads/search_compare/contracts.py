@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..http_audit.contracts import Eligibility
 
@@ -55,6 +55,9 @@ class CompanySummary(BaseModel):
     source_attributions: list[str]
     eligibility: Eligibility
     latest_audit: LatestAudit | None
+    latest_live_details: dict | None = Field(default=None, exclude_if=lambda v: v is None)
+    latest_live_source_url: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    latest_live_observed_at: datetime | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class SummaryPage(BaseModel):

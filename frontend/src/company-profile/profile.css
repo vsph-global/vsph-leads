@@ -34,12 +34,12 @@
 .intelligence-snapshot>div{display:grid;gap:4px;padding:0 12px;min-width:0}
 .intelligence-snapshot>div:first-child{padding-left:0}
 .intelligence-snapshot>div+div{border-inline-start:1px solid var(--ov-line,#e4e7ec)}
-.intelligence-snapshot span,.intelligence-eyebrow{font-size:12px;color:var(--ov-muted,var(--muted))}
+.intelligence-snapshot span{font-size:12px;color:var(--ov-muted,var(--muted))}
 .intelligence-snapshot strong{font-size:16px;color:var(--ov-ink,var(--navy));line-height:1.35}
-.intelligence-next{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--ov-blue-50,#f2f9ff);border:1px solid var(--ov-blue-300,#a8cbe9);border-radius:6px;padding:16px}
+.intelligence-next{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--ov-surface,#f7f8fa);border:1px solid var(--ov-line,#e4e7ec);border-radius:8px;padding:16px}
 .intelligence-next>div{flex:1;min-width:160px}
 .intelligence-next h3,.intelligence-brief h3{margin:0;font-size:15px}
-.intelligence-next h3{font-size:17px;margin-top:4px}
+.intelligence-next h3{font-size:17px;margin:0}
 .intelligence-next p{margin:4px 0 0;font-size:13px}
 .intelligence-next button{display:flex;gap:8px;align-items:center;min-height:40px}
 .intelligence-next button svg{width:16px;height:16px}
@@ -79,3 +79,63 @@
 .omega-profile .profile-location{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%}
 .omega-profile .profile-location svg{width:13px;height:13px;flex:none}
 .omega-profile .profile-location>span{min-width:0;overflow-wrap:anywhere}
+.profile-live-details{border-top:1px solid var(--ov-line,var(--border));padding:14px 0;margin:14px 0}.profile-live-details>p,.live-website-check>p{color:var(--ov-muted,var(--muted));font-size:13px;line-height:1.5}.profile-live-details details{border:1px solid var(--ov-line,var(--border));border-radius:8px;padding:10px;margin:8px 0}.profile-live-details summary{cursor:pointer;font-weight:600;font-size:13px;overflow-wrap:anywhere}.profile-live-field{display:contents}.profile-live-field dd{overflow-wrap:anywhere}.profile-live-field small,.profile-live-field small span{display:block;color:var(--ov-muted,var(--muted));font-size:12px;line-height:1.4;overflow-wrap:anywhere}.profile-live-field small span{margin-top:3px}.profile-live-source{overflow-wrap:anywhere;font-size:12px;color:var(--ov-muted,var(--muted))}
+
+.omega-profile .profile-location{line-height:1.5}.omega-profile .profile-status{font-size:12px;line-height:1.5}.omega-profile .profile-identity>button{min-height:40px}.intelligence-next p{max-width:58ch;line-height:1.5}.profile-decision-actions button{min-height:40px}
+@container(max-width:480px){.omega-profile .profile-identity>button{min-height:44px}.intelligence-next button,.profile-decision-actions button{min-height:44px}}
+
+.profile-public-link{color:var(--ov-blue-700,var(--blue));text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.profile-research-plans summary{cursor:pointer;color:var(--ov-muted);font-size:13px;margin:8px 0}
+
+/* Preview uses the dossier's existing operating surfaces and typography. */
+.preview-dossier-banner{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:12px;color:var(--ov-muted,var(--muted));padding:8px 0;border-bottom:1px solid var(--ov-line,var(--border))}
+.preview-dossier-banner svg{width:16px;height:16px;flex:none}
+.preview-dossier{display:grid;gap:16px;min-width:0}
+.preview-dossier header h3,.preview-dossier h4{margin:0}
+.preview-dossier header p{margin:4px 0 0;color:var(--ov-muted,var(--muted));font-size:13px;line-height:1.5}
+.preview-dossier .profile-facts{margin:0;font-size:13px}
+.preview-dossier .intelligence-snapshot strong{font-variant-numeric:tabular-nums}
+.preview-dossier-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--ov-line,var(--border));min-width:0}
+.preview-dossier-rows li{padding:12px 0;border-bottom:1px solid var(--ov-line,var(--border));min-width:0}
+.preview-dossier-row-heading{display:flex;align-items:baseline;gap:8px 12px;justify-content:space-between;flex-wrap:wrap}
+.preview-dossier-row-heading strong{font-size:14px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.preview-dossier-row-heading svg{width:16px;height:16px;color:var(--ov-muted,var(--muted))}
+.preview-dossier-rows p{font-size:13px;line-height:1.5;margin:4px 0}
+.preview-dossier-source,.preview-dossier-rows time,.preview-dossier-label,.preview-dossier-state{font-size:12px;color:var(--ov-muted,var(--muted));overflow-wrap:anywhere}
+.preview-dossier-label{display:block;margin-bottom:4px}
+.preview-dossier-state{font-weight:600;white-space:nowrap}
+.preview-dossier-state[data-state=Review]{color:var(--warning-text,var(--navy))}
+.preview-dossier-actions{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.preview-dossier-actions small{font-size:12px;color:var(--ov-muted,var(--muted))}
+.preview-dossier-actions button{min-height:40px}
+.preview-dossier details summary{cursor:pointer;min-height:32px;display:list-item;line-height:1.5}
+.preview-dossier details summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@container(max-width:360px){.preview-dossier-actions button{min-height:44px}}
+
+/* Shared evidence/review: facts before implementation identity. */
+.omega-profile .profile-source-body .profile-evidence-facts{grid-template-columns:minmax(100px,1fr) minmax(0,2fr);gap:8px 16px;font-size:13px}
+.profile-source-body .profile-evidence-facts dd{min-width:0;overflow-wrap:anywhere}
+.omega-profile .profile-source-body>p{margin:12px 0;color:var(--ov-muted);font-size:13px;line-height:1.5}
+.omega-profile .profile-source-provenance{border-top:1px solid var(--ov-line);margin-top:10px;padding-top:8px}
+.omega-profile .profile-source-provenance>summary{display:list-item;min-height:32px;line-height:32px;padding:0;cursor:pointer;color:var(--ov-muted);font-size:12px}
+.omega-profile .profile-source-provenance>summary:focus-visible,.profile-research-plans>summary:focus-visible{outline:2px solid var(--ov-blue-500,var(--blue));outline-offset:2px;border-radius:4px}
+.omega-profile .profile-source-provenance[open]>summary{margin-bottom:8px}
+.omega-profile .profile-review{display:grid;gap:16px;min-width:0}
+.omega-profile .profile-review h3,.omega-profile .profile-review h4,.omega-profile .profile-review p{margin:0}
+.profile-review-intro{font-size:13px;line-height:1.5;color:var(--ov-muted)}
+.profile-review-current,.profile-review-form{display:grid;gap:12px;padding-block:12px;border-block-start:1px solid var(--ov-line)}
+.profile-review-current .profile-facts{margin:0;font-size:13px;gap:8px 12px}
+.profile-review-field{display:grid;gap:6px;font-size:13px;font-weight:500}
+.profile-review-field input,.profile-review-field select{width:100%;min-width:0;max-width:100%;min-height:40px}
+.profile-review-form>button{justify-self:start;min-height:40px}
+.profile-review-history{list-style:none;padding:0;margin:0;min-width:0;border-top:1px solid var(--ov-line)}
+.profile-review-history li{padding:12px 0;border-bottom:1px solid var(--ov-line);display:grid;gap:4px}
+.profile-review-history-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.profile-review-history-heading time,.profile-review-history small{font-size:12px;color:var(--ov-muted)}
+.profile-review-history li p{font-size:13px;line-height:1.5}
+.profile-review-history li .profile-source-provenance{border:0;padding:0;margin:0}
+@container(max-width:480px){.omega-profile .profile-source-body .profile-evidence-facts{grid-template-columns:1fr;gap:4px}.profile-evidence-facts dd{margin-bottom:8px}.profile-review-form>button{min-height:44px}.profile-review-field input,.profile-review-field select{min-height:44px}}
+.profile-review-form{grid-template-columns:minmax(140px,1fr) minmax(0,2fr);max-width:720px}
+.profile-review-form>:is(h4,button,p){grid-column:1/-1}
+.profile-review-field select{font:inherit;border:1px solid var(--border);border-radius:4px;padding:8px;color:var(--ov-ink);background:var(--paper,#fff)}
+@container(max-width:480px){.profile-review-form{grid-template-columns:1fr}}

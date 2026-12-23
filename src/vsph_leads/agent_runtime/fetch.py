@@ -1,8 +1,4 @@
 """fetch_page and extract_page tools with SSRF guard and bounded artifacts (Phase 3)."""
-import ipaddress
-import socket
-import urllib.error
-import urllib.request
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
@@ -12,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .contracts import Evidence, ToolResult
 from .runtime import Tool
+from .net import get_public, resolve_public
 
 MAX_BYTES = 500_000
 MAX_TEXT = 8_000
@@ -19,31 +16,8 @@ MAX_LINKS = 50
 
 
 def validate_public_url(url: str) -> None:
-    """Reject non-HTTP(S), credentialed and non-global addresses before any fetch."""
-    parts = urlsplit(url)
-    if parts.scheme not in ('http', 'https') or not parts.hostname:
-        raise ValueError('only http(s) URLs with a host are allowed')
-    if parts.username is not None or parts.password is not None:
-        raise ValueError('credentialed URLs are not allowed')
-    try:
-        infos = socket.getaddrinfo(
-            parts.hostname, parts.port or (443 if parts.scheme == 'https' else 80),
-            proto=socket.IPPROTO_TCP,
-        )
-    except socket.gaierror as exc:
-        raise ValueError('host resolution failed') from exc
-    for info in infos:
-        ip = ipaddress.ip_address(info[4][0])
-        if not ip.is_global:
-            raise ValueError('non-public address blocked')
-
-
-class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
-    max_redirections = 3
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        validate_public_url(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+    """Reject non-public targets; real transport also pins and checks the peer."""
+    resolve_public(url)
 
 
 class _TextParser(HTMLParser):
@@ -89,19 +63,14 @@ class PageFetcher:
         self.max_bytes = max_bytes
 
     def _http_fetch(self, url: str) -> tuple[int, str, str, bytes, bool]:
-        req = urllib.request.Request(url, headers={'User-Agent': 'vsph-agent-runtime/0.1'})
-        opener = urllib.request.build_opener(_GuardedRedirect)
-        try:
-            with opener.open(req, timeout=20) as resp:
-                raw = resp.read(self.max_bytes + 1)
-                truncated = len(raw) > self.max_bytes
-                return resp.status, resp.headers.get_content_type(), resp.geturl(), raw[:self.max_bytes], truncated
-        except urllib.error.HTTPError as exc:
-            return exc.code, 'text/html', url, b'', False
+        response = get_public(url, max_bytes=self.max_bytes)
+        content_type = response.headers.get('content-type', 'text/html')
+        return response.status, content_type, response.url, response.body, response.truncated
 
     def fetch(self, url: str) -> dict:
         validate_public_url(url)
         status, content_type, final_url, raw, truncated = self._fetch(url)
+        validate_public_url(final_url)
         charset = 'utf-8'
         if 'charset=' in content_type:
             content_type, charset = (s.strip() for s in content_type.split('charset=', 1))
@@ -118,6 +87,8 @@ class PageFetcher:
         artifact = self.artifacts.get(artifact_id)
         if artifact is None:
             raise KeyError('unknown artifact')
+        if artifact['status'] != 200 or not artifact['content_type'].lower().startswith(('text/html','application/xhtml+xml','text/plain')):
+            raise ValueError('No successful text page to extract')
         parser = _TextParser()
         parser.feed(artifact['body'])
         text = ' '.join(' '.join(parser.parts).split())[:MAX_TEXT]
@@ -157,7 +128,7 @@ def fetch_tool(fetcher: PageFetcher) -> Tool:
         now = datetime.now(timezone.utc)
         evidence = [Evidence(
             id=uuid4().hex, tool='fetch_page', source_url=artifact['url'],
-            excerpt=artifact['body'][:300], observed_at=now,
+            excerpt='Retrieved public page (HTTP 200)', observed_at=now,
             payload={'artifact_id': artifact['id'], 'status': artifact['status']},
         )] if artifact['status'] == 200 else []
         return ToolResult(
@@ -181,6 +152,8 @@ def extract_tool(fetcher: PageFetcher) -> Tool:
             page = fetcher.extract(args.artifact_id)
         except KeyError:
             return ToolResult(status='error', error='unknown artifact')
+        except ValueError:
+            return ToolResult(status='error', error='No successful text page to extract')
         now = datetime.now(timezone.utc)
         evidence = [Evidence(
             id=uuid4().hex, tool='extract_page', source_url=page['url'], excerpt=page['text'],

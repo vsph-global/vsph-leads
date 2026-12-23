@@ -225,3 +225,71 @@ def test_campaign_contact_uses_exact_immutable_observation_not_current_view(engi
         with engine.begin() as conn:
             conn.execute(text('DELETE FROM contact_run_snapshots WHERE run_id=:id'), {'id': run})
     assert json.loads(confirm(service, req, preview).data)['records'] == preview['records']
+
+def test_native_xlsx_contains_safe_typed_cells(engine):
+    from zipfile import ZipFile
+    from xml.etree import ElementTree as ET
+    name = '=HYPERLINK("https://example.invalid", "click") & नमस्ते'
+    op = add(engine, name=name)
+    svc = ExportService(engine)
+    payload = confirm(svc, selected(op, format='xlsx'))
+    assert payload.filename.endswith('.xlsx')
+    assert payload.media_type == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ns = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+    with ZipFile(io.BytesIO(payload.data)) as archive:
+        assert archive.testzip() is None
+        assert 'xl/workbook.xml' in archive.namelist()
+        sheet = ET.fromstring(archive.read('xl/worksheets/sheet1.xml'))
+    assert sheet.findall('.//x:f', ns) == []
+    rows = sheet.findall('x:sheetData/x:row', ns)
+    columns = [cell.findtext('x:is/x:t', namespaces=ns) for cell in rows[0]]
+    cells = dict(zip(columns, rows[1]))
+    assert columns == list(CSV_COLUMNS)
+    assert cells['business_name'].attrib['t'] == 'inlineStr'
+    assert cells['business_name'].findtext('x:is/x:t', namespaces=ns) == name
+    assert cells['score_lower'].attrib['t'] == 'n'
+    assert cells['score_lower'].findtext('x:v', namespaces=ns) == '51.0'
+    assert cells['opportunity_id'].findtext('x:is/x:t', namespaces=ns) == op.id
+    assert cells['contacts_json'].findtext('x:is/x:t', namespaces=ns) == r'\N'
+
+def test_workbook_exact_null_text_crlf_and_usable_header():
+    from zipfile import ZipFile
+    from xml.etree import ElementTree as ET
+    from vsph_leads.review_export.serialization import workbook
+    ns = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+    with ZipFile(io.BytesIO(workbook([['name', 'unknown', 'formula', 'lines'], [r'\N', None, '  @SUM(A1)', 'line\r\nnext']]))) as archive:
+        sheet = ET.fromstring(archive.read('xl/worksheets/sheet1.xml'))
+    row = sheet.findall('x:sheetData/x:row', ns)[1]
+    values = [cell.findtext('x:is/x:t', namespaces=ns) for cell in row]
+    assert values == [r'\\N', r'\N', '  @SUM(A1)', 'line\r\nnext']
+    assert sheet.find('x:sheetViews/x:sheetView/x:pane', ns).get('topLeftCell') == 'A2'
+    assert sheet.find('x:autoFilter', ns).get('ref') == 'A1:D2'
+    assert sheet.findall('.//x:f', ns) == []
+
+
+def test_workbook_rejects_excel_cell_limit_without_truncation():
+    from vsph_leads.review_export.serialization import workbook
+    with pytest.raises(ValueError, match='CSV instead'):
+        workbook([['data'], ['x' * 32768]])
+
+
+def test_fifty_live_results_persist_all_public_observations(engine):
+    """The persistence seam does not reintroduce a smaller model result cap."""
+    from vsph_leads.discovery.service import DiscoveryService
+    discovery = DiscoveryService(engine)
+    leads = []
+    for i in range(50):
+        url = f'https://example.test/business/{i}'
+        leads.append({'name': f'Business {i}', 'source_url': url, 'website': url,
+                      'email': f'sales{i}@example.test', 'observed_at': STAMP.isoformat(),
+                      'field_sources': {'name': [url], 'source_url': [url], 'email': [url]}})
+    ids = discovery.import_live('fifty-results', 'businesses', 'fixture-provider', 'fixture-model', leads)
+    assert len(ids) == len(set(ids)) == 50
+    assert discovery.import_live('fifty-results', 'businesses', 'fixture-provider', 'fixture-model', leads) == ids
+    for i, ident in enumerate(ids):
+        saved = discovery.get(ident)
+        assert saved.business_name == f'Business {i}'
+        assert len(saved.source_details.observations) == 1
+        observation = saved.source_details.observations[0].model_dump(mode='json')
+        assert observation['live_details']['email'] == f'sales{i}@example.test'
+        assert observation['live_details']['field_sources']['email'] == [leads[i]['source_url']]

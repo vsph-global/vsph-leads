@@ -2,9 +2,11 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {choices, evaluate, page, type Choices, type Opportunity, type Outcome, type Page, outcomes, outcomeLabel} from './api';
 import {BusinessAvatar} from '../ui/BusinessAvatar';
 import {Icon} from '../ui/Icon';
+import {Skeleton} from '../ui/vendor/affectui/ShimmerLoader';
 import {defaultFilters,filterKeys,MAX_SEARCH_OFFSET,type Filters} from '../search-compare/api';
 import './qualification.css';
 import {ScoreInterval} from './ScoreInterval';
+import {RankedResultExport} from '../review-export/ResultExport';
 import {formatObservedAt} from '../company-profile/intelligence';
 
 const human = (value: string) => value.replaceAll('_',' ');
@@ -22,7 +24,7 @@ function Details({value:v}: {value:Opportunity}) {
   return <div className="qualification-details">
     <p className="notice">Synthetic only. Priority is an experimental score, not a sale probability. Real-world identity and commercial demand are not established.</p>
     <h4>Service rationale</h4><p>{v.service_rationale}</p><p>{v.confidence_reason}</p>
-    <p>Rubric: {v.rubric_version} · Mapping: {v.mapping_version} · Policy: {v.policy_version}</p>
+    <details><summary>Advanced assessment details</summary><p>Rubric: {v.rubric_version} · Mapping: {v.mapping_version} · Policy: {v.policy_version}</p>
     <p>{v.qualification_rules ? `Approved knowledge v${v.qualification_rules.version} · ${v.qualification_rules.digest}` : 'Built-in fixture / legacy qualification rules'}</p>
     <p>Assessment ID: {v.assessment_id}</p>
     <h4>Eligibility gates</h4><ul>{v.gates.map(g=><li key={g.gate}><strong>{human(g.gate)} — {g.status}</strong><p>{g.reason}</p><small>Evidence: {g.evidence_ids.join(', ') || 'None'}</small></li>)}</ul>
@@ -37,7 +39,7 @@ function Details({value:v}: {value:Opportunity}) {
         <p>{e.observation}</p><p>{e.limitation}</p><small>{e.id} · {e.coverage ?? 'Coverage not applicable'} · {e.viewport ?? 'No viewport'} · {time(e.captured_at)}</small>
         <p>{e.source_url ?? 'No source URL'}</p>{e.artifact_id && <p>Artifact: {e.artifact_id}</p>}</article>)}
     </details>
-    <h4>Limitations</h4><ul>{v.limitations.map(l=><li key={l}>{l}</li>)}</ul>
+    <h4>Limitations</h4><ul>{v.limitations.map(l=><li key={l}>{l}</li>)}</ul></details>
   </div>;
 }
 
@@ -79,15 +81,17 @@ export function RankedOpportunities({refresh,onOpen,register,compact=false,onBro
     return ()=>controller.abort();
   },[requestKey,retry,previewItems,previewIndustries]);
   return <section className={'qualification-ranked'+(compact?' qualification-compact':'')} aria-label="Ranked opportunities" aria-busy={!current&&!error}>
-    {!compact&&<><h3>Ranked synthetic opportunities</h3><p>Qualified opportunities are ranked by conservative lower bound.</p>
+    {!compact&&<><h3>Ranked recorded assessments</h3><p>Qualified opportunities are ranked by conservative lower bound.</p>
       <div className="ranked-toolbar"><label htmlFor={id}>Qualification outcome</label><select id={id} value={filter} onChange={e=>setLocalOutcome(outcomes.find(o=>o===e.target.value)??'')}><option value="">All outcomes</option>{outcomes.map(o=><option key={o} value={o}>{outcomeLabel(o)}</option>)}</select></div></>}
     {error&&<div className="discover-empty ranked-empty"><p role="alert">{error}</p><button className="secondary" onClick={()=>setRetry(n=>n+1)}>Retry opportunities</button></div>}
-    {!error&&!current&&<div className="discover-skeleton" role="status" aria-label="Loading stored opportunities">{Array.from({length:3},(_,i)=><div key={i}><span/><span/><span/></div>)}</div>}
-    {current&&<><p className={compact?'discover-sr-only':undefined} role="status">{current.total} current opportunity assessments</p>
+    {!error&&!current&&<div className="discover-skeleton" role="status" aria-label="Loading stored opportunities">{Array.from({length:3},(_,i)=><div key={i}><Skeleton width="85%" height={10}/><Skeleton width="60%" height={10}/><Skeleton width="45%" height={10}/></div>)}</div>}
+    {current&&<><p className={compact?'discover-sr-only':undefined} role="status">{current.total} current opportunity assessments</p><p className="assessment-scope">Recorded test assessments only. Live leads are not scored.</p>
+      {previewItems===undefined&&current.items.length>0&&<RankedResultExport opportunities={current.items} query={query}/>}
       {!current.items.length&&<div className="discover-empty ranked-empty"><h3>{filter||query||filterKeys.some(k=>filters[k]!==null)?'No matching assessments':'No opportunities assessed'}</h3>{onBrowse&&<button className="secondary" onClick={onBrowse}>Browse businesses</button>}</div>}
       <ul className="cards">{current.items.map(v=><li key={v.id} className={compact?'result-row ranked-row':undefined} data-selected={selectedId===v.company_id}>
         <button className="company-card" aria-pressed={selectedId===v.company_id} ref={b=>register(v.company_id,b)} onClick={()=>onOpen(v.company_id)}>
-          {compact?<><BusinessAvatar id={v.company_id} name={v.business_name??'Unknown business'} industry={current.company_industries?.[v.company_id]??null}/><span className="discover-row-content"><strong>{v.business_name??'Unknown business'}</strong><span>{v.service_label}</span></span><span className="rank-meta"><OutcomeLabel value={v}/><span>{v.coverage}% coverage</span></span><span className="rank-coverage" aria-hidden="true"><span style={{width:v.coverage+'%'}}/></span></>:<OpportunitySummary value={v}/>}
+          {compact?<><BusinessAvatar id={v.company_id} name={v.business_name??'Unknown business'} industry={current.company_industries?.[v.company_id]??null}/><span className="discover-row-content"><strong>{v.business_name??'Unknown business'}</strong><span>{v.service_label}</span></span><span className="rank-meta"><OutcomeLabel value={v}/><span className="rank-score">Score {score(v)}/100</span></span>
+            <span className="rank-evidence"><span className="rank-coverage" aria-hidden="true"><span style={{width:v.coverage+'%'}}/></span><span>{v.coverage}% factor coverage</span></span></>:<OpportunitySummary value={v}/>}
         </button>
         {!compact&&<details><summary>Qualification rationale</summary><Details value={v}/></details>}
       </li>)}</ul>

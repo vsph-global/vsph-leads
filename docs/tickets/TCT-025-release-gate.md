@@ -2,8 +2,8 @@
 
 - Milestone: M6
 - Track: Gate
-- Status: OPEN (dependency-gated)
-- Owner: Unassigned
+- Status: IN_PROGRESS (local feature branch verified; human/live acceptance pending)
+- Owner: @ThunderKhan (local handoff)
 - Blocked by: [TCT-009](TCT-009-browser-audit.md), [TCT-016](TCT-016-overview.md), [TCT-022](TCT-022-local-operations.md), [TCT-024](TCT-024-evaluation.md)
 - Suggested parallel partner: None; integration gate
 - Shared-file writer: Eligible for the shared-write slot when coordinated; exact paths confirmed on start.
@@ -32,4 +32,4 @@ Read [workflow](README.md), [parallel rules](PARALLEL.md), [02_MVP.md](../02_MVP
 
 ## Evidence and handoff
 
-Pending: owner, branch/base, implementation/test evidence, review and integration. No tests or completion claimed. Update this record in the implementation PR only; see [workflow](README.md).
+Local handoff evidence recorded in [release report](../feasibility/release-report.md), branch `feat/local-product-completion` on the personal fork. Automated offline verification is recorded; direct Windows and live-provider testing and human acceptance remain outstanding. No deployment or merge claimed.
