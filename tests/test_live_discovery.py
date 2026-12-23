@@ -1,0 +1,263 @@
+"""The local Discover live action uses the real runtime boundary, never a live network."""
+from datetime import datetime, timezone
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+from fastapi.testclient import TestClient
+
+from vsph_leads.agent_runtime import flow, providers
+from vsph_leads.agent_runtime.contracts import Evidence
+from vsph_leads.agent_runtime.flow import FlowResult, Lead
+from vsph_leads.app import create_app
+from vsph_leads.db import initialize
+
+BASE = 'http://127.0.0.1:8765'
+ROUTE = '/api/discovery/live'
+SOURCE = 'https://example.test/contact'
+QUERY = {'query': 'dental clinics in Mumbai'}
+SECRET = 'fixture-secret-not-for-client'
+SETUP = {
+    'VSPH_LIVE_DISCOVERY_LOCAL_ENABLED': '1',
+    'VSPH_LIVE_DISCOVERY_EGRESS_ISOLATED': '1',
+    'VSPH_GROQ_FREE_PLAN_CONFIRMED': '1',
+    'GROQ_API_KEY': SECRET,
+}
+
+
+@pytest.fixture(scope='module')
+def app(tmp_path_factory):
+    # These live result checks never write stored records. Migrate once.
+    db = tmp_path_factory.mktemp('live-discovery') / 'discovery.sqlite3'
+    initialize(db)
+    return create_app(db)
+
+
+@pytest.fixture(autouse=True)
+def configured_workspace(monkeypatch):
+    for key, value in SETUP.items():
+        monkeypatch.setenv(key, value)
+
+
+def client(app, peer='127.0.0.1'):
+    return TestClient(app, base_url=BASE, client=(peer, 54321))
+
+
+def headers(c):
+    return {'Origin': BASE, 'X-CSRF-Token': c.get('/api/session').json()['csrf_token']}
+
+
+@pytest.fixture
+def hardik(monkeypatch):
+    """Stop at live adapter boundaries; no real key, provider, SearXNG or Chromium."""
+    provider = SimpleNamespace(model='openai/gpt-oss-20b')
+    build = Mock(return_value=provider)
+    run = Mock(return_value=FlowResult(
+        status='completed', provider='groq', model=provider.model, steps=2, tool_calls=1,
+        leads=[Lead(name='Example Dental', source_url=SOURCE, phone=None, location='Example Borough', notes=SECRET,
+                    field_evidence={'name': ['e1'], 'source_url': ['e1'], 'location':['e1']})],
+        evidence=[Evidence(id='e1', tool='fetch_page', source_url=SOURCE, excerpt=SECRET,
+                           payload={'internal': SECRET}, observed_at=datetime.now(timezone.utc))],
+        events=[{'detail': SECRET}],
+    ))
+    monkeypatch.setattr(providers, 'build_provider', build)
+    monkeypatch.setattr(flow, 'run_discovery', run)
+    return build, run
+
+
+@pytest.mark.parametrize('key', ['GROQ_API_KEY'])
+def test_required_settings_fail_closed_individually(app, hardik, monkeypatch, key):
+    monkeypatch.setenv(key, '')
+    with client(app) as c:
+        assert c.get(ROUTE).json()['enabled'] is False
+        r = c.post(ROUTE, headers=headers(c), json=QUERY)
+    assert r.status_code == 503
+    assert SECRET not in r.text
+    hardik[0].assert_not_called()
+    hardik[1].assert_not_called()
+
+
+def test_nonlocal_peer_cannot_start_research(app, hardik):
+    with client(app, '192.0.2.10') as c:
+        r = c.post(ROUTE, headers=headers(c), json=QUERY)
+    assert r.status_code in (403, 503)
+    hardik[0].assert_not_called()
+    hardik[1].assert_not_called()
+
+
+def test_csrf_still_required(app, hardik):
+    with client(app) as c:
+        r = c.post(ROUTE, headers={'Origin': BASE}, json=QUERY)
+    assert r.status_code == 403
+    assert r.json()['error']['code'] == 'csrf_required'
+    hardik[0].assert_not_called()
+    hardik[1].assert_not_called()
+
+
+@pytest.mark.parametrize('body', [
+    {'query': 'x'}, {'query': 'x' * 241},
+    {**QUERY, 'provider': 'openrouter'}, {**QUERY, 'api_key': 'from-browser'},
+])
+def test_only_valid_query_is_accepted(app, hardik, body):
+    with client(app) as c:
+        r = c.post(ROUTE, headers=headers(c), json=body)
+    assert r.status_code == 422
+    hardik[0].assert_not_called()
+    hardik[1].assert_not_called()
+
+
+def test_returns_curated_runtime_lead_without_raw_trace(app, hardik):
+    with client(app) as c:
+        readiness = c.get(ROUTE)
+        assert readiness.json()['enabled'] is True
+        assert SECRET not in readiness.text
+        r = c.post(ROUTE, headers=headers(c), json=QUERY)
+    assert r.status_code == 200
+    data = r.json()
+    assert data['status'] == 'completed'
+    assert data.get('reason') is None
+    assert len(data['leads']) == 1
+    lead = data['leads'][0]
+    assert (lead['name'], lead['source_url']) == ('Example Dental', SOURCE)
+    assert lead.get('phone') is None
+    assert lead['field_sources']['name'] == [SOURCE]
+    assert SECRET not in r.text
+    assert 'events' not in data
+    build, run = hardik
+    build.assert_called_once()
+    run.assert_called_once()
+    assert build.call_args.args[0] == 'groq'
+    assert build.call_args.kwargs.get('mode', 'native') == 'native'
+    assert run.call_args.args[0] == QUERY['query']
+    assert run.call_args.args[1] is build.return_value
+
+
+@pytest.mark.parametrize(('reason', 'expected'), [
+    ('provider_error: HTTP 429: ' + SECRET, 'provider_rate_limited'),
+    ('provider_error: HTTP 401: ' + SECRET, 'live_search_failed'),
+    ('search_unavailable', 'search_unavailable'),
+])
+def test_failed_run_is_visible_sanitized_and_not_retried(app, hardik, reason, expected):
+    build, run = hardik
+    run.return_value = FlowResult(status='failed', reason=reason, provider='groq', model='test')
+    with client(app) as c:
+        r = c.post(ROUTE, headers=headers(c), json=QUERY)
+    assert r.status_code == 200
+    assert r.json()['status'] == 'failed'
+    assert r.json()['reason'] == expected
+    assert r.json()['leads'] == []
+    assert SECRET not in r.text
+    build.assert_called_once()
+    run.assert_called_once()
+
+def test_proxy_forwarded_request_cannot_activate_local_runtime(app, hardik):
+    with client(app) as c:
+        proxy_headers = {'Forwarded': 'for=192.0.2.10'}
+        assert c.get(ROUTE, headers=proxy_headers).json()['enabled'] is False
+        r = c.post(ROUTE, headers={**headers(c), **proxy_headers}, json=QUERY)
+    assert r.status_code in (403, 503)
+    hardik[0].assert_not_called()
+    hardik[1].assert_not_called()
+
+
+def test_runtime_exception_is_sanitized_and_slot_is_released(app, hardik):
+    build, run = hardik
+    run.side_effect = [OSError('fixture failure ' + SECRET), run.return_value]
+    with client(app) as c:
+        signed = headers(c)
+        first = c.post(ROUTE, headers=signed, json=QUERY)
+        assert first.status_code == 502
+        assert first.json()['error']['code'] == 'live_search_failed'
+        assert SECRET not in first.text
+        assert run.call_count == build.call_count == 1
+        second = c.post(ROUTE, headers=signed, json=QUERY)
+    assert second.status_code == 200
+    assert second.json()['status'] == 'completed'
+    assert run.call_count == build.call_count == 2
+
+
+def test_unsupported_link_drops_only_what_cannot_be_shown(app, hardik):
+    _, run = hardik
+    run.return_value.leads = [
+        Lead(name='No web source', source_url='ftp://example.test/record'),
+        Lead(name='Valid source', source_url=SOURCE, website='ftp://example.test/home',
+             field_evidence={'name': ['e1'], 'source_url': ['e1']}),
+    ]
+    with client(app) as c:
+        response = c.post(ROUTE, headers=headers(c), json=QUERY)
+    assert response.status_code == 200
+    body = response.json()
+    assert body['status'] == 'completed'
+    assert [lead['name'] for lead in body['leads']] == ['Valid source']
+    assert body['leads'][0]['source_url'] == SOURCE
+    assert body['leads'][0]['website'] is None
+
+def test_local_setup_needs_no_admin_attestation(app, hardik, monkeypatch):
+    for key in SETUP:
+        if key != 'GROQ_API_KEY':
+            monkeypatch.setenv(key, '')
+    with client(app) as c:
+        assert c.get(ROUTE).json()['enabled'] is True
+        assert c.post(ROUTE, headers=headers(c), json=QUERY).json()['status'] == 'completed'
+
+
+def test_explicit_save_is_idempotent_and_rejects_unowned_ids(app, hardik):
+    with client(app) as c:
+        signed = headers(c)
+        result = c.post(ROUTE, headers=signed, json=QUERY).json()
+        data = {'run_id': result['run_id'], 'lead_ids': [result['leads'][0]['lead_id']]}
+        assert c.post(ROUTE+'/save', headers=signed, json={**data, 'lead_ids': ['forged']}).status_code == 422
+        assert c.post(ROUTE+'/save', headers=signed, json={**data, 'run_id':'other'}).status_code == 404
+        assert c.post(ROUTE+'/save', headers=signed, json={**data, 'lead': {'name':'Forged'}}).status_code == 422
+        assert c.post(ROUTE+'/save', json=data).status_code == 403
+        result = c.post(ROUTE+'/save', headers=signed, json=data)
+        assert result.status_code == 200
+        ids = result.json()
+        assert ids['saved'] == 1
+        assert c.post(ROUTE+'/save', headers=signed, json=data).json() == ids
+        detail = c.get('/api/companies/'+ids['company_ids'][0]).json()
+        assert detail['business_name'] == 'Example Dental'
+        observations = detail['source_details']['observations']
+        assert len(observations) == 1
+        assert observations[0]['source_id'] == 'live_public_web_v1'
+        assert observations[0]['source_url'] == SOURCE
+        assert observations[0]['live_details']['field_sources']['name'] == [SOURCE]
+        stored = c.get('/api/companies', params={'q':'Example Borough'}).json()
+        assert stored['total'] == 1
+        assert stored['items'][0]['id'] == ids['company_ids'][0]
+        summary = c.get('/api/search', params={'q':'Example Borough'}).json()
+        assert summary['total'] == 1
+        assert summary['items'][0]['latest_live_details']['location'] == 'Example Borough'
+        assert summary['items'][0]['latest_live_source_url'] == SOURCE
+        assert SECRET not in str(detail)
+
+
+def test_selected_session_key_and_model_used_without_groq_fallback(tmp_path, hardik, monkeypatch):
+    db = tmp_path / 'byok.sqlite3'
+    initialize(db)
+    with client(create_app(db)) as c:
+        signed = headers(c)
+        settings = '/api/provider-settings'
+        payload = {'provider':'gemini','credential_source':'session','tool_mode':'json'}
+        assert c.put(settings, headers=signed, json=payload).status_code == 200
+        assert c.get(ROUTE).json()['enabled'] is False
+        assert c.put(settings+'/credential', headers=signed, json={'key':SECRET}).status_code == 200
+        assert c.put(settings+'/model', headers=signed, json={'model_id':'gemini-fixture'}).status_code == 200
+        cap = c.get(ROUTE)
+        assert cap.json() == {'enabled':True,'provider':'gemini','model':'gemini-fixture','reason':None}
+        assert SECRET not in cap.text
+        resp = c.post(ROUTE, headers=signed, json=QUERY)
+        assert resp.status_code == 200
+        call = hardik[0].call_args
+        assert call.args[0] == 'gemini'
+        assert call.args[1]['GEMINI_API_KEY'] == SECRET
+        assert 'GROQ_API_KEY' not in call.args[1]
+        assert call.kwargs == {'model':'gemini-fixture','mode':'json'}
+        assert SECRET not in resp.text
+        assert c.post(settings+'/credential/remove', headers=signed, json={'confirmed':True}).status_code == 200
+        assert c.get(ROUTE).json()['reason'] == 'credential_unavailable'
+
+def test_invalid_browser_numeric_aliases_are_not_links():
+    from vsph_leads.agent_runtime.live import _browser_link
+    for url in ('http://127.1/', 'http://0x7f.1/', 'http://%31%32%37.0.0.1/','http://example.test:8765/'):
+        assert _browser_link(url) is None

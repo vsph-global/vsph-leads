@@ -1,0 +1,148 @@
+"""Operator-facing keyboard/focus and responsive gates; no network or provider access."""
+import os
+from urllib.parse import urlsplit
+
+import pytest
+from playwright.sync_api import expect, sync_playwright
+
+from vsph_leads.db import ROOT
+
+DIST = ROOT / 'frontend' / 'dist'
+ORIGIN = 'http://workspace.test'
+pytestmark = pytest.mark.skipif(not (DIST / 'index.html').exists(), reason='Build frontend first')
+
+
+@pytest.fixture(scope='module')
+def browser():
+    with sync_playwright() as playwright:
+        chromium = playwright.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+        try:
+            yield chromium
+        finally:
+            chromium.close()
+
+
+@pytest.fixture
+def workspace(browser):
+    context = browser.new_context(reduced_motion='reduce', service_workers='block')
+    external = []
+    writes = []
+
+    def respond(route):
+        request = route.request
+        url = urlsplit(request.url)
+        if url.scheme != 'http' or url.netloc != 'workspace.test':
+            external.append(request.url)
+            return route.abort()
+        if request.method != 'GET':
+            writes.append((request.method, url.path))
+            return route.abort()
+        # Only Knowledge's read-only fixture may hit an API; Discover uses its preview.
+        if url.path.startswith('/api/knowledge/'):
+            return route.fulfill(json={'items': [], 'limit': 100, 'offset': 0, 'total': 0})
+        if url.path.startswith('/api/'):
+            return route.fulfill(status=404, json={})
+        asset = (DIST / url.path.lstrip('/')).resolve()
+        if asset.is_relative_to(DIST.resolve()) and asset.is_file():
+            return route.fulfill(path=str(asset))
+        if url.path in ('/', '/preview'):
+            return route.fulfill(path=str(DIST / 'index.html'))
+        return route.fulfill(status=404, body='Not found')
+
+    context.route('**/*', respond)
+    page = context.new_page()
+    try:
+        yield page
+    finally:
+        context.close()
+        assert not external and not writes, (external, writes)
+
+
+def no_page_overflow(page):
+    assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1')
+
+
+def button(page, name):
+    return page.get_by_role('button', name=name, exact=True)
+
+
+@pytest.mark.parametrize('width,height', [(320, 700), (390, 844), (768, 1024), (1440, 900)])
+def test_research_keyboard_and_reflow(workspace, width, height, tmp_path):
+    page = workspace
+    page.set_viewport_size({'width': width, 'height': height})
+    page.goto(ORIGIN + '/preview?view=discover')
+    launcher = button(page, 'New research')
+    launcher.press('Enter')
+    stored_search = page.get_by_label('Search by business, website, industry or location')
+    expect(stored_search).to_be_hidden()
+    for task in ('Live discovery', 'Recorded discovery'):
+        origin = button(page, task)
+        origin.press('Enter')
+        back = button(page, 'All research tasks')
+        expect(back).to_be_visible()
+        if task == 'Live discovery':
+            expect(page.get_by_role('heading', name=task, exact=True)).to_be_focused()
+            submit = button(page, 'Find leads')
+            expect(submit).to_be_disabled()
+            # Read its natural position, not a Playwright click/scroll-to result.
+            rect = submit.bounding_box()
+            assert rect and rect['y'] + rect['height'] <= height + 1, rect
+            page.screenshot(path=str(tmp_path / f'live-{width}.png'))
+        no_page_overflow(page)
+        back.press('Enter')
+        expect(origin).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(launcher).to_be_focused()
+    expect(stored_search).to_be_visible()
+
+
+def test_mobile_workspace_menu_keyboard_on_knowledge(workspace):
+    page = workspace
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.goto(ORIGIN + '/?view=knowledge')
+    trigger = button(page, 'Open workspace menu')
+    expect(trigger).to_have_attribute('aria-expanded', 'false')
+    expect(button(page, 'Workspace Overview')).to_be_hidden()
+    trigger.press('Enter')
+    expect(button(page, 'Close workspace menu')).to_have_attribute('aria-expanded', 'true')
+    current = button(page, 'Workspace Knowledge')
+    expect(current).to_have_attribute('aria-current', 'page')
+    current.focus()
+    page.keyboard.press('Escape')
+    expect(trigger).to_be_focused()
+    expect(current).to_be_hidden()
+    category = page.get_by_role('combobox', name='Knowledge category', exact=True)
+    expect(category).to_be_visible()
+    category.focus()
+    expect(category).to_be_focused()
+    no_page_overflow(page)
+
+
+@pytest.mark.parametrize('failed', ['health', 'schedules'])
+def test_operations_shows_partial_status(workspace, failed):
+    page = workspace
+    page.set_viewport_size({'width': 390, 'height': 844})
+    health = {'status': 'ok', 'checked_at': '2026-01-01T12:00:00Z',
+              'checks': [{'name': 'fixture_database', 'status': 'ok', 'detail': 'Healthy fixture'}]}
+    def get_status(route):
+        if route.request.method != 'GET':
+            return route.fallback()  # The common route fails any writes.
+        resource = urlsplit(route.request.url).path.rsplit('/', 1)[-1]
+        if resource == failed:
+            return route.fulfill(status=503, json={})
+        return route.fulfill(json=health if resource == 'health' else [])
+
+    page.route(ORIGIN + '/api/operations/health', get_status)
+    page.route(ORIGIN + '/api/operations/schedules', get_status)
+    page.goto(ORIGIN + '/?view=operations')
+    if failed == 'health':
+        expect(page.get_by_role('alert').filter(has_text='Health check unavailable.')).to_be_visible(timeout=30_000)
+        expect(page.get_by_text('No schedules defined.', exact=True)).to_be_visible()
+    else:
+        expect(page.get_by_text('Healthy fixture', exact=True)).to_be_visible(timeout=30_000)
+        expect(page.get_by_role('alert').filter(has_text='Schedules unavailable.')).to_be_visible()
+        expect(page.get_by_text('No schedules defined.', exact=True)).to_have_count(0)
+    expect(button(page, 'Retry status')).to_be_visible()
+    expect(button(page, 'Backup now')).to_be_enabled()
+    expect(button(page, 'Validate and stage restore')).to_be_disabled()
+    no_page_overflow(page)

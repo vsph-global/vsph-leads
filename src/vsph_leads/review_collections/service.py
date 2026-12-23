@@ -34,7 +34,7 @@ class ReviewService:
                           reason=row.reason, operator=row.operator,
                           created_at=datetime.fromisoformat(row.created_at))
 
-    def _opportunity_in_scope(self, company_id: str, opportunity_id: str) -> bool:
+    def opportunity_in_scope(self, company_id: str, opportunity_id: str) -> bool:
         with self.engine.connect() as connection:
             connection.exec_driver_sql('BEGIN')
             row = connection.execute(text(
@@ -54,7 +54,7 @@ class ReviewService:
 
     def save_review(self, company_id: str, opportunity_id: str,
                     request: ReviewRequest) -> ReviewRead:
-        if not self._opportunity_in_scope(company_id, opportunity_id):
+        if not self.opportunity_in_scope(company_id, opportunity_id):
             raise LookupError('Opportunity not found for this company')
         if request.disposition in REQUIRED_REASON and not request.reason:
             raise ValueError('A reason is required for approved, rejected or deferred reviews.')

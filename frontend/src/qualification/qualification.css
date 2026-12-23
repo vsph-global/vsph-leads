@@ -24,3 +24,9 @@
 .assessment-brief .qualification-summary{margin-top:12px}
 @keyframes assessment-reveal{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.assessment-brief{animation:none}}
+
+/* The ranking uses the score's lower bound. Only the labelled evidence metric is a percentage. */
+.discover-omega .ranked-row .rank-score{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ov-ink,var(--navy))}
+.discover-omega .ranked-row .rank-evidence{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-width:0}
+.discover-omega .ranked-row .rank-evidence .rank-coverage{flex:0 1 4rem;min-width:1rem}
+.discover-omega .ranked-row .rank-evidence>span:last-child{font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}

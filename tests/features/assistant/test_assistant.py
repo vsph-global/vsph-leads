@@ -86,14 +86,16 @@ def test_injection_input_is_sanitized(tmp_path):
         assert 'shell' not in ' '.join(body['facts']).lower()
 
 
-def test_draft_research_provider_unavailable(tmp_path):
+def test_draft_research_is_local_and_typed(tmp_path):
     db = seed(tmp_path)
     with TestClient(create_app(db), base_url=BASE) as client:
         r = post_turn(client, ASTER_ID, 'draft a research plan', intent='draft')
         assert r.status_code == 200
         body = r.json()
-        assert body['status'] == 'provider_unavailable'
-        assert body['draft'] is None
+        assert body['status'] == 'ok'
+        assert body['draft']['skill_id'] == 'website_audit'
+        assert body['draft']['inputs'] == {'company_id': ASTER_ID}
+        assert post_turn(client, ASTER_ID, 'research contact channels', intent='draft').json()['draft']['skill_id'] == 'contact_research'
         assert body['generated'] is False
 
 

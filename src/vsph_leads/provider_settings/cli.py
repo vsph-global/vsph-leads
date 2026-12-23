@@ -5,18 +5,19 @@ from pathlib import Path
 import sys
 import warnings
 
-from .adapters import ENDPOINT, ProviderFailure
+from .adapters import CLOUD_PROVIDERS, ENDPOINT, ProviderFailure
 from .service import SettingsService, service_for
 
 
 def register(commands):
-    providers = commands.add_parser('providers', help='Configure OpenAI or local Ollama')
+    providers = commands.add_parser('providers', help='Configure a BYOK model provider or local Ollama')
     actions = providers.add_subparsers(dest='provider_action', required=True)
     actions.add_parser('status')
     configure = actions.add_parser('configure')
-    configure.add_argument('provider', choices=('openai', 'ollama'))
+    configure.add_argument('provider', choices=(*CLOUD_PROVIDERS, 'ollama'))
     configure.add_argument('--credential-source', choices=('store', 'environment'))
     configure.add_argument('--endpoint')
+    configure.add_argument('--tool-mode', choices=('native','json'), default='native')
     actions.add_parser('set-credential')
     for name in ('clear', 'remove-credential', 'discover', 'preflight'):
         action = actions.add_parser(name)
@@ -32,11 +33,11 @@ def run(args: argparse.Namespace, service: SettingsService) -> int:
             result = service.status()
         elif action == 'configure':
             endpoint = args.endpoint if args.endpoint is not None else ENDPOINT if args.provider == 'ollama' else None
-            result = service.configure(args.provider, credential_source=args.credential_source, endpoint=endpoint)
+            result = service.configure(args.provider, credential_source=args.credential_source, endpoint=endpoint, tool_mode=args.tool_mode)
         elif action == 'set-credential':
             with warnings.catch_warnings():
                 warnings.simplefilter('error', getpass.GetPassWarning)
-                secret = getpass.getpass('OpenAI API key (hidden): ')
+                secret = getpass.getpass('Provider API key (hidden): ')
             result = service.set_credential(secret)
         elif action == 'select-model':
             result = service.select_model(args.model_id)

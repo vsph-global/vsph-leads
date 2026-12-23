@@ -15,6 +15,14 @@ TIMEOUT = 60
 MAX_TOKENS = 2048
 
 PROVIDERS: dict[str, dict[str, Any]] = {
+    'openai': {
+        'kind': 'openai', 'url': 'https://api.openai.com/v1/chat/completions',
+        'model': 'gpt-4.1-mini', 'key_env': 'OPENAI_API_KEY',
+    },
+    'ollama': {
+        'kind': 'openai', 'url': 'http://127.0.0.1:11434/v1/chat/completions',
+        'model': '', 'key_env': None,
+    },
     'groq': {
         'kind': 'openai', 'url': 'https://api.groq.com/openai/v1/chat/completions',
         'model': 'openai/gpt-oss-20b', 'key_env': 'GROQ_API_KEY',
@@ -52,20 +60,24 @@ def _post_json(url: str, headers: dict[str, str], body: dict[str, Any], timeout:
         headers={'Content-Type': 'application/json', 'User-Agent': 'vsph-agent-runtime/0.1', **headers},
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode('utf-8'))
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args, **kwargs):
+                raise ProviderError('provider redirect rejected')
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+        with opener.open(req, timeout=timeout) as resp:
+            raw = resp.read(2_000_001)
+            if len(raw) > 2_000_000:
+                raise ProviderError('provider response too large')
+            result = json.loads(raw.decode('utf-8'))
+            if not isinstance(result, dict):
+                raise ProviderError('malformed provider response')
+            return result
     except urllib.error.HTTPError as exc:
-        detail = ''
-        try:
-            payload = json.loads(exc.read().decode('utf-8', 'replace'))
-            detail = str(payload.get('error', {}).get('message', ''))[:200]
-        except Exception:
-            pass
-        raise ProviderError(f'HTTP {exc.code}: {detail}'.strip()) from exc
+        raise ProviderError(f'HTTP {exc.code}') from None
     except urllib.error.URLError as exc:
-        raise ProviderError(f'connection error: {exc.reason}') from exc
+        raise ProviderError('provider connection error') from None
     except (TimeoutError, json.JSONDecodeError) as exc:
-        raise ProviderError(f'{type(exc).__name__}: {exc}') from exc
+        raise ProviderError(type(exc).__name__) from None
 
 
 def _parse_json_object(text: str) -> dict | None:
@@ -259,6 +271,8 @@ class GeminiProvider:
         self.api_key = api_key
         self.mode = mode
         self.system = system
+        self.timeout = TIMEOUT
+        self.max_tokens = MAX_TOKENS
 
     def _contents(self, request: ModelRequest) -> list[dict[str, Any]]:
         contents: list[dict[str, Any]] = []
@@ -291,7 +305,7 @@ class GeminiProvider:
     def complete(self, request: ModelRequest) -> ModelResponse:
         body: dict[str, Any] = {
             'contents': self._contents(request),
-            'generationConfig': {'temperature': 0, 'maxOutputTokens': MAX_TOKENS},
+            'generationConfig': {'temperature': 0, 'maxOutputTokens': self.max_tokens},
         }
         system = self.system
         if self.mode == 'json':
@@ -304,7 +318,7 @@ class GeminiProvider:
                 'parameters': _gemini_schema(t.input_schema),
             } for t in request.tools]}]
         url = f'{self.url}/{self.model}:generateContent'
-        data = _post_json(url, {'x-goog-api-key': self.api_key}, body)
+        data = _post_json(url, {'x-goog-api-key': self.api_key}, body, timeout=self.timeout)
         try:
             candidate = data['candidates'][0]
             parts = candidate['content']['parts']
@@ -354,12 +368,17 @@ def build_provider(
         raise ValueError(f'unknown provider: {name}')
     cfg = PROVIDERS[name]
     env = env if env is not None else os.environ
-    key = env.get(cfg['key_env'])
+    key = env.get(cfg['key_env']) if cfg['key_env'] else 'ollama-local'
+    if name == 'openrouter' and not key:
+        key = env.get('OPENROUTER_API_KEY')
     if not key:
         raise ValueError(f'missing {cfg["key_env"]}')
     if key.lower().startswith(('your-', 'your_')) or 'placeholder' in key.lower():
         raise ValueError(f'{cfg["key_env"]} is a placeholder; set a real key in .env')
     model = model or cfg['model']
+    from ..provider_settings.adapters import MODEL_ID
+    if not model or not MODEL_ID.fullmatch(model) or '://' in model or '..' in model:
+        raise ValueError('A valid model ID is required.')
     if cfg['kind'] == 'gemini':
         return GeminiProvider(model, cfg['url'], key, mode=mode, system=system)
     return OpenAICompatProvider(

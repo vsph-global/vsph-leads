@@ -36,6 +36,8 @@ class SearchCompareService:
                     attributions.append(observation.attribution)
                 if observation.attribution not in source_attributions:
                     source_attributions.append(observation.attribution)
+        live = next((o for o in reversed(details.observations)
+                     if o.source_id == 'live_public_web_v1' and o.live_details), None) if details else None
         return CompanySummary(
             id=company.id, business_name=company.business_name, website_url=company.website_url,
             website_status=company.website_status,
@@ -45,6 +47,9 @@ class SearchCompareService:
             source_observation_count=len(details.observations) if details else 0,
             evidence_count=len(company.evidence), attributions=attributions,
             source_attributions=source_attributions,
+            latest_live_details=live.live_details if live else None,
+            latest_live_source_url=live.source_url if live else None,
+            latest_live_observed_at=live.observed_at if live else None,
             eligibility=history.eligibility,
             latest_audit=None if latest is None else LatestAudit(
                 id=latest.id, status=latest.status, measured_checks=latest.measured_checks,
@@ -72,7 +77,7 @@ class SearchCompareService:
         columns = self.companies.c
         query = select(columns.id)
         if q.strip():
-            query = query.where(or_(*(column.icontains(q.strip(), autoescape=True) for column in (
+            query = query.where(or_(self.discovery.live_text_match(columns.id, q), *(column.icontains(q.strip(), autoescape=True) for column in (
                 columns.business_name, columns.website_url, columns.industry,
                 columns.city, columns.region, columns.country))))
         for column, value in ((columns.industry, industry), (columns.city, city),

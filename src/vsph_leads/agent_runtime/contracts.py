@@ -76,3 +76,7 @@ class RunResult(BaseModel):
 
 class ProviderError(Exception):
     """Provider call failed; the runtime stops, it never switches provider."""
+
+
+class SearchBackendUnavailable(Exception):
+    """Configured SearXNG service could not produce a valid JSON response."""

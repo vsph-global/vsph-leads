@@ -27,8 +27,14 @@ def validate_key(value: str) -> str:
     return value
 
 
-def environment_key() -> str | None:
-    value = os.environ.get('OPENAI_API_KEY')
+def environment_key(provider: str = 'openai') -> str | None:
+    from ..agent_runtime.providers import PROVIDERS
+    from ..agent_runtime.router import _env
+    setting = PROVIDERS.get(provider, {}).get('key_env')
+    env = _env()
+    value = env.get(setting) if setting else None
+    if provider == 'openrouter' and not value:
+        value = env.get('OPENROUTER_API_KEY')
     return validate_key(value) if value else None
 
 
@@ -61,9 +67,9 @@ def _api():
 
 
 class WindowsCredentialStore:
-    def __init__(self, workspace: Path):
+    def __init__(self, workspace: Path, provider: str = 'openai'):
         identity = os.path.normcase(str(workspace.resolve())).encode('utf-8')
-        self.target = SERVICE + ':' + sha256(identity).hexdigest()
+        self.target = ('vsph-leads.' + provider + '.v1') + ':' + sha256(identity).hexdigest()
 
     def get(self) -> str | None:
         try:

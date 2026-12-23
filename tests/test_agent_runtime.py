@@ -184,3 +184,17 @@ def test_cancellation_before_model_call():
     assert result.status == 'cancelled'
     assert result.steps == 0
     assert provider.requests == []
+
+def test_unavailable_search_service_stops_before_another_model_request(monkeypatch):
+    from types import SimpleNamespace
+    from vsph_leads.agent_runtime.search import SearxngSearch, search_tool
+    def fail(*args, **kwargs):
+        raise OSError('secret diagnostic from search backend')
+    monkeypatch.setattr('urllib.request.build_opener', lambda *a: SimpleNamespace(open=fail))
+    provider = ScriptedProvider([
+        ModelResponse(actions=[ActionProposal(tool='search_public', args={'query':'dental clinics'})])
+    ])
+    result = AgentRuntime(provider, 'fixture', [search_tool(SearxngSearch())]).run('Find dental clinics')
+    assert result.status == 'failed' and result.reason == 'search_unavailable'
+    assert len(provider.requests) == 1
+    assert 'secret diagnostic' not in result.model_dump_json()

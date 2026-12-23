@@ -84,6 +84,8 @@ class SourceObservationRead(BaseModel):
     country: str | None
     alias_of: str | None
     website_hint_status: Literal['candidate_unverified', 'not_discovered', 'invalid_website']
+    # Present only on explicit live-public-web saves, never on recorded fixtures.
+    live_details: dict | None = Field(default=None, exclude_if=lambda value: value is None)
     resolution_note: str
     run_id: str
     query: str

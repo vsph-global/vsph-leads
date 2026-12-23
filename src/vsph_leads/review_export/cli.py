@@ -22,7 +22,7 @@ def register(commands) -> None:
     parser.add_argument('--outcome', choices=['qualified', 'inconclusive', 'rejected'])
     parser.add_argument('--human-review', choices=['pending', 'approved', 'rejected', 'deferred'])
     parser.add_argument('--saved', choices=['yes', 'no'])
-    parser.add_argument('--format', choices=['csv', 'json'], default='csv')
+    parser.add_argument('--format', choices=['csv', 'xlsx', 'json'], default='csv')
     parser.add_argument('--include-contacts', action='store_true')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--preview', action='store_true')

@@ -1,4 +1,4 @@
-import type {Company, Evidence, SourceDetails} from '../discovery/api';
+import {liveSourceDetails,type Company,type Evidence,type SourceDetails} from '../discovery/api';
 import {SEARCH_PAGE_SIZE,MAX_SEARCH_OFFSET} from '../search-compare/api';
 import {MAX_QUERY} from '../discovery/searchHistory';
 
@@ -41,6 +41,8 @@ function sourceDetails(value: unknown, id: string, ids: Set<string>): value is S
         (o.website_hint_status === 'candidate_unverified') !== (typeof o.website_url === 'string') ||
         typeof o.observed_at !== 'string' || !/(?:Z|\+00:00)$/.test(o.observed_at) ||
         !Number.isFinite(Date.parse(o.observed_at))) return false;
+    if(o.live_details!==undefined&&o.live_details!==null&&
+      (o.source_id!=='live_public_web_v1'||!liveSourceDetails(o.live_details)))return false;
     ids.add(o.id);
   }
   return true;

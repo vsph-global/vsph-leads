@@ -495,3 +495,30 @@
 @media(max-width:1000px),(max-height:600px){.discover-intent{height:auto}.discover-intent .discover-workspace{min-height:320px}.discover-intent .discover-results{max-height:none}.discover-intent .discover-rail{overflow:visible}.discover-intent .discover-detail{max-height:none;overflow:visible}}
 @media(max-width:850px){.discover-intent{padding:0 16px 16px}.discover-intent .discover-search-area{margin-inline:-16px;padding:10px 16px}.discover-intent .discover-arrival{padding:24px 8px 64px}}
 @media(max-width:500px){.discover-intent{padding:0 12px 12px}.discover-intent .discover-search-area{margin-inline:-12px;padding:8px 12px}.discover-intent .discover-compact-search{min-width:0}.discover-intent .discover-toolbar-actions{width:auto;flex:1;justify-content:flex-end}.discover-intent .discover-preview-label{font-size:11px}.discover-intent .discover-result-caption{flex-wrap:wrap}.discover-intent .discover-results-head{padding:10px 12px}}
+
+.live-discovery .search-row input{flex:1;min-width:0}
+.live-lead-list{list-style:none;padding:0;margin:0}
+.live-lead-list li{padding:12px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.live-lead-list h4,.live-lead-list p{margin:0 0 4px}
+.live-lead-list dl{margin:6px 0}
+.live-lead-list dl div{display:flex;gap:8px;flex-wrap:wrap}
+.live-lead-list dt{color:var(--ov-muted)}
+.live-lead-list dd{margin:0;min-width:0}
+/* Arrival guidance and the pre-selection canvas keep the workspace useful
+   before a business is opened. */
+.discover-intent .discover-arrival-stage{flex:1;display:grid;align-content:center;justify-items:center;gap:18px;padding:32px 20px clamp(64px,12vh,112px);min-height:320px}
+.discover-intent .discover-arrival-stage .discover-arrival{padding:0;min-height:0;flex:none}
+.discover-arrival-more{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin:0;font-size:.8125rem;color:var(--ov-muted)}
+.discover-arrival-more button{min-height:34px;padding:6px 14px;border-radius:999px;border-color:var(--ov-line);color:var(--navy);font-size:.8125rem}
+.discover-arrival-more span{max-width:44ch;text-align:start}
+.discover-intent .discover-standby{grid-column:3;display:grid;gap:10px;align-content:start;max-width:56ch;padding-top:4px}
+.discover-standby h2{margin:0;font-size:1.0625rem;color:var(--navy)}
+.discover-standby p{margin:0;font-size:.875rem;color:var(--ov-muted);line-height:1.55}
+.discover-standby-steps{display:grid;gap:8px;margin:6px 0 0;padding:0;list-style:none;counter-reset:standby}
+.discover-standby-steps li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--ov-line)}
+.discover-standby-steps li:last-child{border-bottom:0}
+.discover-standby-steps strong{grid-row:1;font-size:.8125rem;color:var(--navy)}
+.discover-standby-steps span{grid-column:2;font-size:.8125rem;color:var(--ov-muted)}
+.discover-standby-steps li::before{counter-increment:standby;content:counter(standby);grid-row:1/span 2;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ov-blue-100);color:var(--ov-blue-700);font-size:.75rem;font-weight:700}
+.discover-standby-note{padding:8px 10px;border-radius:6px;background:var(--ov-surface);font-size:.8125rem}
+@media(max-width:850px){.discover-standby{display:none}}

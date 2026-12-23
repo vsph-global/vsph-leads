@@ -3,7 +3,7 @@ import {page, type Opportunity, type Outcome} from '../qualification/api';
 import './export.css';
 
 type Disposition = 'pending' | 'approved' | 'rejected' | 'deferred';
-type Format = 'csv' | 'json';
+type Format = 'csv' | 'xlsx' | 'json';
 type Filters = {company_id: string | null; outcome: Outcome | null; human_review: Disposition | null; saved: boolean | null};
 type Selection = {schema_version: 1; selection_mode: 'selected' | 'filtered'; opportunity_ids: string[];
   filters: Filters | null; format: Format; include_contacts: boolean};
@@ -73,7 +73,6 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
   const [saved,setSaved] = useState<boolean|null>(null);
   const [format,setFormat] = useState<Format>('csv');
   const [contacts,setContacts] = useState(false);
-  const [contactsConfirmed,setContactsConfirmed] = useState(false);
   const [preview,setPreview] = useState<Preview|null>(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -102,7 +101,7 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
   },[open,companyId]);
   useEffect(()=>()=>active.current?.abort(),[]);
   useEffect(()=>{if(preview)previewHeading.current?.focus();},[preview]);
-  function invalidate(){setPreview(null);setContactsConfirmed(false);setError('');setNotice('');}
+  function invalidate(){setPreview(null);setError('');setNotice('');}
   function close(){active.current?.abort();active.current=null;setBusy(false);setLoading(false);invalidate();setOpen(false);trigger.current?.focus();}
   function selection():Selection {return {schema_version:1,selection_mode:mode,opportunity_ids:mode==='selected'?selected:[],
     filters:mode==='filtered'?{company_id:allCompanies?null:companyId,outcome,human_review:review,saved}:null,format,include_contacts:contacts};}
@@ -117,18 +116,25 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
     finally{if(active.current===controller){active.current=null;setBusy(false);}}
   }
   async function generate(){
-    if(!preview||active.current||(contacts&&!contactsConfirmed))return;
+    if(active.current)return;
     const controller=new AbortController();active.current=controller;setBusy(true);setError('');setNotice('');
-    try {const r=await post('generate',{request:selection(),preview_digest:preview.preview_digest,confirmed:true,contacts_confirmed:contactsConfirmed},controller.signal);
-      if(!r.ok){if(r.status===409){setPreview(null);setContactsConfirmed(false);throw new Error('Preview changed or export was rejected. Preview again before downloading.');}throw new Error('Export could not be generated.');}
-      const expected=format==='csv'?'text/csv':'application/json';
+    const spec=selection();
+    try {
+      // The click is the user's explicit request. Prepare a fresh exact snapshot
+      // and retain the server's digest check without a second confirmation screen.
+      const prepared=await post('preview',spec,controller.signal);
+      if(!prepared.ok)throw new Error(prepared.status===404?'No matching opportunities.':'Check the selection and stored evidence.');
+      const snapshot=validate(await prepared.json(),spec);
+      const r=await post('generate',{request:spec,preview_digest:snapshot.preview_digest,confirmed:true,contacts_confirmed:spec.include_contacts},controller.signal);
+      if(!r.ok){if(r.status===409){setPreview(null);throw new Error('Stored records changed while preparing the export. Try downloading again.');}throw new Error('Export could not be generated.');}
+      const expected=spec.format==='csv'?'text/csv':spec.format==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/json';
       if(!r.headers.get('content-type')?.startsWith(expected))throw new Error('Unexpected export content type.');
       const blob=await r.blob();if(controller.signal.aborted)return;
       if(blob.size===0||blob.size>4*1024*1024)throw new Error('Unexpected export size.');
       const url=URL.createObjectURL(blob);
-      try{const a=document.createElement('a');a.href=url;a.download='vsph-opportunities.'+format;a.click();}
+      try{const a=document.createElement('a');a.href=url;a.download='vsph-opportunities.'+spec.format;document.body.appendChild(a);try{a.click();}finally{a.remove();}}
       finally{window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
-      setNotice('Export generated and handed to the browser for download.');
+      setNotice(spec.format.toUpperCase()+' prepared for download.');
     }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Export failed.');}
     finally{if(active.current===controller){active.current=null;setBusy(false);}}
   }
@@ -137,7 +143,7 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
     <button type="button" className="secondary" ref={trigger} aria-expanded={open} onClick={()=>open?close():setOpen(true)}>{open?'Close export':'Export opportunities'}</button>
     {open&&<div className="evidence profile-source" aria-busy={loading||busy}>
       <h3 ref={heading} tabIndex={-1}>Export stored opportunities</h3>
-      <p>Review the exact stored selection before exporting. No research, model calls or outreach.</p>
+      <p>Choose stored opportunities and download CSV, Excel or JSON. Preview is optional.</p>
       <fieldset disabled={busy}>
         <legend>Selection</legend>
         <label><input type="radio" name="export-selection" checked={mode==='selected'} onChange={()=>{invalidate();setMode('selected');}}/> Selected opportunities</label>
@@ -155,26 +161,27 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
         </div>}
       </fieldset>
       <fieldset disabled={busy}><legend>File and disclosure</legend>
-        <label>Format<select value={format} onChange={e=>{invalidate();setFormat(e.target.value==='json'?'json':'csv');}}><option value="csv">CSV</option><option value="json">JSON</option></select></label>
-        <label><input type="checkbox" checked={contacts} onChange={e=>{invalidate();setContacts(e.target.checked);}}/> Include assessment-linked public business contact values in preview</label>
-        <p>Contact values are excluded by default. Fixture contacts do not establish deliverability or buying intent.</p>
+        <label>Format<select value={format} onChange={e=>{invalidate();setFormat(e.target.value==='json'?'json':e.target.value==='xlsx'?'xlsx':'csv');}}><option value="csv">CSV</option><option value="xlsx">Excel workbook (.xlsx)</option><option value="json">JSON</option></select></label>
+        <label><input type="checkbox" checked={contacts} onChange={e=>{invalidate();setContacts(e.target.checked);}}/> Include assessment-linked public business contacts</label>
+        <p>Contact values are excluded unless selected. Fixture assessments do not establish buying intent.</p>
       </fieldset>
-      <button type="button" disabled={busy||(mode==='selected'&&(loading||selected.length===0||selected.length>50))} onClick={requestPreview}>{busy&&!preview?'Preparing…':'Preview export'}</button>
+      <div className="result-export-actions">
+        <button type="button" disabled={busy||(mode==='selected'&&(loading||selected.length===0||selected.length>50))} onClick={generate}>{busy?'Preparing…':'Download '+format.toUpperCase()}</button>
+        <button type="button" className="secondary" disabled={busy||(mode==='selected'&&(loading||selected.length===0||selected.length>50))} onClick={requestPreview}>Preview export</button>
+      </div>
       {error&&<p role="alert">{error}</p>}
       {preview&&<div className="export-preview">
-        <h4 ref={previewHeading} tabIndex={-1}>Confirm preview — {preview.selection.count} opportunities</h4>
+        <h4 ref={previewHeading} tabIndex={-1}>Export preview — {preview.selection.count} opportunities</h4>
         <p>{format.toUpperCase()} · {preview.selection.order==='selected_order'?'Explicit selection order':'Qualification rank'} · {contacts?`${preview.selection.contact_count} supported contact values`:'Contact values excluded'}</p>
         <p>Includes identity, qualification, score interval, human disposition, membership, evidence provenance, versions and limitations.</p>
         {preview.records.map(r=><details key={r.opportunity_id}><summary>{r.company.business_name??'Unknown business'} · {r.outcome} · {r.lower}–{r.upper} · human {r.review.disposition} · {r.review.saved?'saved':'unsaved'}</summary>
           <dl><dt>Opportunity</dt><dd>{r.opportunity_id}</dd><dt>Assessment</dt><dd>{r.assessment_id}</dd><dt>Evidence references</dt><dd>{r.evidence.length}</dd><dt>Contact records</dt><dd>{r.contacts===null?'Excluded':r.contacts.length}</dd></dl>
           <details><summary>Inspect exact structured record</summary><pre>{JSON.stringify(r,null,2)}</pre></details>
         </details>)}
-        {preview.csv_columns&&<details><summary>CSV columns</summary><p>{preview.csv_columns.join(', ')}</p></details>}
-        {contacts&&<label><input type="checkbox" checked={contactsConfirmed} disabled={busy} onChange={e=>setContactsConfirmed(e.target.checked)}/> I confirm including these supported public business contacts in the file</label>}
-        <button type="button" disabled={busy||(contacts&&!contactsConfirmed)} onClick={generate}>{busy?'Generating…':'Confirm and download '+format.toUpperCase()}</button>
+        {preview.csv_columns&&<details><summary>Spreadsheet columns</summary><p>{preview.csv_columns.join(', ')}</p></details>}
       </div>}
       {notice&&<p role="status">{notice}</p>}
-      <button type="button" className="secondary" onClick={close}>Cancel / close export</button>
+      <button type="button" className="secondary" onClick={close}>Close export panel</button>
     </div>}
   </section>;
 }

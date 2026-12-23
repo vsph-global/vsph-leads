@@ -2,6 +2,7 @@ export interface Evidence {
   id: string; company_id: string; source_type: 'synthetic_seed'; source_url: string | null;
   attribution: string; observed_at: string; verification_status: 'unverified';
 }
+export type LiveSourceDetails = Partial<Record<'location'|'phone'|'email'|'person'|'role'|'linkedin'|'instagram'|'size',string|null>> & {field_sources: Record<string,string[]>};
 export interface SourceObservation {
   id: string; candidate_id: string; company_id: string; source_id: string; external_id: string;
   source_url: string; attribution: string; observed_at: string; business_name: string;
@@ -9,6 +10,7 @@ export interface SourceObservation {
   industry: string | null; alias_of: string | null; resolution_note: string; run_id: string;
   website_hint_status: 'candidate_unverified' | 'not_discovered' | 'invalid_website';
   query: string; policy_version: string; verification_status: 'unverified';
+  live_details?: LiveSourceDetails | null;
 }
 export interface SourceDetails {
   identity_resolution: 'unresolved' | 'source_linked' | 'ambiguous';
@@ -31,12 +33,15 @@ function evidence(value: unknown): value is Evidence {
     value.source_type === 'synthetic_seed' && nullable(value.source_url) && typeof value.attribution === 'string' &&
     typeof value.observed_at === 'string' && Number.isFinite(Date.parse(value.observed_at)) && value.verification_status === 'unverified';
 }
+export function liveSourceDetails(value:unknown):value is LiveSourceDetails {
+  return record(value)&&['location','phone','email','person','role','linkedin','instagram','size'].every(k=>value[k]===undefined||nullable(value[k]))&&record(value.field_sources)&&Object.values(value.field_sources).every(urls=>Array.isArray(urls)&&urls.every(url=>typeof url==='string'));
+}
 function sourceObservation(value: unknown, id: string): value is SourceObservation {
   return record(value) && value.company_id === id && value.verification_status === 'unverified' &&
     (value.website_hint_status === 'candidate_unverified' || value.website_hint_status === 'not_discovered' || value.website_hint_status === 'invalid_website') &&
     ['id', 'candidate_id', 'source_id', 'external_id', 'source_url', 'attribution', 'business_name', 'resolution_note', 'run_id', 'query', 'policy_version'].every(k => typeof value[k] === 'string') &&
     ['website_url', 'city', 'region', 'country', 'industry', 'alias_of'].every(k => nullable(value[k])) &&
-    typeof value.observed_at === 'string' && Number.isFinite(Date.parse(value.observed_at));
+    typeof value.observed_at === 'string' && Number.isFinite(Date.parse(value.observed_at)) && (value.live_details==null||liveSourceDetails(value.live_details));
 }
 function sourceDetails(value: unknown, id: string): value is SourceDetails {
   return record(value) && (value.identity_resolution === 'unresolved' || value.identity_resolution === 'source_linked' || value.identity_resolution === 'ambiguous') &&

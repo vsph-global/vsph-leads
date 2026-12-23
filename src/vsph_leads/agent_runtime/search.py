@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .contracts import Evidence, ToolResult
+from .contracts import Evidence, ToolResult, SearchBackendUnavailable
 from .runtime import Tool
 
 
@@ -25,19 +25,33 @@ class SearxngSearch:
         self.timeout = timeout
 
     def search(self, query: str, limit: int = 15) -> list[dict]:
-        url = self.base_url + '/search?' + urllib.parse.urlencode({'q': query, 'format': 'json'})
-        req = urllib.request.Request(url, headers={'User-Agent': 'vsph-agent-runtime/0.1'})
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            data = json.loads(resp.read().decode('utf-8'))
-        results = []
-        for rank, item in enumerate((data.get('results') or [])[:limit], 1):
-            results.append({
-                'rank': rank,
-                'title': str(item.get('title') or '')[:200],
-                'url': str(item.get('url') or '')[:2048],
-                'snippet': str(item.get('content') or '')[:500],
-            })
-        return results
+        try:
+            url = self.base_url + '/search?' + urllib.parse.urlencode({'q': query, 'format': 'json'})
+            req = urllib.request.Request(url, headers={'User-Agent': 'vsph-agent-runtime/0.1'})
+            class NoRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, *args, **kwargs):
+                    raise SearchBackendUnavailable('Search backend redirect rejected.')
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+            with opener.open(req, timeout=self.timeout) as resp:
+                body = resp.read(2*1024*1024+1)
+                if len(body) > 2*1024*1024:
+                    raise ValueError('Search response is too large')
+                data = json.loads(body.decode('utf-8'))
+            if not isinstance(data, dict) or not isinstance(data.get('results'), list):
+                raise ValueError('Malformed search result')
+            results = []
+            for rank, item in enumerate(data['results'][:limit], 1):
+                if not isinstance(item, dict):
+                    continue
+                results.append({
+                    'rank': rank,
+                    'title': str(item.get('title') or '')[:200],
+                    'url': str(item.get('url') or '')[:2048],
+                    'snippet': str(item.get('content') or '')[:500],
+                })
+            return results
+        except (OSError, ValueError, TypeError) as exc:
+            raise SearchBackendUnavailable('Search service unavailable or JSON endpoint disabled.') from None
 
 
 def search_tool(adapter) -> Tool:

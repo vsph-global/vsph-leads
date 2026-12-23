@@ -9,9 +9,12 @@ router = APIRouter(prefix='/api/companies', tags=['review-collections'])
 
 
 @router.get('/{company_id}/opportunity', response_model=OpportunityIdRead)
-def company_opportunity(company_id: str):
+def company_opportunity(company_id: str, req: Request):
     """The deterministic website-modernization opportunity id for a company."""
-    return {'opportunity_id': str(uuid5(NAMESPACE_URL, f'vsph:qualification:{company_id}:website-modernization'))}
+    opportunity_id = str(uuid5(NAMESPACE_URL, f'vsph:qualification:{company_id}:website-modernization'))
+    if not req.app.state.reviews.opportunity_in_scope(company_id, opportunity_id):
+        raise HTTPException(404)
+    return {'opportunity_id': opportunity_id}
 
 
 @router.post('/{company_id}/opportunities/{opportunity_id}/review',

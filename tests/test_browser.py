@@ -53,7 +53,9 @@ def test_discover_browser(tmp_path):
                 expect(canvas.get_by_role('button', name='Dental clinics')).to_have_css('border-radius', '999px')
                 expect(canvas.locator('svg[data-icon="arrow"]')).to_have_count(0)
                 expect(canvas.get_by_text('Stored search does not perform live discovery.')).to_have_count(0)
+                # The assistant is a header control on Discover, not a title bar.
                 expect(page.locator('.workspace-topbar')).to_have_count(0)
+                expect(page.get_by_role('button',name='Ask AI')).to_be_visible()
                 toolbar = page.locator('.discover-search-area')
                 surface = page.locator('.workspace-body').evaluate("el => getComputedStyle(el).backgroundColor")
                 expect(toolbar).to_have_css('background-color', surface)

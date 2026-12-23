@@ -527,7 +527,7 @@ class ExportService:
         request = ExportRequest.model_validate(request.model_dump())
         document = self._document(request)
         preview = {**document, 'preview_digest': self._digest(document), 'previewed_at': _now(),
-                   'csv_columns': list(CSV_COLUMNS) if request.format == 'csv' else None,
+                   'csv_columns': list(CSV_COLUMNS) if request.format in ('csv', 'xlsx') else None,
                    'limits': {'opportunities': MAX_OPPORTUNITIES, 'export_bytes': MAX_EXPORT_BYTES,
                               'evidence_per_opportunity': MAX_EVIDENCE, 'contacts_per_opportunity': MAX_CONTACTS}}
         if len(canonical(preview).encode('utf-8')) > MAX_EXPORT_BYTES:
@@ -548,4 +548,4 @@ class ExportService:
         format = confirmation.request.format
         data = serialize({**document, 'exported_at': _now()}, format)
         return ExportPayload(data, f'vsph-opportunities.{format}',
-                             'text/csv' if format == 'csv' else 'application/json')
+                             'text/csv' if format == 'csv' else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' if format == 'xlsx' else 'application/json')

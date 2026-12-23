@@ -71,9 +71,26 @@ async def agent_search(request: Request):
 
     if provider_name not in PROVIDERS:
         return _error(422, 'invalid_input', 'Unknown provider')
+    from .live import local_runtime_allowed, _configuration
+
+    env = _env()
+    if not local_runtime_allowed(request):
+        return _error(503, 'live_search_disabled', 'Live discovery is local only.')
+    configured, selected_model, _, key, reason = _configuration(request, env)
+    key_name = PROVIDERS[provider_name]['key_env']
+    if configured == provider_name:
+        if reason:
+            return _error(503, 'live_search_disabled', 'Selected provider is not configured.')
+        runtime_env = {key_name: key} if key else {}
+        model = selected_model
+    else:
+        runtime_env = {key_name: env.get(key_name, '')} if key_name else {}
+        model = None
+        if not key_name or not runtime_env[key_name]:
+            return _error(503, 'live_search_disabled', 'Configure this provider before running live research.')
     try:
-        provider = build_provider(provider_name, _env(), mode=mode)
-        search = SearxngSearch(os.environ.get('SEARXNG_URL', 'http://127.0.0.1:8888'))
+        provider = build_provider(provider_name, runtime_env, model=model, mode=mode)
+        search = SearxngSearch(env.get('SEARXNG_URL', 'http://127.0.0.1:8888'))
         # Sync Playwright and blocking HTTP must run off the event loop.
         result = await run_in_threadpool(
             run_discovery,
@@ -81,9 +98,9 @@ async def agent_search(request: Request):
             limits=RunLimits(max_steps=32, max_tool_calls=40),
         )
     except ValueError as exc:
-        return _error(422, 'invalid_input', str(exc)[:300])
+        return _error(422, 'invalid_input', 'Provider or model configuration is invalid.')
     except ProviderError as exc:
-        return _error(502, 'provider_error', str(exc)[:300])
+        return _error(502, 'provider_error', 'The provider could not complete this request.')
     except OSError as exc:
         return _error(502, 'search_unavailable', f'Search backend unavailable: {type(exc).__name__}')
     return result.model_dump(mode='json')

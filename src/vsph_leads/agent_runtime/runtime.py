@@ -8,6 +8,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ValidationError
 
 from .contracts import (
+    SearchBackendUnavailable,
     ActionProposal,
     Evidence,
     ModelRequest,
@@ -122,6 +123,8 @@ class AgentRuntime:
                 observation, denied = self._execute(action, tool_calls, evidence, events)
                 if denied == 'tool_budget':
                     return finish('failed', 'tool_budget')
+                if denied == 'search_unavailable':
+                    return finish('failed', 'search_unavailable')
                 if denied is None:
                     tool_calls += 1
                     if observation['evidence']:
@@ -156,6 +159,9 @@ class AgentRuntime:
             return {'status': 'denied', 'error': 'tool budget exceeded'}, 'tool_budget'
         try:
             result = tool.handler(args)
+        except SearchBackendUnavailable:
+            events.append({'type': 'TOOL_COMPLETED', 'tool': action.tool, 'status': 'error'})
+            return {'status': 'error', 'error': 'search_unavailable', 'evidence': []}, 'search_unavailable'
         except Exception as exc:
             result = ToolResult(status='error', error=f'{type(exc).__name__}: {exc}')
         for item in result.evidence:

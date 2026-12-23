@@ -17,15 +17,14 @@ import {QualificationSection,PreviewOpportunity} from '../qualification/Qualific
 import {AdaptiveSection} from '../adaptive-research/AdaptiveSection';
 import {ReviewSection} from '../review-collections/ReviewSection';
 import {ExportPanel} from '../review-export/ExportPanel';
-import {KnowledgeSection} from '../knowledge-versioning/KnowledgeSection';
-import {OperationsSection} from '../features/operations/OperationsSection';
+import {LiveWebsiteCheck} from './LiveWebsiteCheck';
 
 const domainSections={Intelligence:['Overview','Knowledge'],Evidence:['Evidence','History'],Research:['Audit','Contacts','Investigation'],Opportunity:['Opportunity','Review'],Operations:['Operations']} as const;
 export type Section=typeof domainSections[keyof typeof domainSections][number];
 export const profileSections:readonly Section[]=Object.values(domainSections).flat();
 type Result = {id: string; attempt: number; company: Company} | {id: string; attempt: number; error: string};
 type Domain=keyof typeof domainSections;
-const domains:readonly (readonly [Domain,string])[]=[['Intelligence','Intelligence'],['Evidence','Evidence'],['Research','Research'],['Opportunity','Opportunity'],['Operations','Operations']];
+const domains:readonly (readonly [Domain,string])[]=[['Intelligence','Intelligence'],['Evidence','Evidence'],['Research','Research'],['Opportunity','Opportunity'],['Operations','Settings']];
 const domainFor=(s:Section):Domain=>domains.find(([d])=>(domainSections[d] as readonly Section[]).includes(s))?.[0]??'Intelligence';
 type ProfileContext={summary?:CompanySummary;previewAssessment?:Opportunity;onResearch?:(target:{id:string;name:string},skill?:ResearchSkill)=>void;assessmentRevision?:number};
 const messages = {
@@ -45,13 +44,30 @@ const identityStatus = (company: Company) => company.source_details?.identity_re
     ? 'Source-linked aliases · identity unverified' : 'Identity unresolved';
 const observations = (company: Company) => [
   ...company.evidence.map(e => ({...e, kind: 'Seed observation recorded'})),
-  ...(company.source_details?.observations ?? []).map(o => ({...o, kind: 'Source observation recorded'})),
+  ...(company.source_details?.observations ?? []).map(o => ({...o, kind: o.source_id==='live_public_web_v1'?'Public web observation recorded':'Source observation recorded'})),
 ].sort((a,b) => Date.parse(b.observed_at) - Date.parse(a.observed_at) || a.id.localeCompare(b.id));
 const hintLabels = {candidate_unverified: 'Candidate website · unverified', not_discovered: 'Website not discovered', invalid_website: 'Invalid website hint · not usable'} as const;
 
+const liveObservations=(company:Company)=>(company.source_details?.observations??[]).filter(o=>o.source_id==='live_public_web_v1');
+const liveFields = {location:'Location',phone:'Business phone',email:'Business email',person:'Public contact name',role:'Public contact role',linkedin:'LinkedIn',instagram:'Instagram',size:'Business size'} as const;
+function LiveDetails({company,contactsOnly=false}:{company:Company;contactsOnly?:boolean}){
+  const rows=liveObservations(company).filter(o=>o.live_details);
+  if(!rows.length)return null;
+  const keys=(Object.keys(liveFields) as (keyof typeof liveFields)[]).filter(k=>!contactsOnly||!['location','size'].includes(k));
+  return <section className="profile-live-details" aria-label={contactsOnly?'Public web contacts':'Public web information'}>
+    <h3>{contactsOnly?'Public web contacts':'Public web information'}</h3>
+    <p>Saved public-source observations. Contact and business identity are not independently confirmed; missing fields stay unknown.</p>
+    {rows.map((o,index)=><details key={o.id} open={index===0}><summary>{time(o.observed_at)} · {o.attribution}</summary>
+      <dl className="profile-facts">{keys.map(k=>{
+        const value=o.live_details?.[k];const sources=o.live_details?.field_sources[k]??[];
+        return <div className="profile-live-field" key={k}><dt>{liveFields[k]}</dt><dd>{value||'Unknown'}{value&&sources.length>0&&<small>{sources.map(url=><span key={url}>{url}</span>)}</small>}</dd></div>;
+      })}</dl>
+    </details>)}
+  </section>;
+}
 function RecordedSource({observation: o}: {observation: SourceObservation}) {
   return <details className="profile-source"><summary><Icon name="evidence"/><span><strong>{o.attribution}</strong><time dateTime={o.observed_at} title={o.observed_at}>{time(o.observed_at)}</time></span><span className="profile-source-state">Unverified</span><Icon name="chevron-down"/></summary><div className="profile-source-body"><dl>
-      <dt>Source type</dt><dd>Recorded synthetic source</dd>
+      <dt>Source type</dt><dd>{o.source_id==='live_public_web_v1'?'Public web observation':'Recorded synthetic source'}</dd>
       <dt>Source ID</dt><dd>{o.source_id}</dd>
       <dt>Source record ID</dt><dd>{o.external_id}</dd>
       <dt>Source URL (reference only)</dt><dd>{o.source_url}</dd>
@@ -69,7 +85,7 @@ function RecordedSource({observation: o}: {observation: SourceObservation}) {
       <dt>Recorded alias claim</dt><dd>{o.alias_of ?? 'Not supplied'}</dd>
       <dt>Stored resolution note</dt><dd>{o.resolution_note}</dd>
       <dt>Verification</dt><dd>Unverified recorded observation</dd>
-    </dl><p>Recorded synthetic source; no independent verification or live fetch.</p></div>
+    </dl><p>{o.source_id==='live_public_web_v1'?'Saved public-source observation; identity and contact claims remain unverified.':'Recorded synthetic source; no independent verification or live fetch.'}</p></div>
   </details>;
 }
 
@@ -114,6 +130,7 @@ function useAssessment(companyId:string,readOnly:boolean,previewAssessment:Oppor
 }
 function Overview({company,summary,onSection,readOnly,previewAssessment,onResearch,revision}: {company:Company;summary?:CompanySummary;onSection:(section:Section)=>void;readOnly:boolean;previewAssessment?:Opportunity;onResearch?:ProfileContext['onResearch'];revision:number}) {
   const entries=observations(company);
+  const isLive=liveObservations(company).length>0;
   const [retry,setRetry]=useState(0);
   const state=useAssessment(company.id,readOnly,previewAssessment,revision,retry);
   const assessment=state.kind==='ready'?state.opportunity:undefined;
@@ -133,13 +150,15 @@ function Overview({company,summary,onSection,readOnly,previewAssessment,onResear
     </section>
     {state.kind==='error'&&<p role="status">Assessment unavailable. <button className="secondary" onClick={()=>setRetry(n=>n+1)}>Retry assessment</button></p>}
     <section className="intelligence-next" aria-label="Recommended next action">
-      <div><span className="intelligence-eyebrow">Next action</span><h3>{action.title}</h3><p>{action.description}</p></div>
-      <button type="button" onClick={perform}>{action.skill&&!onResearch?(action.section==='Audit'?'Inspect audit options':'Inspect evidence'):action.label}<Icon name="arrow"/></button>
+      <div><span className="intelligence-eyebrow">Next action</span><h3>{isLive?'Inspect public evidence':action.title}</h3><p>{isLive?'Review reported business details and source references before deciding whether to pursue this lead.':action.description}</p></div>
+      <button type="button" onClick={isLive?()=>onSection('Evidence'):perform}>{isLive?'View sources':action.skill&&!onResearch?(action.section==='Audit'?'Inspect audit options':'Inspect evidence'):action.label}<Icon name="arrow"/></button>
     </section>
     <div className="intelligence-columns">
       <section><h3>Business information</h3><dl className="profile-facts"><dt>Industry</dt><dd>{known(company.industry)}</dd><dt>Location</dt><dd>{location}</dd><dt>Website hint</dt><dd>{known(company.website_url)}</dd><dt>Identity</dt><dd>{identityStatus(company)}</dd></dl></section>
-      <section><h3>Unresolved questions</h3><ul className="intelligence-gaps">{gaps.map(g=><li key={g}>{g}</li>)}</ul>{summary?.eligibility.status!=='supported_fixture'&&summary?.eligibility.reason&&<p className="profile-uncertainty">{summary.eligibility.reason}</p>}</section>
+      <section><h3>Unresolved questions</h3><ul className="intelligence-gaps">{gaps.map(g=><li key={g}>{g}</li>)}</ul>{!isLive&&summary?.eligibility.status!=='supported_fixture'&&summary?.eligibility.reason&&<p className="profile-uncertainty">{summary.eligibility.reason}</p>}</section>
     </div>
+    {isLive&&<LiveDetails company={company}/>}
+    {isLive&&!readOnly&&company.website_url&&<LiveWebsiteCheck companyId={company.id}/>}
     <section className="profile-decision" aria-label="Recent evidence"><div className="section-title"><h3>Recent evidence</h3><button className="secondary" onClick={()=>onSection('Evidence')}>All evidence</button></div>
       {entries.length?<ul className="profile-observations compact-observations">{entries.slice(0,3).map(e=><li key={e.id}><Icon name="evidence"/><span><strong>{e.attribution}</strong><time dateTime={e.observed_at} title={e.observed_at}>{time(e.observed_at)}</time></span><small>Unverified</small></li>)}</ul>:<p>No recorded observations.</p>}
     </section>
@@ -215,18 +234,24 @@ function SelectedProfile({companyId, onClose, onQualificationChanged, initialSec
       <div className="profile-body">
         {section === 'Overview' && <Overview company={company} summary={summary?.id===company.id?summary:undefined} onSection={chooseSection} readOnly={readOnly} previewAssessment={previewAssessment} onResearch={onResearch} revision={assessmentRevision}/>}
         {domain==='Research'&&target&&onResearch&&<div className="profile-context-tools"><button className="secondary" onClick={()=>onResearch(target,'website_audit')}>Configure website audit</button><button className="secondary" onClick={()=>onResearch(target,'contact_research')}>Configure contact research</button><button className="secondary" onClick={()=>onResearch(target,'deep_investigation')}>Configure investigation</button></div>}
+        {section === 'Audit' && !readOnly && liveObservations(company).length>0 && <LiveWebsiteCheck companyId={company.id}/>}
         {section === 'Audit' && (readOnly?<section><h3>Website audit</h3><p>{summary?.latest_audit?`${summary.latest_audit.status} · ${summary.latest_audit.measured_checks}/${summary.latest_audit.intended_checks} checks measured`:'No stored audit in this preview.'}</p><p>Use the configuration action to inspect the research plan. Execution is disabled.</p></section>:<><AuditSection companyId={company.id}/><DurableRunSection companyId={company.id} initialRunId={initialSection === 'Audit' ? initialRunId : undefined}/></>)}
         {section === 'Evidence' && <><h3>Source evidence</h3><p>Source references are displayed as text. Synthetic .test URLs are not fetched.</p>
+          {liveObservations(company).length>0&&<LiveDetails company={company}/>}
           {company.evidence.map(e => <Source key={e.id} evidence={e}/>)}
           {company.source_details?.observations.map(o => <RecordedSource key={o.id} observation={o}/>)}
           {observations(company).length === 0 && <p>No stored evidence is available.</p>}</>}
         {section === 'History' && <History company={company}/>}
+        {section === 'Contacts' && liveObservations(company).length>0&&<LiveDetails company={company} contactsOnly/>}
         {section === 'Contacts' && (readOnly?<section><h3>Contacts</h3><p>No supported contact record in this preview. Configure contact research to inspect its plan.</p></section>:<ContactSection companyId={company.id} initialRunId={initialSection === 'Contacts' ? initialRunId : undefined}/>)}
         {section === 'Opportunity' && (readOnly?(previewAssessment&&previewAssessment.company_id===company.id?<PreviewOpportunity value={previewAssessment}/>:<p>No stored assessment.</p>):<QualificationSection companyId={company.id} onChanged={onQualificationChanged}/>)}
         {section === 'Investigation' && (readOnly?<section><h3>Deep investigation</h3><p>No stored investigation in this preview. Configure investigation to inspect its plan.</p></section>:<AdaptiveSection companyId={company.id} initialRunId={initialSection === 'Investigation' ? initialRunId : undefined}/>)}
         {section === 'Review' && <><ReviewSection companyId={company.id}/><ExportPanel companyId={company.id}/></>}
-        {section === 'Knowledge' && <KnowledgeSection/>}
-        {section === 'Operations' && !readOnly && <OperationsSection/>}
+        {(section==='Knowledge'||section==='Operations')&&!readOnly&&<section>
+          <h3>Workspace {section==='Operations'?'settings':section.toLowerCase()}</h3>
+          <p>{section==='Knowledge'?'Knowledge versions apply across the workspace, not just to this business.':'Provider configuration, backups and system health are managed for the entire workspace.'}</p>
+          <a href={'/?view='+(section==='Operations'?'settings':section.toLowerCase())}>Open workspace {section==='Operations'?'settings':section.toLowerCase()}</a>
+        </section>}
       </div>
     </>}
   </div>;

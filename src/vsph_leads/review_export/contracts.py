@@ -12,7 +12,7 @@ MAX_SNAPSHOT_BYTES = 512 * 1024
 MAX_EXPORT_BYTES = 4 * 1024 * 1024
 
 Disposition = Literal['pending', 'approved', 'rejected', 'deferred']
-Format = Literal['csv', 'json']
+Format = Literal['csv', 'xlsx', 'json']
 Digest = Annotated[str, StringConstraints(pattern=r'^[0-9a-f]{64}$')]
 
 

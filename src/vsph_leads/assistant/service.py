@@ -1,7 +1,6 @@
 """Optional contextual assistant: scoped explanation, comparison, draft research
 through the same preflight; conventional fallback. Read-only; no provider,
 no writes, no new provider unless separately configured."""
-from typing import Any
 
 from ..assistant.contracts import (AssistantStatus, Citation, DraftSkillInput,
                                    Intent, TurnRequest, TurnResponse)
@@ -49,13 +48,6 @@ class AssistantService:
         self.settings = settings
         self.reviews = reviews
 
-    def _provider_available(self) -> bool:
-        try:
-            status = self.settings.status()
-            return bool(status.configuration_state == 'configured' and status.model_available)
-        except Exception:
-            return False
-
     def _resolve(self, request: TurnRequest):
         company = None
         if request.company_id:
@@ -94,18 +86,33 @@ class AssistantService:
             unknowns.append('Identity is unresolved; no verified business claim.')
         if not company.website_url:
             unknowns.append('No website hint is stored; audit eligibility is not established.')
-        status = 'ok' if not unknowns else 'ok'
-        return TurnResponse(turn_id=turn_id, status=status,
+        history = self.audit.history(company.id, limit=1)
+        assessments = self.qualification.page(company_id=company.id, limit=1)
+        facts = facts[:4]
+        if company.source_details:
+            facts.append(f"Recorded source observations: {len(company.source_details.observations)}.")
+        facts.append(f'Recorded website audit count: {history.total}.')
+        if history.total:
+            citations.append(Citation(kind='audit', id=history.items[0].id, label='Latest recorded audit'))
+        else:
+            unknowns.append('No website audit is stored.')
+        if assessments.items:
+            assessment = assessments.items[0]
+            facts.append(f"Latest stored assessment outcome: {getattr(assessment.outcome, 'value', assessment.outcome)}.")
+            citations.append(Citation(kind='opportunity', id=assessment.id, label='Latest stored assessment'))
+        else:
+            unknowns.append('No qualification assessment is stored.')
+        return TurnResponse(turn_id=turn_id, status='ok',
                             facts=facts[:MAX_FACTS], inference=inference,
                             unknowns=unknowns, citations=citations[:MAX_CITATIONS],
                             draft=None, generated=False)
 
     def _compare(self, turn_id: str, company, request: TurnRequest) -> TurnResponse:
-        ids = [cid for cid in request.company_ids if cid] or ([company.id] if company else [])
-        if len(ids) < 2:
+        ids = list(dict.fromkeys(cid for cid in request.company_ids if cid)) or ([company.id] if company else [])
+        if not 2 <= len(ids) <= 4:
             return TurnResponse(turn_id=turn_id, status='ambiguous',
                                 facts=[], inference=[],
-                                unknowns=['Comparison needs two or more company IDs.'],
+                                unknowns=['Choose two to four distinct stored businesses to compare.'],
                                 citations=[], draft=None, generated=False)
         facts, citations = [], []
         for cid in ids:
@@ -130,13 +137,14 @@ class AssistantService:
                                 facts=[], inference=[],
                                 unknowns=['No company selected for draft research.'],
                                 citations=[], draft=None, generated=False)
-        if not self._provider_available():
-            return TurnResponse(turn_id=turn_id, status='provider_unavailable',
-                                facts=[f'No provider configured for {company.business_name or company.id}.'],
-                                inference=[], unknowns=[
-                                    'Draft research requires an explicitly configured provider.',
-                                ], citations=[], draft=None, generated=False)
-        return TurnResponse(turn_id=turn_id, status='unsupported',
-                            facts=[], inference=[],
-                            unknowns=['Provider-backed drafting is not authorized in this slice.'],
-                            citations=[], draft=None, generated=False)
+        # Choose a registered local template, not a provider-backed answer.
+        message = request.message.casefold()
+        skill = 'contact_research' if any(term in message for term in ('contact', 'phone', 'email')) else 'website_audit'
+        facts, citations = _facts_from_company(company)
+        return TurnResponse(turn_id=turn_id, status='ok',
+                            facts=facts[:2], inference=['Prepared a local research template from your selected business.'],
+                            unknowns=['The plan does not verify the business or authorize a live request.'],
+                            citations=citations,
+                            draft=DraftSkillInput(skill_id=skill, inputs={'company_id': company.id},
+                                                  note='Open the proposed skill and review its configuration before running anything.'),
+                            generated=False)

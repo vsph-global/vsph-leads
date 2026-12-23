@@ -9,7 +9,7 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 
 from .adapters import Provider, ProviderFailure
-from .service import SettingsService, Source, Status
+from .service import Mode, SettingsService, Source, Status
 
 
 class SafeRoute(APIRoute):
@@ -45,6 +45,7 @@ class Configure(Input):
     provider: Provider
     credential_source: Source | None = None
     endpoint: Annotated[str, StringConstraints(max_length=256)] | None = None
+    tool_mode: Mode = 'native'
 
 
 class Credential(Input):
@@ -73,7 +74,7 @@ def status(request: Request):
 
 @router.put('', response_model=Status)
 def configure(data: Configure, request: Request):
-    return service(request).configure(data.provider, credential_source=data.credential_source, endpoint=data.endpoint)
+    return service(request).configure(data.provider, credential_source=data.credential_source, endpoint=data.endpoint, tool_mode=data.tool_mode)
 
 
 @router.post('/clear', response_model=Status)

@@ -8,3 +8,9 @@
 .review-export pre { max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-export dd { overflow-wrap: anywhere; }
 .review-export button { margin-block: .25rem; }
+.result-export { display: grid; gap: .25rem; margin-block: .5rem 1rem; min-width: 0; }
+.result-export-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.result-export-count { font-size: .8125rem; font-variant-numeric: tabular-nums; margin-inline-end: auto; }
+.result-export-contact { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .375rem; font-size: .8125rem; }
+.result-export-contact input { width: auto; }
+.result-export small { font-size: .75rem; }

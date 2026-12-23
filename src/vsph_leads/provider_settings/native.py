@@ -1,32 +1,42 @@
-"""Dedicated fixed-host metadata transport, disabled by default under restricted M0."""
+"""Dedicated fixed-host metadata and explicit connection-test transport."""
 import http.client
 import json
 from time import monotonic
 
-from .adapters import Evidence, Provider, ProviderFailure
+from .adapters import Evidence, Provider, ProviderFailure, MODEL_LIST_PATHS
 
 MAX_BYTES = 1024 * 1024
 TIMEOUT = 8.0
-ROUTES = {('openai', 'GET', '/v1/models'), ('ollama', 'GET', '/api/tags'),
-          ('ollama', 'POST', '/api/show')}
+ROUTES = {(provider, 'GET', path) for provider, path in MODEL_LIST_PATHS.items()} | {
+    ('ollama', 'POST', '/api/show'),
+}
+INFERENCE_ROUTES = {('openai', 'POST', '/v1/responses'), ('ollama', 'POST', '/api/chat')}
+HOSTS = {
+    'openai':'api.openai.com', 'groq':'api.groq.com', 'gemini':'generativelanguage.googleapis.com',
+    'nvidia':'integrate.api.nvidia.com', 'openrouter':'openrouter.ai',
+}
 
 
 class NativeTransport:
     evidence: Evidence = 'actual'
 
-    def __init__(self, *, allow_metadata: bool = False):
+    def __init__(self, *, allow_metadata: bool = False, allow_inference: bool = False):
         self.allow_metadata = allow_metadata
+        self.allow_inference = allow_inference
 
     def request(self, provider: Provider, method: str, path: str, *, key: str | None = None,
                 body: dict | None = None) -> dict:
-        if not self.allow_metadata or (provider, method, path) not in ROUTES:
+        if not ((self.allow_metadata and (provider, method, path) in ROUTES) or (self.allow_inference and (provider, method, path) in INFERENCE_ROUTES)):
             raise ProviderFailure('execution_denied')
-        if provider == 'openai' and not key:
+        if provider != 'ollama' and not key:
             raise ProviderFailure('credential_unavailable')
         headers = {'Accept': 'application/json', 'Accept-Encoding': 'identity'}
-        if provider == 'openai':
-            headers['Authorization'] = 'Bearer ' + key
-            connection = http.client.HTTPSConnection('api.openai.com', 443, timeout=TIMEOUT)
+        if provider != 'ollama':
+            if provider == 'gemini':
+                headers['x-goog-api-key'] = key
+            else:
+                headers['Authorization'] = 'Bearer ' + key
+            connection = http.client.HTTPSConnection(HOSTS[provider], 443, timeout=TIMEOUT)
         else:
             connection = http.client.HTTPConnection('127.0.0.1', 11434, timeout=TIMEOUT)
         payload = None

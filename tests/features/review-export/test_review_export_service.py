@@ -225,3 +225,29 @@ def test_campaign_contact_uses_exact_immutable_observation_not_current_view(engi
         with engine.begin() as conn:
             conn.execute(text('DELETE FROM contact_run_snapshots WHERE run_id=:id'), {'id': run})
     assert json.loads(confirm(service, req, preview).data)['records'] == preview['records']
+
+def test_native_xlsx_contains_safe_typed_cells(engine):
+    from zipfile import ZipFile
+    from xml.etree import ElementTree as ET
+    name = '=HYPERLINK("https://example.invalid", "click") & नमस्ते'
+    op = add(engine, name=name)
+    svc = ExportService(engine)
+    payload = confirm(svc, selected(op, format='xlsx'))
+    assert payload.filename.endswith('.xlsx')
+    assert payload.media_type == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ns = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+    with ZipFile(io.BytesIO(payload.data)) as archive:
+        assert archive.testzip() is None
+        assert 'xl/workbook.xml' in archive.namelist()
+        sheet = ET.fromstring(archive.read('xl/worksheets/sheet1.xml'))
+    assert sheet.findall('.//x:f', ns) == []
+    rows = sheet.findall('x:sheetData/x:row', ns)
+    columns = [cell.findtext('x:is/x:t', namespaces=ns) for cell in rows[0]]
+    cells = dict(zip(columns, rows[1]))
+    assert columns == list(CSV_COLUMNS)
+    assert cells['business_name'].attrib['t'] == 'inlineStr'
+    assert cells['business_name'].findtext('x:is/x:t', namespaces=ns) == name
+    assert cells['score_lower'].attrib['t'] == 'n'
+    assert cells['score_lower'].findtext('x:v', namespaces=ns) == '51.0'
+    assert cells['opportunity_id'].findtext('x:is/x:t', namespaces=ns) == op.id
+    assert cells['contacts_json'].findtext('x:is/x:t', namespaces=ns) == r'\N'

@@ -76,8 +76,8 @@ function Preview({plan, skill}: {plan: PlanPreview; skill: Skill}) {
     {plan.stored_target && <div className="notice"><strong>{plan.stored_target.business_name ?? plan.stored_target.company_id}</strong>
       <p>Stored website: {plan.stored_target.website_url ?? 'Not discovered'}</p><p>Identity: {plan.stored_target.identity_status} · Website: {plan.stored_target.website_status}</p></div>}
     {plan.blockers.length>0&&<><h3>Execution blockers</h3><ul>{plan.blockers.map(b => <li key={b}>{b}</li>)}</ul></>}
-    <div className="research-plan-limits"><div><span>External requests</span><strong>{plan.authorized_external_requests}</strong></div><div><span>Model calls</span><strong>{plan.authorized_model_calls}</strong></div></div><dl><dt>Intended provider</dt><dd>{plan.provider_selection ? choiceLabel(plan.provider_selection) : 'Not validated'}</dd></dl>
-    <details><summary>Restrictions and technical details</summary>
+    <details><summary>Advanced details</summary><div className="research-plan-limits"><div><span>External requests</span><strong>{plan.authorized_external_requests}</strong></div><div><span>Model calls</span><strong>{plan.authorized_model_calls}</strong></div></div><dl><dt>Intended provider</dt><dd>{plan.provider_selection ? choiceLabel(plan.provider_selection) : 'Not validated'}</dd></dl>
+
       <ul>{plan.restrictions.map(r=><li key={r}>{r}</li>)}</ul>
       <dl>{Object.entries(plan.requested.inputs).map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{display(v)}</dd></div>)}</dl>
       <p>Draft v{plan.schema_version} · Skill v{plan.requested.skill_version}</p>
@@ -86,7 +86,7 @@ function Preview({plan, skill}: {plan: PlanPreview; skill: Skill}) {
     </details>
   </>;
 }
-export function SkillLauncher({companyId,companyName,onCampaign,preview,onRecorded,intent,visible=true}: {visible?:boolean;intent?:{skill?:ResearchSkill;sequence:number};companyId: string | null;companyName?:string;onCampaign?:(skill:DraftRequest)=>void;preview?:DiscoverPreview;onRecorded?:()=>void}) {
+export function SkillLauncher({companyId,companyName,preview,onRecorded,onLive,intent,visible=true}: {visible?:boolean;intent?:{skill?:ResearchSkill;sequence:number};companyId: string | null;companyName?:string;preview?:DiscoverPreview;onRecorded?:()=>void;onLive?:()=>void}) {
   const seenIntent=useRef<number>(-1);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [registryError, setRegistryError] = useState('');
@@ -167,10 +167,11 @@ export function SkillLauncher({companyId,companyName,onCampaign,preview,onRecord
   const other=skills.filter(s=>!discovery.includes(s)&&!investigation.includes(s));
   return <section className="search-panel skill-launcher" aria-label="Research skills">
 
+    {!active&&onLive&&<button type="button" className="secondary research-live-entry" aria-label="Live discovery" onClick={onLive}><Icon name="discover"/><span><strong>Live discovery</strong><small>Find businesses on the web with sources</small></span><Icon name="chevron"/></button>}
     {registryError ? <div role="alert" className="notice">{registryError} <button className="secondary" type="button" onClick={() => setRetry(n => n+1)}>Retry skills</button></div>
       : skills.length === 0 ? <p role="status">Loading research skills…</p> : !active&&<div className="research-task-groups">
-      <h3>Discover</h3><div className="research-task-grid">{discovery.map(skill=>task(skill,skill.skill_id==='business_discovery'?'discover':'overview',true))}</div>
-      <h3>Investigate a business</h3><div className="research-task-list">{investigation.map(skill=>task(skill,skill.skill_id==='website_audit'?'evidence':skill.skill_id==='contact_research'?'assistant':'discover'))}</div>
+      <h3>Research planning</h3><p>Configure a research plan without running a new search.</p><div className="research-task-grid">{discovery.map(skill=>task(skill,skill.skill_id==='business_discovery'?'discover':'overview',true))}</div>
+      <h3>Investigation plans</h3><div className="research-task-list">{investigation.map(skill=>task(skill,skill.skill_id==='website_audit'?'evidence':skill.skill_id==='contact_research'?'assistant':'discover'))}</div>
       {onRecorded&&<button type="button" className="secondary research-task" onClick={onRecorded}><Icon name="refresh"/><span>Recorded discovery</span><Icon name="chevron"/></button>}
       {other.length>0&&<details className="research-other"><summary>Other research tools</summary>{other.map(skill=>task(skill,'overview'))}</details>}
     </div>}
@@ -194,7 +195,7 @@ export function SkillLauncher({companyId,companyName,onCampaign,preview,onRecord
           {pending&&<p role="status">Validating plan…</p>}
           {error && <p role="alert" className="skill-error">{error}</p>}
           {plan && <Preview plan={plan} skill={active}/>}
-          {plan&&<p>{active.reason}</p>}{active.skill_id==='opportunity_finder'&&plan?.valid&&onCampaign&&<button type="button" onClick={()=>onCampaign({...plan.requested,inputs:plan.effective??plan.requested.inputs})}>Configure campaign</button>}
+          {plan&&<p>{active.reason}</p>}
         </section>}
       </div>
     </div>}

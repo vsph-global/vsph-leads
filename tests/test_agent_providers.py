@@ -167,7 +167,8 @@ def test_provider_http_error_becomes_provider_error(monkeypatch):
             io.BytesIO(json.dumps({'error': {'message': 'rate limited'}}).encode()),
         )
 
-    monkeypatch.setattr('urllib.request.urlopen', fake_urlopen)
+    from types import SimpleNamespace
+    monkeypatch.setattr('urllib.request.build_opener', lambda *a: SimpleNamespace(open=fake_urlopen))
     provider = OpenAICompatProvider('m', 'https://api.test/chat', 'secret')
 
     with pytest.raises(ProviderError, match='HTTP 429'):

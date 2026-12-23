@@ -4,7 +4,12 @@ import json
 import re
 from typing import Literal, Protocol
 
-Provider = Literal['openai', 'ollama']
+Provider = Literal['openai', 'ollama', 'groq', 'gemini', 'nvidia', 'openrouter', 'freeai', 'kilo']
+CLOUD_PROVIDERS = ('openai', 'groq', 'gemini', 'nvidia', 'openrouter', 'freeai', 'kilo')
+MODEL_LIST_PATHS = {
+    'openai': '/v1/models', 'groq': '/openai/v1/models', 'gemini': '/v1beta/models?pageSize=1000',
+    'nvidia': '/v1/models', 'openrouter': '/api/v1/models', 'ollama': '/api/tags',
+}
 Evidence = Literal['mocked', 'actual']
 Status = Literal['supported', 'unsupported', 'unknown', 'unavailable']
 ErrorCode = Literal['credential_unavailable', 'credential_store_unavailable', 'local_policy',
@@ -107,36 +112,48 @@ def _ok(value: object) -> bool:
 class Adapter:
     def __init__(self, provider: Provider, transport: Transport, *, key: str | None = None,
                  endpoint: str = ENDPOINT):
-        if provider not in ('openai', 'ollama'):
+        if provider not in (*CLOUD_PROVIDERS, 'ollama'):
             raise ProviderFailure('request_rejected')
         if provider == 'ollama':
             validate_endpoint(endpoint)
         self.provider = provider
         self.transport = transport
-        self._key = key if provider == 'openai' else None
+        self._key = key if provider != 'ollama' else None
         self.models: tuple[Model, ...] = ()
 
     def _request(self, method: str, path: str, body: dict | None = None) -> dict:
-        if self.provider == 'openai' and not self._key:
+        if self.provider != 'ollama' and not self._key:
             raise ProviderFailure('credential_unavailable')
         return _record(self.transport.request(self.provider, method, path, key=self._key, body=body))
 
     def discover(self) -> tuple[Model, ...]:
         self.models = ()
-        openai = self.provider == 'openai'
-        data = self._request('GET', '/v1/models' if openai else '/api/tags')
-        rows = _list(data.get('data' if openai else 'models'))
+        cloud = self.provider != 'ollama'
+        path = MODEL_LIST_PATHS.get(self.provider)
+        if not path:
+            raise ProviderFailure('unsupported_operation')
+        data = self._request('GET', path)
+        rows = _list(data.get('data' if cloud and self.provider != 'gemini' else 'models'))
         models: list[Model] = []
         seen: set[str] = set()
         for raw in rows:
             row = _record(raw)
-            model_id = row.get('id' if openai else 'model')
+            if self.provider == 'gemini':
+                # Model List API names have a "models/" prefix; only
+                # generateContent models are usable for this workspace.
+                methods = row.get('supportedGenerationMethods', [])
+                if not isinstance(methods, list) or 'generateContent' not in methods:
+                    continue
+                name = row.get('name')
+                model_id = name.removeprefix('models/') if isinstance(name, str) else None
+            else:
+                model_id = row.get('id' if cloud else 'model')
             if (not isinstance(model_id, str) or not MODEL_ID.fullmatch(model_id)
                     or '://' in model_id or (self._key and self._key in model_id)
                     or model_id in seen):
                 raise ProviderFailure('malformed_response')
             seen.add(model_id)
-            models.append(Model(model_id, 'external' if openai else _locality(row, model_id)))
+            models.append(Model(model_id, 'external' if cloud else _locality(row, model_id)))
         self.models = tuple(models)
         return self.models
 
@@ -146,9 +163,9 @@ class Adapter:
             raise ProviderFailure('model_not_found')
         if self.provider == 'ollama' and model.locality != 'reported_local':
             raise ProviderFailure('local_policy')
-        # Restricted M0: live inference remains disabled. A reported installed model
-        # is not proof that a local daemon has disabled its cloud routing.
-        if self.transport.evidence != 'mocked':
+        # An operator-requested connection check may make bounded model calls.
+        # Actual transports without explicit inference support still fail closed.
+        if self.transport.evidence != 'mocked' and not getattr(self.transport, 'allow_inference', False):
             raise ProviderFailure('execution_denied')
         vision, context = Capability(), None
         if self.provider == 'ollama':

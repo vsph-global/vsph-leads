@@ -14,6 +14,8 @@ from vsph_leads.provider_settings.service import service_for
 
 def test_production_interfaces_and_security(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv('VSPH_PROVIDER_METADATA_AUTHORIZED', raising=False)
+    monkeypatch.setattr('vsph_leads.provider_settings.native.NativeTransport.request',
+        lambda self, provider, method, path, **kwargs: {'data': [{'id':'fixture-model'}]})
     monkeypatch.setenv('OPENAI_API_KEY', 'synthetic-integration-key')
     db = tmp_path / 'workspace.db'
     initialize(db)
@@ -32,7 +34,7 @@ def test_production_interfaces_and_security(tmp_path, monkeypatch, capsys):
         assert 'synthetic-integration-key' not in response.text
         assert main(['--db', str(db), 'providers', 'status']) == 0
         assert json.loads(capsys.readouterr().out)['provider'] == 'openai'
-        assert client.post(prefix + '/discover', json={'confirmed': True}, headers=headers).json()['error_code'] == 'execution_denied'
+        assert client.post(prefix + '/discover', json={'confirmed': True}, headers=headers).json()['discovery_status'] == 'ok'
         assert main(['--db', str(db), 'providers', 'configure', 'ollama']) == 0
         assert client.get(prefix).json()['provider'] == 'ollama'
         assert client.put(prefix, json={'provider': 'ollama', 'endpoint': 'https://ollama.com'}, headers=headers).status_code == 403
@@ -62,3 +64,26 @@ def test_windows_credential_roundtrip(tmp_path):
         store.remove()
     finally:
         store.remove()
+
+def test_explicit_actual_probe_uses_selected_adapter_without_persisting_key(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from vsph_leads.agent_runtime.contracts import ActionProposal, ModelResponse
+    secret = 'fixture-local-byok-secret'
+    service = service_for(tmp_path / 'probe.db')
+    service.configure('gemini', credential_source='session', tool_mode='json')
+    service.set_credential(secret)
+    state = service.select_model('gemini-test')
+    assert state.execution_eligible and state.preflight is None
+    probe = Mock(return_value=ModelResponse(actions=[ActionProposal(tool='check', args={'ok':True})]))
+    factory = Mock(return_value=SimpleNamespace(model='gemini-test', complete=probe, max_tokens=2048, timeout=60))
+    monkeypatch.setattr('vsph_leads.agent_runtime.providers.build_provider', factory)
+    status = service.preflight(True)
+    assert status.preflight.tool_calling.status == 'supported'
+    assert status.preflight.tool_calling.evidence == 'actual'
+    assert factory.call_args.args == ('gemini', {'GEMINI_API_KEY': secret})
+    assert factory.call_args.kwargs == {'model':'gemini-test','mode':'json'}
+    assert probe.call_args.args[0].limits.max_steps == 1
+    assert factory.return_value.max_tokens == 256
+    assert secret not in service.path.read_text()
+    assert service_for(tmp_path / 'probe.db').runtime_configuration()[-1] == 'credential_unavailable'

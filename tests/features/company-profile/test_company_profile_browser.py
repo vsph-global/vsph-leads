@@ -68,9 +68,9 @@ def test_company_profile_journey(tmp_path):
                 detail = page.get_by_role('region', name='Business detail')
                 expect(detail.get_by_role('heading', name=seed['business_name'])).to_be_focused()
                 dossier = detail.get_by_role('group', name='Dossier section')
-                with page.expect_response(lambda r: r.url == base + '/api/operations/health' and r.status == 200):
-                    dossier.get_by_role('button', name='Operations', exact=True).click()
-                expect(detail.get_by_role('heading', name='Local operations')).to_be_visible()
+                dossier.get_by_role('button', name='Operations', exact=True).click()
+                expect(detail.get_by_role('link', name='Open workspace operations')).to_have_attribute('href', '/?view=operations')
+                expect(detail.get_by_role('button', name='Backup now')).to_have_count(0)
                 assert 'section=Operations' in page.url
                 dossier.get_by_role('button', name='Intelligence', exact=True).click()
                 detail.get_by_text('Record details', exact=True).click()

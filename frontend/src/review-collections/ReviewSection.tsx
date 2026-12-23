@@ -1,10 +1,14 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {dispositions,listReviews,saveReview,type ReviewPage,type ReviewRead} from './api';
 
-const label = (value:string) => value.replaceAll('_','');
+const label = (value:string) => value.replaceAll('_',' ');
 const decisive = (d:string) => d==='approved'||d==='rejected'||d==='deferred';
 
 export function ReviewSection({companyId}:{companyId:string}) {
+  return <ReviewSectionScope key={companyId} companyId={companyId}/>;
+}
+
+function ReviewSectionScope({companyId}:{companyId:string}) {
   const [page,setPage]=useState<ReviewPage|null>(null);
   const [current,setCurrent]=useState<ReviewRead|null>(null);
   const [opportunityId,setOpportunityId]=useState<string|null>(null);
@@ -13,24 +17,28 @@ export function ReviewSection({companyId}:{companyId:string}) {
   const [notice,setNotice]=useState('');
   const [disposition,setDisposition]=useState<typeof dispositions[number]>('saved');
   const [reason,setReason]=useState('');
-  const [operator,setOperator]=useState('operator');
   const [busy,setBusy]=useState(false);
   const [attempt,setAttempt]=useState(0);
   const mutation=useRef<AbortController|null>(null);
 
   const load=useCallback((signal:AbortSignal)=>Promise.all([
     listReviews(companyId,signal),fetch('/api/companies/'+encodeURIComponent(companyId)+'/opportunity',{signal,redirect:'error'})
-      .then(async r=>{if(!r.ok)throw new Error();const v:unknown=await r.json();return v;})
-      .then((v:any)=>v.opportunity_id)
+      .then(async r=>{
+        if(r.status===404)return null;
+        if(!r.ok)throw new Error('Opportunity lookup failed');
+        const v:unknown=await r.json();
+        if(!v||typeof v!=='object'||!('opportunity_id' in v)||typeof v.opportunity_id!=='string')throw new Error('Invalid opportunity lookup');
+        return v.opportunity_id;
+      })
   ]), [companyId]);
 
   useEffect(()=>{
     const controller=new AbortController();
-    setLoading(true);setError('');
+    setLoading(true);setError('');setPage(null);setCurrent(null);setOpportunityId(null);
     load(controller.signal).then(([reviews,opp])=>{
       if(controller.signal.aborted)return;
       setPage(reviews);setOpportunityId(opp??null);
-      setCurrent(reviews.items[0]??null);setLoading(false);
+      setCurrent(reviews.items.find(r=>r.opportunity_id===opp)??null);setLoading(false);
     }).catch(()=>{
       if(controller.signal.aborted)return;
       setError('Review queue could not be loaded.');setLoading(false);
@@ -45,7 +53,7 @@ export function ReviewSection({companyId}:{companyId:string}) {
     const controller=new AbortController();
     mutation.current=controller;setBusy(true);setError('');setNotice('');
     try{
-      const review=await saveReview(companyId,opportunityId,disposition,reason.trim()||null,operator.trim()||'operator',controller.signal);
+      const review=await saveReview(companyId,opportunityId,disposition,reason.trim()||null,'operator',controller.signal);
       if(controller.signal.aborted)return;
       setCurrent(review);setPage(previous=>previous?{...reviewsWith(previous,review)}:null);
       setNotice(`Recorded ${label(disposition)}.`);
@@ -58,7 +66,7 @@ export function ReviewSection({companyId}:{companyId:string}) {
   }
 
   function reviewsWith(previous:ReviewPage,review:ReviewRead):ReviewPage{
-    return {items:[review,...previous.items.filter(r=>r.id!==review.id)],total:previous.total,limit:previous.limit,offset:previous.offset};
+    return {items:[review,...previous.items.filter(r=>r.id!==review.id)].slice(0,previous.limit),total:previous.total+(previous.items.some(r=>r.id===review.id)?0:1),limit:previous.limit,offset:previous.offset};
   }
 
   return <section aria-label="Review queue" aria-busy={loading||busy}>
@@ -79,15 +87,15 @@ export function ReviewSection({companyId}:{companyId:string}) {
         </div>
         <h4>Record a review</h4>
         <div className="evidence profile-source">
-          <label>Disposition <select disabled={busy||!opportunityId} value={disposition} onChange={e=>{
+          <label>Disposition <select disabled={busy||loading||!opportunityId} value={disposition} onChange={e=>{
             const value=dispositions.find(d=>d===e.target.value);
             if(value){setDisposition(value);setNotice('');}}}
             >{dispositions.map(d=><option value={d} key={d}>{label(d)}</option>)}</select></label>
           {decisive(disposition)&&<p><label>Reason (required) <input type="text" disabled={busy} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Why this disposition?"/></label></p>}
           {!decisive(disposition)&&<p><label>Reason (optional) <input type="text" disabled={busy} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Optional reason"/></label></p>}
-          <p><label>Operator <input type="text" disabled={busy} value={operator} onChange={e=>setOperator(e.target.value)} defaultValue="operator"/></label></p>
-          <button disabled={busy||!opportunityId||(decisive(disposition)&&!reason.trim())} onClick={submit}>
-            {busy?'Recording…':`Record ${label(disposition)}`}
+
+          <button disabled={busy||loading||!opportunityId||(decisive(disposition)&&!reason.trim())} onClick={submit}>
+            {busy?'Recording…':`Record ${label(disposition)[0].toUpperCase()+label(disposition).slice(1)}`}
           </button>
           {notice&&<p role="status">{notice}</p>}
         </div>
