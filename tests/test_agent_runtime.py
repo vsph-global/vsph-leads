@@ -251,3 +251,38 @@ def test_explicit_store_batches_evidence_and_closes():
         assert len(store.list('run')) == 2
     with pytest.raises(sqlite3.ProgrammingError):
         store.list('run')
+
+
+def test_cancel_after_provider_response_discards_final():
+    from threading import Event
+    signal = Event()
+    provider = ScriptedProvider([])
+    def complete(_request):
+        signal.set()
+        return ModelResponse(final={'leads':[{'name':'must not publish'}]})
+    provider.complete = complete
+    result = AgentRuntime(provider,'fixture',make_tools()).run('Find clinics',cancel=signal.is_set)
+    assert result.status=='cancelled' and result.final is None
+
+
+def test_cancel_during_tool_prevents_other_tools_and_new_model_request():
+    from threading import Event
+    signal=Event();called=[]
+    def slow_search(args):
+        called.append('search')
+        signal.set()
+        return ToolResult(data={'count':1},evidence=[evidence('search_public','https://example.test/')])
+    def other_tool(args):
+        raise AssertionError('Must not execute another tool after cancellation.')
+    provider=ScriptedProvider([ModelResponse(actions=[
+        ActionProposal(tool='search_public',args={'query':'clinics'}),
+        ActionProposal(tool='fetch_page',args={'url':'https://example.test/'}),
+    ])])
+    runtime=AgentRuntime(provider,'fixture',[
+        Tool('search_public','Search the public web',SearchArgs,slow_search),
+        Tool('fetch_page','Fetch a public page',FetchArgs,other_tool),
+    ])
+    result=runtime.run('Find clinics',cancel=signal.is_set)
+    assert result.status=='cancelled' and result.final is None
+    assert not result.evidence and called==['search']
+    assert len(provider.requests)==1

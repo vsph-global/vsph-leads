@@ -120,12 +120,18 @@ class AgentRuntime:
                 model=self.model, messages=[*messages], tools=specs,
                 step=step, limits=self.limits,
             )
+            if cancel and cancel():
+                return finish('cancelled', 'cancelled')
             try:
                 response = self.provider.complete(request)
             except ProviderError as exc:
+                if cancel and cancel():
+                    return finish('cancelled', 'cancelled')
                 reason = provider_failure_reason(exc)
                 events.append({'type': 'MODEL_FAILED', 'step': step, 'error': reason})
                 return finish('failed', reason)
+            if cancel and cancel():
+                return finish('cancelled', 'cancelled')
             events.append({'type': 'MODEL_COMPLETED', 'step': step, 'actions': [a.tool for a in response.actions]})
             if response.final is not None:
                 return finish('completed', None, response.final)
@@ -140,7 +146,9 @@ class AgentRuntime:
             for i, action in enumerate(response.actions):
                 if cancel and cancel():
                     return finish('cancelled', 'cancelled')
-                observation, denied = self._execute(action, tool_calls, evidence, events)
+                observation, denied = self._execute(action, tool_calls, evidence, events, cancel)
+                if denied == 'cancelled' or (cancel and cancel()):
+                    return finish('cancelled', 'cancelled')
                 if denied == 'tool_budget':
                     return finish('failed', 'tool_budget')
                 if denied == 'search_unavailable':
@@ -164,6 +172,7 @@ class AgentRuntime:
         tool_calls: int,
         evidence: list[Evidence],
         events: list[dict[str, Any]],
+        cancel: Callable[[], bool] | None = None,
     ) -> tuple[dict[str, Any], str | None]:
         tool = self.tools.get(action.tool)
         if tool is None:
@@ -177,6 +186,8 @@ class AgentRuntime:
         if tool_calls >= self.limits.max_tool_calls:
             events.append({'type': 'TOOL_BUDGET_EXCEEDED', 'tool': action.tool})
             return ToolResult(status='denied', error='tool budget exceeded').model_dump(mode='json'), 'tool_budget'
+        if cancel and cancel():
+            return ToolResult(status='error', error='cancelled').model_dump(mode='json'), 'cancelled'
         try:
             result = tool.handler(args)
         except SearchBackendUnavailable:
@@ -186,6 +197,8 @@ class AgentRuntime:
             # A tool exception may contain machine paths or internal secrets.
             # Its observation goes to the provider, so expose only a stable error.
             result = ToolResult(status='error', error='tool execution failed')
+        if cancel and cancel():
+            return ToolResult(status='error', error='cancelled').model_dump(mode='json'), 'cancelled'
         evidence.extend(result.evidence)
         if self.store is not None:
             self.store.save_many(self.run_id, result.evidence)

@@ -8,6 +8,7 @@ import os
 import re
 import zipfile
 from urllib.parse import urlsplit
+from uuid import UUID
 from xml.etree import ElementTree
 
 from fastapi.testclient import TestClient
@@ -208,7 +209,9 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             expect(live.get_by_role('link', name='Source: westhill.example.test for '+NAME+' (opens in new tab)')).to_have_attribute('href', URL)
             expect(live.get_by_text('Unsupported fabricated clinic', exact=True)).to_have_count(0)
             assert searches == [QUERY] and providers == ['groq']
-            assert live_bodies == [{'query': QUERY, 'limit': 50}]
+            assert len(live_bodies) == 1
+            assert live_bodies[0]['query'] == QUERY and live_bodies[0]['limit'] == 50
+            assert UUID(live_bodies[0]['request_id']).version == 4
             expect(live.get_by_text('1 of 50 requested leads found. Only results supported by sources are shown.', exact=True)).to_be_visible()
             assert api.get('/api/companies').json()['total'] == 0
 

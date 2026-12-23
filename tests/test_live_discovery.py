@@ -332,3 +332,86 @@ def test_live_accepts_smaller_request_and_retains_fifty_verified_results(tmp_pat
         too_many={**selected,'lead_ids':selected['lead_ids']+['unowned']}
         assert c.post(ROUTE+'/save',headers=signed,json=too_many).status_code==422
     assert hardik[0].call_count==hardik[1].call_count==2
+
+
+def test_cancel_before_registration_is_scoped_and_skips_provider(app, hardik):
+    from uuid import uuid4
+    request_id = str(uuid4())
+    with client(app) as c:
+        signed = headers(c)
+        assert c.post(ROUTE+'/cancel',json={'request_id':request_id}).status_code==403
+        assert c.post(ROUTE+'/cancel',headers=signed,json={'request_id':'bad-id'}).status_code==422
+        assert c.post(ROUTE,headers=signed,json={**QUERY,'request_id':'bad-id'}).status_code==422
+        response = c.post(ROUTE+'/cancel',headers=signed,json={'request_id':request_id})
+        assert response.json()=={'status':'cancel_requested','request_id':request_id}
+        cancelled = c.post(ROUTE,headers=signed,json={**QUERY,'request_id':request_id})
+        assert cancelled.json()=={'status':'cancelled','reason':'cancelled','leads':[]}
+        assert c.post(ROUTE+'/cancel',headers=signed,json={'request_id':request_id}).json()['status']=='finished'
+        assert c.post(ROUTE,headers=signed,json={**QUERY,'request_id':request_id}).status_code==409
+        assert not hardik[0].called and not hardik[1].called
+        # A different request is not cancelled.
+        fresh=c.post(ROUTE,headers=signed,json={**QUERY,'request_id':str(uuid4())})
+        assert fresh.json()['status']=='completed'
+
+
+def test_cancel_delayed_provider_no_new_work_no_new_cache_and_previous_result_survives(tmp_path,monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from uuid import uuid4
+    from vsph_leads.agent_runtime.contracts import ActionProposal, ModelResponse
+    from vsph_leads.agent_runtime import providers
+    db=tmp_path/'cancel.sqlite3';initialize(db)
+    entered,released=Event(),Event()
+    provider_calls=[]
+    search_calls=[]
+
+    class FixtureProvider:
+        model='fixture-model'
+        def __init__(self, kind):
+            self.kind=kind
+            self.steps=0
+        def complete(self, request):
+            provider_calls.append(self.kind)
+            self.steps+=1
+            if self.kind=='delay':
+                entered.set()
+                assert released.wait(10)
+                return ModelResponse(actions=[ActionProposal(tool='search_public',args={'query':QUERY['query']})])
+            if self.kind=='first' and self.steps==1:
+                return ModelResponse(actions=[ActionProposal(tool='search_public',args={'query':QUERY['query']})])
+            final={'leads':[{'name':'Example Dental','source_url':SOURCE}]} if self.kind=='first' else {'leads':[]}
+            return ModelResponse(final=final)
+
+    build=Mock(side_effect=[FixtureProvider('first'),FixtureProvider('delay'),FixtureProvider('fresh')])
+    monkeypatch.setattr(providers,'build_provider',build)
+    def offline_search(self,query,limit=15,page=1):
+        search_calls.append(query)
+        return [{'rank':1,'title':'Example Dental','url':SOURCE,'snippet':'Example Dental in Mumbai'}]
+    monkeypatch.setattr('vsph_leads.agent_runtime.search.SearxngSearch.search',offline_search)
+    app_instance=create_app(db)
+    with client(app_instance) as c, ThreadPoolExecutor(max_workers=1) as executor:
+        signed=headers(c)
+        first_id=str(uuid4())
+        previous=c.post(ROUTE,headers=signed,json={**QUERY,'request_id':first_id}).json()
+        assert previous['status']=='completed' and len(previous['leads'])==1
+        assert c.post(ROUTE+'/cancel',headers=signed,json={'request_id':first_id}).json()['status']=='finished'
+        active_id=str(uuid4())
+        future=executor.submit(c.post,ROUTE,headers=signed,json={**QUERY,'request_id':active_id})
+        try:
+            assert entered.wait(10)
+            # An unrelated request ID does not cancel the running provider.
+            other=c.post(ROUTE+'/cancel',headers=signed,json={'request_id':str(uuid4())})
+            assert other.json()['status']=='cancel_requested'
+            assert c.post(ROUTE+'/cancel',headers=signed,json={'request_id':active_id}).json()['status']=='cancel_requested'
+            assert not future.done()
+        finally:
+            released.set()
+        result=future.result(timeout=10)
+        assert result.json()=={'status':'cancelled','reason':'cancelled','leads':[]}
+        assert provider_calls==['first','first','delay'] and search_calls==[QUERY['query']]
+        assert list(app_instance.state.live_results)==[previous['run_id']]
+        selected={'run_id':previous['run_id'],'lead_ids':[previous['leads'][0]['lead_id']]}
+        assert c.post(ROUTE+'/save',headers=signed,json=selected).json()['saved']==1
+        fresh=c.post(ROUTE,headers=signed,json={**QUERY,'request_id':str(uuid4())})
+        assert fresh.json()['status']=='completed'
+        assert provider_calls[-1]=='fresh'

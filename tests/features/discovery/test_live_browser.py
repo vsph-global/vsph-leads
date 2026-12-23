@@ -8,6 +8,7 @@ import time
 from playwright.sync_api import expect, sync_playwright
 import pytest
 import uvicorn
+from uuid import UUID
 
 from vsph_leads.agent_runtime.contracts import ActionProposal, ModelResponse, ProviderError
 from vsph_leads.app import create_app
@@ -45,6 +46,7 @@ def test_live_research_browser(tmp_path, monkeypatch):
     searches = []
     provider_calls = []
     finish_request=Event()
+    entered_request=Event()
     failures=['HTTP 429: placeholder provider detail','HTTP 401: placeholder provider detail','HTTP 404: placeholder provider detail','HTTP 400: placeholder provider detail','TimeoutError']
 
     class FixtureProvider:
@@ -52,8 +54,9 @@ def test_live_research_browser(tmp_path, monkeypatch):
         searched = False
 
         def complete(self, request):
+            entered_request.set()
             assert finish_request.wait(20), 'Fixture request was not released'
-            if len(provider_calls) > 1:
+            if 1 < len(provider_calls) <= 6:
                 raise ProviderError(failures[len(provider_calls)-2])
             if not self.searched:
                 self.searched = True
@@ -79,7 +82,8 @@ def test_live_research_browser(tmp_path, monkeypatch):
         try:
             page = browser.new_page(reduced_motion='reduce')
             posts = []
-            page.on('request', lambda req: posts.append(req) if req.method == 'POST' and req.url == base + '/api/discovery/live' else None)
+            cancels=[]
+            page.on('request', lambda req: posts.append(req) if req.method == 'POST' and req.url == base + '/api/discovery/live' else cancels.append(req) if req.method=='POST' and req.url==base+'/api/discovery/live/cancel' else None)
             page.goto(base + '/?view=discover')
             # Bare Discover is direct live search; one visible input, no setup/back screen.
             expect(page.get_by_role('region',name='Live discovery',exact=True)).to_be_visible()
@@ -162,7 +166,9 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(live.get_by_text('More available business details first; not a sales score.')).to_be_visible()
 
             assert searches == [query] and provider_calls == [('groq', 'native')]
-            assert len(posts) == 1 and posts[0].post_data_json == {'query': query,'limit':50}
+            assert len(posts) == 1
+            first_body=posts[0].post_data_json
+            assert first_body['query']==query and first_body['limit']==50 and UUID(first_body['request_id']).version==4
             assert posts[0].all_headers().get('x-csrf-token')
             page.get_by_role('button',name='Saved businesses',exact=True).click()
             expect(page.locator('#query:visible,#live-discovery-query:visible')).to_have_count(1)
@@ -239,6 +245,23 @@ def test_live_research_browser(tmp_path, monkeypatch):
                 expect(live.get_by_role('heading', name='Results for “'+query+'”', exact=True)).to_be_visible()
                 expect(pending).to_have_count(0)
             assert len(posts) == 6 and len(provider_calls) == 6
+            # Cancellation stays cooperative: the original run is pending until its active call returns.
+            finish_request.clear()
+            entered_request.clear()
+            run.click()
+            assert entered_request.wait(10), 'Fixture provider did not begin the cancellable request'
+            cancel=live.get_by_role('button',name='Cancel search',exact=True)
+            expect(cancel).to_be_visible()
+            cancel.click()
+            expect(live.get_by_role('button',name='Cancelling…',exact=True)).to_be_disabled()
+            expect(pending).to_contain_text('Stopping after the current request…')
+            expect(live.get_by_role('button',name='Find leads',exact=True)).to_have_count(0)
+            assert len(cancels)==1 and cancels[0].post_data_json=={'request_id':posts[-1].post_data_json['request_id']}
+            finish_request.set()
+            expect(live.get_by_text('Search cancelled. Previous results are still available.',exact=True)).to_be_visible()
+            expect(run).to_be_enabled()
+            expect(live.get_by_role('heading',name='Results for “'+query+'”',exact=True)).to_be_visible()
+            assert len(posts)==7
             assert 'offline-test-key' not in page.content()
             assert 'placeholder provider detail' not in page.content()
             # A business user can inspect the saved, reported location and its public source.
@@ -256,6 +279,6 @@ def test_live_research_browser(tmp_path, monkeypatch):
             page.get_by_role('button', name='Recorded discovery', exact=True).click()
             page.get_by_role('button', name='Preview recording').click()
             expect(page.get_by_role('heading', name='Effective recorded plan')).to_be_visible()
-            assert len(posts) == 6 and len(provider_calls) == 6
+            assert len(posts)==7 and len(cancels)==1 and len(provider_calls)==7
         finally:
             browser.close()

@@ -68,6 +68,7 @@ const failures:Record<string,string> = {
 };
 export const needsProviderSettings = (message:string) => message===setupRequired||Object.values(providerFailures).includes(message);
 export class LiveSearchError extends Error {}
+export class LiveSearchCancelled extends Error {}
 function failureMessage(reason:unknown):string {
   return typeof reason==='string'&&Object.prototype.hasOwnProperty.call(failures,reason)?failures[reason]:runFailed;
 }
@@ -80,13 +81,14 @@ async function post(path: string, body: unknown, signal: AbortSignal, message: s
   return fetch(endpoint+path, {method: 'POST', signal, redirect: 'error', cache: 'no-store',
     headers: {'Content-Type': 'application/json', 'X-CSRF-Token': token.csrf_token}, body: JSON.stringify(body)});
 }
-export async function searchLive(query: string, signal: AbortSignal, limit=25): Promise<LiveSearchResult> {
-  const r = await post('', {query,limit}, signal, runFailed);
+export async function searchLive(query: string, signal: AbortSignal, limit=25, requestId?:string): Promise<LiveSearchResult> {
+  const r = await post('', requestId?{query,limit,request_id:requestId}:{query,limit}, signal, runFailed);
   const value: unknown = await r.json().catch(()=>null);
   if (!r.ok) {
     const code=record(value)&&record(value.error)?value.error.code:undefined;
     throw new LiveSearchError(r.status===429?busy:r.status===503?setupRequired:failureMessage(code));
   }
+  if(record(value)&&value.status==='cancelled'&&value.reason==='cancelled')throw new LiveSearchCancelled();
   if (!record(value) || value.status !== 'completed' || !Array.isArray(value.leads) || !value.leads.every(isLead) ||
       (value.run_id != null && !identifier(value.run_id)) || !textOrNull(value.provider) || !textOrNull(value.model)) {
     throw new LiveSearchError(record(value)&&value.status==='failed'?failureMessage(value.reason):runFailed);
@@ -95,6 +97,13 @@ export async function searchLive(query: string, signal: AbortSignal, limit=25): 
   const count=(candidate:unknown)=>typeof candidate==='number'&&Number.isSafeInteger(candidate)&&candidate>=0?candidate:null;
   const metrics:LiveSearchMetrics={proposedCount:count(value.proposed_count),verifiedCount:count(value.verified_count)===value.leads.length?value.leads.length:null,rejectedCount:count(value.rejected_count),searchCalls:count(value.search_calls),stopReason:value.stop_reason==='model_finished'?'model_finished':null};
   return {leads:value.leads, runId:identifier(value.run_id)?value.run_id:null, provider:value.provider??null, model:value.model??null, requestedCount,metrics:Object.values(metrics).some(item=>item!==null)?metrics:null};
+}
+
+export async function cancelLive(requestId:string,signal:AbortSignal):Promise<'cancel_requested'|'finished'> {
+  const r=await post('/cancel',{request_id:requestId},signal,'Could not request cancellation. Try again.');
+  const value:unknown=await r.json().catch(()=>null);
+  if(!r.ok||!record(value)||value.request_id!==requestId||(value.status!=='cancel_requested'&&value.status!=='finished'))throw new Error('Could not request cancellation. Try again.');
+  return value.status;
 }
 
 export async function saveLive(runId: string, leadIds: string[], signal: AbortSignal): Promise<SavedLiveLeads> {

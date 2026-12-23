@@ -4,7 +4,7 @@ import {Icon} from '../ui/Icon';
 import {ThinkingLoader} from '../ui/vendor/affectui/ThinkingLoader';
 import {notify} from '../ui/ToastHost';
 import {LiveResultExport} from '../review-export/ResultExport';
-import {liveStatus, runFailed, LiveSearchError, needsProviderSettings, searchLive, saveLive, saveFailed, saveExpired, webUrl, type LiveStatus, type LiveLead, type LiveSearchResult} from './liveApi';
+import {liveStatus, runFailed, LiveSearchError, LiveSearchCancelled, cancelLive, needsProviderSettings, searchLive, saveLive, saveFailed, saveExpired, webUrl, type LiveStatus, type LiveLead, type LiveSearchResult} from './liveApi';
 
 const fields = {location:'Location', website: 'Website', email: 'Email', phone: 'Phone', person: 'Contact', role: 'Role', linkedin: 'LinkedIn', instagram: 'Instagram', size: 'Size'} as const;
 type Result = {query:string}&LiveSearchResult;
@@ -65,6 +65,9 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
   const [limit,setLimit]=useState<LeadLimit>(resume?.limit??25);
   const [inspectionKey,setInspectionKey]=useState<string|null>(resume?.inspectionKey??null);
   const [running,setRunning]=useState(false);
+  const [cancelState,setCancelState]=useState<'idle'|'requesting'|'acknowledged'|'finished'>('idle');
+  const [cancelError,setCancelError]=useState('');
+  const [searchNotice,setSearchNotice]=useState('');
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState('');
   const [saveError,setSaveError]=useState('');
@@ -75,6 +78,8 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
   const [saved,setSaved]=useState<Set<string>>(resume?.saved??new Set());
   const [savedCompanyIds,setSavedCompanyIds]=useState<string[]>(resume?.savedCompanyIds??[]);
   const pending=useRef<AbortController|null>(null);
+  const activeRequest=useRef<string|null>(null);
+  const cancelPending=useRef<AbortController|null>(null);
   const heading=useRef<HTMLHeadingElement>(null);
   const lastSeed=useRef(seed);
   const detailHeading=useRef<HTMLHeadingElement>(null);
@@ -105,7 +110,7 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
     }).catch(()=>{if(!controller.signal.aborted){setStatus(null);setReadiness('error');}});
     return ()=>controller.abort();
   },[preview,visible,check]);
-  useEffect(()=>()=>pending.current?.abort(),[]);
+  useEffect(()=>()=>{activeRequest.current=null;pending.current?.abort();},[]);
 
   const term=query.trim();
   const canSubmit=!preview&&readiness!=='checking'&&!running&&!saving&&term.length>=3&&term.length<=240;
@@ -129,9 +134,10 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
     if(readiness!=='ready'||!status?.enabled){setError(readiness==='error'?preflightCheckFailed:providerDescription(status));return;}
     const controller=new AbortController();
     pending.current=controller;
-    setRunning(true);setError('');
+    const requestId=crypto.randomUUID();activeRequest.current=requestId;
+    setRunning(true);setError('');setSearchNotice('');setCancelError('');setCancelState('idle');
     try{
-      const response=await searchLive(term,controller.signal,limit);
+      const response=await searchLive(term,controller.signal,limit,requestId);
       if(!controller.signal.aborted){
         setResult({query:term,...response,requestedCount:response.requestedCount??limit,provider:response.provider??status?.provider??null,model:response.model??status?.model??null});
         setInspectionKey(null);
@@ -139,11 +145,25 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
         setSaved(new Set());setSavedCompanyIds([]);setSaveError('');
       }
     }catch(reason){
-      if(!controller.signal.aborted)setError(reason instanceof LiveSearchError?reason.message:runFailed);
+      if(!controller.signal.aborted){if(reason instanceof LiveSearchCancelled)setSearchNotice(result?'Search cancelled. Previous results are still available.':'Search cancelled.');else setError(reason instanceof LiveSearchError?reason.message:runFailed);}
     }finally{
-      if(!controller.signal.aborted)setRunning(false);
+      activeRequest.current=null;cancelPending.current?.abort();cancelPending.current=null;
+      if(!controller.signal.aborted){setRunning(false);setCancelState('idle');setCancelError('');}
       pending.current=null;
     }
+  }
+
+  async function cancelSearch(){
+    const requestId=activeRequest.current;
+    if(!requestId||!running||cancelState!=='idle'||cancelPending.current)return;
+    const controller=new AbortController();cancelPending.current=controller;
+    setCancelState('requesting');setCancelError('');
+    try{
+      const response=await cancelLive(requestId,controller.signal);
+      if(activeRequest.current===requestId&&!controller.signal.aborted)setCancelState(response==='finished'?'finished':'acknowledged');
+    }catch{
+      if(activeRequest.current===requestId&&!controller.signal.aborted){setCancelState('idle');setCancelError('Could not request cancellation. Try again.');}
+    }finally{if(cancelPending.current===controller)cancelPending.current=null;}
   }
 
   function toggle(id:string) {
@@ -179,7 +199,7 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
       <div className="search-row"><input id="live-discovery-query" autoComplete="off" name="query" placeholder="Dental clinics in Mumbai…"
         aria-describedby={showSetup?'live-connection':undefined} minLength={3} maxLength={240} value={query} disabled={running||saving} onChange={e=>{setQuery(e.target.value);setError('');}}/>
         <label className="live-count-control"><span className="discover-sr-only">Target number of leads</span><select aria-label="Target number of leads" value={limit} disabled={running||saving} onChange={event=>setLimit(Number(event.target.value) as LeadLimit)}>{([10,25,50] as const).map(count=><option key={count} value={count}>{count} leads</option>)}</select></label>
-        <button type="submit" disabled={!canSubmit}>{running?'Searching…':'Find leads'}</button></div>
+        {running?<button type="button" onClick={()=>void cancelSearch()} disabled={cancelState!=='idle'}>{cancelState==='idle'?'Cancel search':cancelState==='finished'?'Finishing…':'Cancelling…'}</button>:<button type="submit" disabled={!canSubmit}>Find leads</button>}</div>
     </form>
     {scopeControls}
       {unified&&<div className="live-filter-chips" role="group" aria-label="Filter results"><span>Show leads with</span>{resultFilters.map(key=><button key={key} type="button" className="secondary" aria-pressed={filters.includes(key)} disabled={running||saving} onClick={()=>setFilters(old=>old.includes(key)?old.filter(value=>value!==key):[...old,key])}>{fields[key]}</button>)}{filters.length>0&&<button type="button" className="secondary live-clear-filters" disabled={running||saving} onClick={()=>setFilters([])}>Clear filters</button>}</div>}
@@ -190,7 +210,9 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
       {!preview&&readiness==='error'&&<button type="button" className="secondary live-retry" onClick={()=>setCheck(v=>v+1)}>Retry connection</button>}
       {!preview&&readiness==='ready'&&!status?.enabled&&<button type="button" className="secondary live-retry" onClick={()=>setCheck(v=>v+1)}>Retry connection</button>}
     </div>}
-    {running&&<div className="live-progress"><ThinkingLoader phases={['Searching public sources…']} phase={0} variant="plain"/>{result&&<p>Previous results remain available.</p>}</div>}
+    {running&&<div className="live-progress"><ThinkingLoader phases={[cancelState==='acknowledged'?'Stopping after the current request…':cancelState==='finished'?'Finishing search…':'Searching public sources…']} phase={0} variant="plain"/>{result&&<p>Previous results remain available.</p>}</div>}
+    {cancelError&&<p role="alert" className="live-error">{cancelError}</p>}
+    {searchNotice&&<p role="status" className="live-target-note">{searchNotice}</p>}
     {error&&<p role="alert" className="live-error">{error}</p>}
     {unified&&!result&&!running&&!error&&<div className="live-empty-state"><Icon name="discover"/><h3>Find businesses on the web</h3><p>Enter an industry or business type and a location. Review sources, then save or export the leads you need.</p></div>}
     {result&&<div className="live-results">

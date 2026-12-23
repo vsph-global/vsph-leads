@@ -1,5 +1,6 @@
 """Discovery flow: runtime loop + tools + evidence-backed lead validation (Phase 6)."""
 import time
+from collections.abc import Callable
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -111,6 +112,7 @@ def run_discovery(
     store: EvidenceStore | None = None,
     run_id: str | None = None,
     limit: int = LEGACY_LEADS,
+    cancel: Callable[[], bool] | None = None,
 ) -> FlowResult:
     query = query.strip()
     if not 3 <= len(query) <= 240:
@@ -132,11 +134,19 @@ def run_discovery(
     started = time.perf_counter()
     result: RunResult = runtime.run(
         f'{SYSTEM}\n\nUser query: {query}\nRequested count: {limit}. Aim for {limit} distinct verified businesses, honor a smaller explicit query count, and return fewer if evidence is insufficient.',
-        cancel=None,
+        cancel=cancel,
     )
+    if result.status == 'cancelled' or (cancel and cancel()):
+        return FlowResult(status='cancelled',reason='cancelled',provider=provider_name,model=model,
+            requested_count=limit,steps=result.steps,tool_calls=result.tool_calls,
+            elapsed_ms=round((time.perf_counter()-started)*1000))
     proposed = result.final.get('leads') if isinstance(result.final, dict) else None
     proposed_count = len(proposed) if isinstance(proposed, list) else None
     leads, rejected = validate_leads(result.final, result.evidence, limit=limit)
+    if cancel and cancel():
+        return FlowResult(status='cancelled',reason='cancelled',provider=provider_name,model=model,
+            requested_count=limit,steps=result.steps,tool_calls=result.tool_calls,
+            elapsed_ms=round((time.perf_counter()-started)*1000))
     status, reason = result.status, result.reason
     if status == 'completed' and (not isinstance(result.final, dict) or not isinstance(result.final.get('leads'), list)):
         status, reason = 'failed', 'invalid_final'

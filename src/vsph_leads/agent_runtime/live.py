@@ -1,9 +1,10 @@
 """Local-only entry point for the main Discover workspace."""
 import ipaddress
-from threading import Lock
+from threading import Event, Lock
+from dataclasses import dataclass, field
 import re
 from time import monotonic
-from uuid import uuid4
+from uuid import UUID, uuid4
 from urllib.parse import urlsplit
 from datetime import timezone
 
@@ -73,7 +74,7 @@ def _browser_link(value: str | None) -> str | None:
         return None
 
 
-def _run_live(query, env, provider_name, model, mode, limit):
+def _run_live(query, env, provider_name, model, mode, limit, cancel):
     from .contracts import RunLimits
     from .flow import run_discovery
     from .providers import build_provider
@@ -87,7 +88,7 @@ def _run_live(query, env, provider_name, model, mode, limit):
         provider.max_tokens = max(provider.max_tokens, 8192)
     search = SearxngSearch(env.get('SEARXNG_URL', 'http://127.0.0.1:8888'))
     return run_discovery(query, provider, provider_name, provider.model, search,
-        limits=RunLimits(max_steps=32, max_tool_calls=40), limit=limit)
+        limits=RunLimits(max_steps=32, max_tool_calls=40), limit=limit, cancel=cancel)
 
 
 _cache_lock = Lock()
@@ -107,11 +108,102 @@ def _cache(request):
     return cache
 
 
-def _execute_live(request, query, env, provider, model, mode, limit):
-    if not _live_job.acquire(blocking=False):
-        return _error(429, 'live_search_busy', 'A live search is already running. Try again when it finishes.')
+# Only request UUIDs and transient cancellation flags are retained here.
+# Pending tombstones handle a cancel that arrives before its search request.
+_request_lock = Lock()
+_REQUEST_TTL = 300
+_MAX_REQUESTS = 128
+
+
+@dataclass
+class _Control:
+    request_id: str
+    state: str = 'active'
+    signal: Event = field(default_factory=Event)
+    updated: float = field(default_factory=monotonic)
+
+
+def _request_id(value):
+    if not isinstance(value, str) or len(value) != 36:
+        return None
     try:
-        result = _run_live(query, env, provider, model, mode, limit)
+        parsed = UUID(value)
+        return value if parsed.version == 4 and str(parsed) == value else None
+    except ValueError:
+        return None
+
+
+def _controls(request):
+    # Caller holds _request_lock; each app/workspace has isolated request IDs.
+    records = getattr(request.app.state, 'live_requests', None)
+    if records is None:
+        records = request.app.state.live_requests = {}
+    for key, control in list(records.items()):
+        if control.state != 'active' and monotonic() - control.updated >= _REQUEST_TTL:
+            records.pop(key)
+    return records
+
+
+def _make_room(records):
+    if len(records) >= _MAX_REQUESTS:
+        inactive = [r for r in records.values() if r.state != 'active']
+        if not inactive:
+            return False
+        records.pop(min(inactive, key=lambda r:r.updated).request_id)
+    return True
+
+
+def _register(request, request_id):
+    with _request_lock:
+        records = _controls(request)
+        existing = records.get(request_id)
+        if existing is not None:
+            if existing.state != 'pending':
+                return None, 'duplicate_request'
+            existing.state = 'active'
+            existing.updated = monotonic()
+            return existing, None
+        if not _make_room(records):
+            return None, 'live_search_busy'
+        control = _Control(request_id)
+        records[request_id] = control
+        return control, None
+
+
+def _cancelled():
+    return {'status':'cancelled','reason':'cancelled','leads':[]}
+
+
+def _finish_request(request, control, response, run_id=None, record=None):
+    # Linearization: an acknowledged cancel wins until this lock is acquired.
+    # Do not create or evict a result cache entry for a cancelled request.
+    with _request_lock:
+        if control.signal.is_set():
+            response = _cancelled()
+        elif run_id and record is not None:
+            with _cache_lock:
+                cache = _cache(request)
+                while len(cache) >= _CACHE_RUNS:
+                    cache.pop(next(iter(cache)))
+                cache[run_id] = record
+        control.state = 'finished'
+        control.updated = monotonic()
+        return response
+
+
+def _execute_live(request, query, env, provider, model, mode, limit, control):
+    def finish(response, run_id=None, record=None):
+        return _finish_request(request, control, response, run_id, record)
+    if control.signal.is_set():
+        return finish(_cancelled())
+    if not _live_job.acquire(blocking=False):
+        return finish(_error(429, 'live_search_busy', 'A live search is already running. Try again when it finishes.'))
+    try:
+        if control.signal.is_set():
+            return finish(_cancelled())
+        result = _run_live(query, env, provider, model, mode, limit, control.signal.is_set)
+        if result.status == 'cancelled' or control.signal.is_set():
+            return finish(_cancelled())
         if result.status != 'completed':
             reason = result.reason or ''
             if reason.startswith('provider_error: '):
@@ -119,11 +211,13 @@ def _execute_live(request, query, env, provider, model, mode, limit):
             elif reason not in PROVIDER_FAILURE_REASONS | {
                     'search_unavailable', 'step_budget', 'tool_budget', 'no_progress', 'no_action', 'invalid_final'}:
                 reason = 'live_search_failed'
-            return {'status': 'failed', 'reason': reason, 'leads': []}
+            return finish({'status': 'failed', 'reason': reason, 'leads': []})
         leads = []
         verified = {}
         evidence = {item.id: item for item in result.evidence}
         for lead in result.leads[:limit]:
+            if control.signal.is_set():
+                return finish(_cancelled())
             links = {name: _browser_link(getattr(lead, name)) for name in _LINK_FIELDS}
             if not links['source_url']:
                 continue
@@ -149,12 +243,8 @@ def _execute_live(request, query, env, provider, model, mode, limit):
             verified[lead_id] = {**public, 'field_sources': field_sources,
                 'observed_at': core[0].observed_at.astimezone(timezone.utc).isoformat()}
         run_id = str(uuid4())
-        with _cache_lock:
-            cache = _cache(request)
-            while len(cache) >= _CACHE_RUNS:
-                cache.pop(next(iter(cache)))
-            cache[run_id] = {'created': monotonic(), 'query': query, 'provider': result.provider,
-                             'model': result.model, 'leads': verified}
+        record = {'created': monotonic(), 'query': query, 'provider': result.provider,
+                  'model': result.model, 'leads': verified}
         # Count only what the runtime actually observed. Proposed candidates are
         # final model rows, not all businesses on the public web. Verification
         # rejections exclude duplicates and the target cap. A separate boundary
@@ -167,13 +257,13 @@ def _execute_live(request, query, env, provider, model, mode, limit):
                        'search_calls': sum(event.get('type') == 'TOOL_COMPLETED' and
                                            event.get('tool') == 'search_public' for event in result.events),
                        'stop_reason': 'model_finished'}
-        return {'status': 'completed', 'reason': None, 'leads': leads, 'run_id': run_id,
+        return finish({'status': 'completed', 'reason': None, 'leads': leads, 'run_id': run_id,
                 'provider': result.provider, 'model': result.model,
-                'requested_count': limit, 'returned_count': len(leads), **summary}
+                'requested_count': limit, 'returned_count': len(leads), **summary}, run_id, record)
     except ProviderError as exc:
-        return {'status': 'failed', 'reason': provider_failure_reason(exc), 'leads': []}
+        return finish({'status': 'failed', 'reason': provider_failure_reason(exc), 'leads': []})
     except Exception:
-        return _error(502, 'live_search_failed', 'Live discovery could not complete. Try again later.')
+        return finish(_error(502, 'live_search_failed', 'Live discovery could not complete. Try again later.'))
     finally:
         _live_job.release()
 
@@ -187,15 +277,13 @@ def live_capability(request: Request):
 @router.post('/api/discovery/live')
 async def live_search(request: Request):
     from .providers import PROVIDERS
-    env = _env()
-    provider, model, mode, key, reason = await run_in_threadpool(_configuration, request, env)
-    if reason:
-        return _error(503, 'live_search_disabled', 'Select a provider, model and credential in Settings first.')
+    if not local_runtime_allowed(request):
+        return _error(403, 'local_only', 'Live discovery is only available in the local workspace.')
     try:
         body = await request.json()
     except ValueError:
         body = None
-    if not isinstance(body, dict) or 'query' not in body or not set(body) <= {'query', 'limit'}:
+    if not isinstance(body, dict) or 'query' not in body or not set(body) <= {'query', 'limit', 'request_id'}:
         return _error(422, 'invalid_input', 'Enter a public business search between 3 and 240 characters.')
     query = body['query']
     if not isinstance(query, str) or not 3 <= len(query.strip()) <= 240:
@@ -203,10 +291,54 @@ async def live_search(request: Request):
     limit = body.get('limit', DEFAULT_LIVE_LEADS)
     if type(limit) is not int or not 1 <= limit <= MAX_LIVE_LEADS:
         return _error(422, 'invalid_input', 'Choose a requested count between 1 and 50.')
+    request_id = _request_id(body['request_id']) if 'request_id' in body else str(uuid4())
+    if request_id is None:
+        return _error(422, 'invalid_input', 'Invalid research request ID.')
+    control, reason = _register(request, request_id)
+    if control is None:
+        return _error(409 if reason == 'duplicate_request' else 429, reason, 'Research request already exists or is busy.')
+    if control.signal.is_set():
+        return _finish_request(request, control, _cancelled())
+    try:
+        env = _env()
+        provider, model, mode, key, reason = await run_in_threadpool(_configuration, request, env)
+    except BaseException:
+        _finish_request(request, control, None)
+        raise
+    if control.signal.is_set():
+        return _finish_request(request, control, _cancelled())
+    if reason:
+        return _finish_request(request, control, _error(503, 'live_search_disabled', 'Select a provider, model and credential in Settings first.'))
     runtime_env = {'SEARXNG_URL': env.get('SEARXNG_URL', 'http://127.0.0.1:8888')}
     if key:
         runtime_env[PROVIDERS[provider]['key_env']] = key
-    return await run_in_threadpool(_execute_live, request, query.strip(), runtime_env, provider, model, mode, limit)
+    return await run_in_threadpool(_execute_live, request, query.strip(), runtime_env, provider, model, mode, limit, control)
+
+
+@router.post('/api/discovery/live/cancel')
+async def live_cancel(request: Request):
+    if not local_runtime_allowed(request):
+        return _error(403, 'local_only', 'Live research can only be cancelled in the local workspace.')
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    request_id = _request_id(body.get('request_id')) if isinstance(body, dict) and set(body) == {'request_id'} else None
+    if request_id is None:
+        return _error(422, 'invalid_input', 'Invalid research request ID.')
+    with _request_lock:
+        records = _controls(request)
+        control = records.get(request_id)
+        if control is not None and control.state == 'finished':
+            return {'status':'finished','request_id':request_id}
+        if control is None:
+            if not _make_room(records):
+                return _error(429,'live_search_busy','Too many research requests. Try again shortly.')
+            control = _Control(request_id, state='pending')
+            records[request_id] = control
+        control.signal.set()
+        control.updated = monotonic()
+    return {'status':'cancel_requested','request_id':request_id}
 
 
 @router.post('/api/discovery/live/save')
