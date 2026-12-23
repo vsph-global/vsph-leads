@@ -58,7 +58,7 @@ function DossierViewport({open,animate,children}:{open:boolean;animate:boolean;c
     if(!animate||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       last.current=null;setRetained(false);return;
     }
-    const timer=window.setTimeout(()=>{last.current=null;setRetained(false);},260);
+    const timer=window.setTimeout(()=>{last.current=null;setRetained(false);},220);
     return ()=>window.clearTimeout(timer);
   },[open,animate]);
   return <div className="discover-dossier-viewport" data-open={open} inert={!open} aria-hidden={!open}>

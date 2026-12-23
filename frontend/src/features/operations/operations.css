@@ -3,10 +3,10 @@
 .operations-page{display:grid;gap:24px;padding:24px 32px;min-width:0;max-width:1600px}
 .ops-primary{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:9px 16px;border:1px solid var(--navy);border-radius:6px;background:var(--navy);color:#fff;font-weight:600;font-size:.875rem;transition:background-color 120ms ease,border-color 120ms ease,transform 120ms ease}
 .ops-primary:hover:not(:disabled){background:var(--blue);border-color:var(--blue)}
-.ops-primary:active:not(:disabled){transform:scale(.96)}
+.ops-primary:active:not(:disabled){transform:scale(.985)}
 .ops-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:6px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--navy);font-weight:600;font-size:.8125rem;transition:background-color 120ms ease,transform 120ms ease}
 .ops-secondary:hover:not(:disabled){background:var(--grey)}
-.ops-secondary:active:not(:disabled){transform:scale(.96)}
+.ops-secondary:active:not(:disabled){transform:scale(.985)}
 .ops-primary:disabled,.ops-secondary:disabled{opacity:.55;cursor:not-allowed}
 .ops-notice{margin:0;padding:10px 14px;border:1px solid var(--ov-line);border-radius:6px;background:#fff;font-size:.875rem;color:var(--navy)}
 .ops-notice.is-error{background:var(--ov-rose-tint);color:var(--ov-rose);border-color:transparent}
@@ -64,3 +64,5 @@
 
 .ops-diagnostics{border-top:1px solid var(--ov-line);padding-top:8px;font-size:.8125rem;color:var(--ov-muted)}.ops-diagnostics summary{padding:10px 0;min-height:40px;cursor:pointer;color:var(--blue);font-weight:500}.ops-diagnostics dl{margin:4px 0 0;display:grid;gap:10px}.ops-diagnostics dt{color:var(--ov-ink);font-weight:500}.ops-diagnostics dd{margin:4px 0 0;overflow-wrap:anywhere;line-height:1.5}
 @media(max-width:720px){.ops-diagnostics summary{min-height:44px}}
+
+@media(prefers-reduced-motion:no-preference){.ops-chip{transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease}.ops-field input{transition:border-color 120ms ease,background-color 120ms ease}}

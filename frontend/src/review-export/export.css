@@ -14,3 +14,13 @@
 .result-export-contact { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .375rem; font-size: .8125rem; }
 .result-export-contact input { width: auto; }
 .result-export small { font-size: .75rem; }
+
+/* Downloads acknowledge a press, keep their target in place on hover and
+   preserve the actual disabled/pending state until preparation is complete. */
+:is(.result-export,.review-export) button{transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease,box-shadow 140ms ease,transform 120ms cubic-bezier(.16,1,.3,1)}
+:is(.result-export,.review-export) button:active:not(:disabled){transform:scale(.98)}
+:is(.result-export,.review-export) button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+ :is(.result-export,.review-export) button{transition:none}
+ :is(.result-export,.review-export) button:active:not(:disabled){transform:none}
+}

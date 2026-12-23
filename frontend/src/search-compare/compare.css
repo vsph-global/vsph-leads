@@ -27,3 +27,5 @@
 .compare-advanced{margin:0 0 12px;min-height:40px}
 .compare-value small{display:block;color:var(--ov-muted);font-size:12px;margin-top:4px}
 .compare-link{color:var(--ov-blue-700);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+
+.compare-advanced[aria-expanded=true]{background:var(--ov-blue-100);color:var(--ov-blue-900)}

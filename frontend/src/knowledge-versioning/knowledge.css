@@ -31,3 +31,12 @@
 .kn-panel .kn-impact{padding:10px 12px;background:var(--ov-surface);border-radius:6px;font-size:.8125rem;color:var(--ov-muted);max-width:70ch}
 
 .kn-panel input{min-height:42px}.kn-values{line-height:1.5}.kn-panel label{color:var(--ov-ink);font-weight:500}.kn-facts{font-variant-numeric:tabular-nums}.kn-panel [role=alert]{padding:10px 12px;background:var(--ov-rose-tint);color:var(--ov-rose);border-radius:6px}.kn-actions button{min-height:40px}
+
+@media(prefers-reduced-motion:no-preference){
+  .kn-categories button,.kn-panel :is(button,input,summary),.kn-mobile select{transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease}
+  .kn-actions button{transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease,transform 150ms ease-out}
+  .kn-actions button:active:not(:disabled){transform:scale(.985)}
+}
+@media(hover:hover){
+  .kn-panel summary:hover{color:var(--blue)}
+}

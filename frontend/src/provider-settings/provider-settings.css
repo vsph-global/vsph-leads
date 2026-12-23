@@ -1,3 +1,15 @@
 .provider-settings{margin:1.5rem 0;color:var(--navy)}.provider-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.provider-panel{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:1rem;min-width:0}.provider-panel form{display:grid;gap:.5rem;margin:1rem 0}.provider-panel input,.provider-panel select{width:100%;min-width:0;font:inherit;padding:.65rem;border:1px solid var(--border);border-radius:6px;color:var(--navy);background:var(--white)}.provider-panel select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.provider-panel button{margin-top:.5rem}.provider-panel dd,.provider-panel p{overflow-wrap:anywhere}.provider-panel dt{text-transform:capitalize}.provider-panel [disabled]{opacity:.65}.provider-settings [role=alert]{font-weight:600}@media(max-width:680px){.provider-columns{grid-template-columns:1fr}.provider-panel button{width:100%}}
 
 .provider-panel .provider-remember{display:flex;align-items:center;gap:.5rem;font-size:.9rem}.provider-panel .provider-remember input{width:auto;flex:none}.provider-advanced{margin-top:1rem;border-top:1px solid var(--border);padding-top:.75rem}.provider-advanced summary{cursor:pointer;font-weight:600}
+
+/* Keep save feedback as quick as the rest of the local workspace. */
+.provider-panel :is(button,input,select,summary):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+  .provider-panel button{transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease,transform 150ms ease-out}
+  .provider-panel button:active:not(:disabled){transform:scale(.985)}
+  .provider-panel :is(input,select){transition:border-color 120ms ease,background-color 120ms ease}
+  .provider-panel .provider-remember input{transition:background-color 120ms ease,border-color 120ms ease}
+}
+@media(hover:hover){
+  .provider-advanced summary:hover{color:var(--blue)}
+}

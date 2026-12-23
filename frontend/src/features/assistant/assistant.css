@@ -2,8 +2,8 @@
    Non-modal on wide screens, a sheet with scrim below 1200px. */
 .ws-ai{position:fixed;top:0;inset-inline-end:0;z-index:40;display:flex;flex-direction:column;width:min(400px,100vw);height:100vh;height:100dvh;
   background:#fff;border-inline-start:1px solid var(--ov-line);box-shadow:-12px 0 32px #18223014;
-  transform:translateX(102%);visibility:hidden;transition:transform 300ms cubic-bezier(.2,.75,.25,1),visibility 0s linear 300ms}
-.ws-ai.is-open{transform:none;visibility:visible;transition:transform 300ms cubic-bezier(.2,.75,.25,1),visibility 0s}
+  transform:translateX(102%);visibility:hidden;transition:transform 180ms cubic-bezier(.2,.75,.25,1),visibility 0s linear 180ms}
+.ws-ai.is-open{transform:none;visibility:visible;transition:transform 220ms cubic-bezier(.2,.75,.25,1),visibility 0s}
 .ws-ai-scrim{position:fixed;inset:0;z-index:35;background:#18223033;opacity:0;visibility:hidden;transition:opacity 200ms ease,visibility 0s linear 200ms}
 .ws-ai-scrim.is-open{opacity:1;visibility:visible;transition:opacity 200ms ease}
 .ws-ai-head{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:16px;border-bottom:1px solid var(--ov-line)}
@@ -41,7 +41,7 @@
 .ws-ai-actions small{font-size:.6875rem;color:var(--ov-muted)}
 .ws-ai-send{min-height:32px;padding:6px 14px;border:1px solid var(--navy);border-radius:6px;background:var(--navy);color:#fff;font-size:.8125rem;font-weight:600;transition:background-color 120ms ease,transform 120ms ease}
 .ws-ai-send:hover:not(:disabled){background:var(--blue);border-color:var(--blue)}
-.ws-ai-send:active:not(:disabled){transform:scale(.96)}
+.ws-ai-send:active:not(:disabled){transform:scale(.985)}
 .ws-ai-send:disabled{opacity:.55;cursor:not-allowed}
 .ws-ai :is(button,textarea,[tabindex]):focus-visible,.ws-ai-trigger:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .ws-ai-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -57,7 +57,7 @@
 /* Global entry point; matches the page-level secondary action height. */
 .ws-ai-trigger{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:6px 13px;border:1px solid var(--ov-line);border-radius:999px;background:#fff;color:var(--navy);font-size:.8125rem;font-weight:600;transition:background-color 120ms ease,border-color 120ms ease,transform 120ms ease}
 .ws-ai-trigger:hover:not(:disabled){background:var(--ov-blue-50);border-color:var(--ov-blue-300);color:var(--navy)}
-.ws-ai-trigger:active:not(:disabled){transform:scale(.96)}
+.ws-ai-trigger:active:not(:disabled){transform:scale(.985)}
 .ws-ai-trigger.is-open,.ws-ai-trigger[aria-expanded=true]{background:var(--ov-blue-100);border-color:transparent}
 .ws-ai-trigger:disabled{opacity:.55;cursor:not-allowed}
 .ws-ai-trigger svg{width:16px;height:16px;flex:none}
@@ -66,3 +66,9 @@
 .ws-ai-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end;font-size:.75rem}.ws-ai-picker label{display:grid;gap:3px;font-weight:600}.ws-ai-picker input{width:100%;min-width:0;padding:7px 9px;border:1px solid var(--ov-line);border-radius:6px;font:inherit}.ws-ai-picker small,.ws-ai-results,.ws-ai-selected{grid-column:1/-1}.ws-ai-results{max-height:120px;overflow:auto;display:grid;gap:4px}.ws-ai-results button{text-align:left;overflow-wrap:anywhere}.ws-ai-selected{display:flex;flex-wrap:wrap;gap:4px}.ws-ai-selected button{font-size:.75rem;padding:4px 8px}.ws-ai-text-link{border:0;background:none;color:var(--blue);padding:3px 0;text-decoration:underline;text-align:start;overflow-wrap:anywhere}.ws-ai-draft p{margin:4px 0 8px}.ws-ai-draft{border-inline-start:0;border:1px solid var(--ov-line);border-radius:6px;padding:8px}.ws-ai-turn small{color:var(--ov-muted)}.ws-ai-turn{overflow-wrap:anywhere}.ws-ai-composer{max-height:60%;overflow:auto}.ws-ai-picker input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
 @media(max-width:720px){.ws-ai-close,.ws-ai-suggestions button,.ws-ai-send{min-height:44px}.ws-ai-intents button{min-height:36px;border-radius:6px}.ws-ai-input textarea{font-size:.875rem}.ws-ai .ws-ai-results button,.ws-ai-picker>button{min-height:44px}.ws-ai-body{padding:16px}.ws-ai-head,.ws-ai-composer{padding:12px 16px}}
+
+@media(prefers-reduced-motion:no-preference){
+  .ws-ai-input textarea,.ws-ai-picker input{transition:border-color 120ms ease,background-color 120ms ease}
+  .ws-ai :is(.ws-ai-close,.ws-ai-suggestions button,.ws-ai-intents button){transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease,transform 150ms ease-out}
+  .ws-ai :is(.ws-ai-close,.ws-ai-suggestions button,.ws-ai-intents button):active:not(:disabled){transform:scale(.985)}
+}

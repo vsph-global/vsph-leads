@@ -13,3 +13,10 @@
 @keyframes app-toast-enter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(max-width:720px){.app-toast-region{right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:min(360px,calc(100vw - 24px))}.app-toast .app-toast-dismiss,.app-toast .app-toast-action{min-height:44px;min-width:44px}}
 @media(prefers-reduced-motion:reduce){.app-toast{animation:none}}
+
+@media(prefers-reduced-motion:no-preference){
+  .app-toast-mark{transition:background-color 150ms ease,color 150ms ease}
+  .app-toast :is(.app-toast-dismiss,.app-toast-action){transition:background-color 120ms ease,color 120ms ease,transform 150ms ease-out}
+  .app-toast :is(.app-toast-dismiss,.app-toast-action):active{transform:scale(.985)}
+}
+@media(hover:hover){.app-toast .app-toast-action:hover{color:var(--navy,#00255a)}}
