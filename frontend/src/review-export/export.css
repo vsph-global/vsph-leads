@@ -14,6 +14,11 @@
 .result-export-contact { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .375rem; font-size: .8125rem; }
 .result-export-contact input { width: auto; }
 .result-export small { font-size: .75rem; }
+.result-export-disclosure { justify-items:start; }
+.result-export-options:not([hidden]) { display:grid; gap:.5rem; max-width:36rem; padding-block:.75rem; }
+.result-export-options .result-export-contact { min-height:32px; }
+.result-export-options small { color:var(--ov-muted); }
+@media(max-width:600px){.result-export-disclosure button,.result-export-options .result-export-contact{min-height:44px}}
 
 /* Downloads acknowledge a press, keep their target in place on hover and
    preserve the actual disabled/pending state until preparation is complete. */

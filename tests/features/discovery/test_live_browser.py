@@ -151,7 +151,7 @@ def test_live_research_browser(tmp_path, monkeypatch):
             finish_request.set()
             expect(live.get_by_role('heading',name=name,exact=True)).to_be_visible()
             expect(live.get_by_role('region',name='Web search results',exact=True)).to_be_visible()
-            expect(live.get_by_text('1 of 50 requested leads found.',exact=False)).to_be_visible()
+            expect(live.get_by_text('1 of 50 requested leads verified.',exact=False)).to_be_visible()
             explanation=live.locator('.live-partial-info')
             explanation.locator('summary').click()
             expect(explanation.get_by_text('2 proposed by the model',exact=False)).to_be_visible()
@@ -163,8 +163,22 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(page.get_by_text('Unsupported lead', exact=True)).to_have_count(0)
             expect(live.get_by_role('link', name='Location evidence 1 (opens in new tab)', exact=True)).to_have_attribute('href',url)
             live.get_by_label('Order by').select_option('readiness')
-            expect(live.get_by_text('More available business details first; not a sales score.')).to_be_visible()
+            expect(live.get_by_label('Order by').locator('option:checked')).to_have_text('Most details first')
 
+            export=live.get_by_role('button',name='Export',exact=True)
+            expect(export).to_have_attribute('aria-expanded','false')
+            export.focus()
+            export.press('Enter')
+            contact=live.get_by_role('checkbox',name='Include contact details')
+            expect(contact).not_to_be_checked()
+            contact.check()
+            contact.press('Escape')
+            expect(export).to_be_focused()
+            expect(contact).not_to_be_visible()
+            export.press('Space')
+            expect(contact).not_to_be_checked()
+            export.press('Escape')
+            page.screenshot(path=str(tmp_path/'distill-desktop.png'))
             assert searches == [query] and provider_calls == [('groq', 'native')]
             assert len(posts) == 1
             first_body=posts[0].post_data_json
@@ -179,6 +193,11 @@ def test_live_research_browser(tmp_path, monkeypatch):
             page.set_viewport_size({'width':390,'height':844})
             assert page.locator('#live-discovery-query').bounding_box()['y'] < page.locator('.discover-scope-tabs').bounding_box()['y'] < page.locator('.live-filter-chips').bounding_box()['y']
             page.screenshot(path=str(tmp_path/'live-search-mobile.png'))
+            export.click()
+            expect(contact).to_be_visible()
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.screenshot(path=str(tmp_path/'distill-mobile-export.png'))
+            export.click()
             cards=live.get_by_role('region',name='Web search results',exact=True)
             card=cards.get_by_role('button',name=name,exact=False)
             expect(card).to_be_visible()
@@ -196,7 +215,7 @@ def test_live_research_browser(tmp_path, monkeypatch):
             filters=live.get_by_role('group',name='Filter results',exact=True)
             filters.get_by_role('button',name='Phone',exact=True).click()
             expect(filters.get_by_role('button',name='Phone',exact=True)).to_have_attribute('aria-pressed','true')
-            expect(live.get_by_text('0 of 1 leads shown',exact=True)).to_be_visible()
+            expect(live.get_by_text('0 match your filters.',exact=False)).to_be_visible()
             expect(live.get_by_role('button',name='Save selected (1)',exact=True)).to_have_count(0)
             assert len(posts)==1
             filters.get_by_role('button',name='Clear filters',exact=True).click()

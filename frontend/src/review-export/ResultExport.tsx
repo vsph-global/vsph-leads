@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import {getCompany} from '../company-profile/profile';
 import type {LiveLead} from '../discovery/liveApi';
 import type {CompanySummary} from '../search-compare/api';
@@ -19,6 +19,9 @@ const names: Record<ResultScope, string> = {
 
 function ResultExport(props: Props) {
   const [includeContacts,setIncludeContacts] = useState(false);
+  const [expanded,setExpanded]=useState(false);
+  const panelId=useId();
+  const trigger=useRef<HTMLButtonElement>(null);
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const active=useRef<AbortController|null>(null);
@@ -52,15 +55,23 @@ function ResultExport(props: Props) {
     }
   }
   const label = props.scope==='live_public_results'?(props.selection?'selected live leads':'live leads'):props.scope==='stored_businesses'?(props.selection?'selected businesses on this page':'displayed businesses'):'displayed assessments';
-  return <div className="result-export" role="group" aria-label={'Export '+label}>
-    <div className="result-export-actions">
-      <span className="result-export-count">{props.data.length} {label}</span>
-      {props.scope!=='ranked_snapshot'&&<label className="result-export-contact"><input type="checkbox" disabled={busy} checked={includeContacts} onChange={e=>{setIncludeContacts(e.target.checked);}}/> Include public contacts</label>}
-      <button type="button" className="secondary" disabled={busy} onClick={()=>download('csv')}>Export CSV</button>
-      <button type="button" className="secondary" disabled={busy} onClick={()=>download('xlsx')}>Export Excel</button>
+  const buttons=<><button type="button" className="secondary" disabled={busy} onClick={()=>download('csv')}>Export CSV</button>
+    <button type="button" className="secondary" disabled={busy} onClick={()=>download('xlsx')}>Export Excel</button></>;
+  const feedback=<>{busy&&<small role="status">Preparing download…</small>}{error&&<small role="alert">{error}</small>}</>;
+  if(props.scope==='ranked_snapshot')return <div className="result-export" role="group" aria-label={'Export '+label}>
+    <div className="result-export-actions"><span className="result-export-count">{props.data.length} {label}</span>{buttons}</div>
+    <small>Assessment snapshot only. Current human review and contact values can be exported from the business's Review section.</small>{feedback}
+  </div>;
+  function close(){setExpanded(false);setIncludeContacts(false);setError('');}
+  return <div className="result-export result-export-disclosure" role="group" aria-label={'Export '+label} data-expanded={expanded}
+    onKeyDown={e=>{if(e.key==='Escape'&&expanded){e.stopPropagation();close();trigger.current?.focus();}}}>
+    <button type="button" className="secondary" ref={trigger} aria-expanded={expanded} aria-controls={panelId} onClick={()=>expanded?close():setExpanded(true)}>Export</button>
+    <div id={panelId} hidden={!expanded} className="result-export-options">
+      <strong className="result-export-count">{props.data.length} {label}</strong>
+      <label className="result-export-contact"><input type="checkbox" checked={includeContacts} disabled={busy} onChange={e=>setIncludeContacts(e.target.checked)} aria-describedby={panelId+'-help'}/> Include contact details</label>
+      <small id={panelId+'-help'}>Adds available names, roles, emails, phone numbers and social profiles to the file.</small>
+      <div className="result-export-actions">{buttons}</div>{feedback}
     </div>
-    {props.scope==='ranked_snapshot'&&<small>Assessment snapshot only. Current human review and contact values can be exported from the business's Review section.</small>}
-    {busy&&<small role="status">Preparing download…</small>}{error&&<small role="alert">{error}</small>}
   </div>;
 }
 

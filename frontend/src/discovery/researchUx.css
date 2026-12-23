@@ -76,7 +76,8 @@
 .live-discovery .live-connection{font-size:13px}
 .live-discovery .search-row input{font-size:16px;min-height:44px}
 .live-discovery .live-result-actions{padding-block:12px;border-block:1px solid var(--ov-line);gap:10px 14px}
-.live-discovery .live-result-actions .result-export{flex-basis:100%;margin:0}
+.live-discovery .live-result-actions .result-export{margin:0}
+.live-discovery .live-result-actions .result-export[data-expanded=true]{flex-basis:100%}
 .live-discovery .live-lead-list li{padding-block:14px}
 .live-discovery .live-lead-identity h4{font-size:16px;line-height:1.35}
 .live-discovery .live-lead-more summary{min-height:40px;padding-block:10px}

@@ -212,11 +212,13 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             assert len(live_bodies) == 1
             assert live_bodies[0]['query'] == QUERY and live_bodies[0]['limit'] == 50
             assert UUID(live_bodies[0]['request_id']).version == 4
-            expect(live.get_by_text('1 of 50 requested leads found. Only results supported by sources are shown.', exact=True)).to_be_visible()
+            expect(live.get_by_text('1 of 50 requested leads verified.', exact=True)).to_be_visible()
             assert api.get('/api/companies').json()['total'] == 0
 
             # Verified evidence reaches the actual downloads. Contact share is explicit.
             exports = live.get_by_role('group', name=re.compile(r'^Export (selected )?live leads$'))
+            expect(exports.get_by_label('Include contact details')).not_to_be_visible()
+            exports.get_by_role('button',name='Export',exact=True).click()
             csv_file = _download(page, exports, 'Export CSV', '.csv')
             csv_text = csv_file.read_text(encoding='utf-8-sig')
             records = list(csv.DictReader(csv_text.splitlines()))
@@ -225,7 +227,7 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             assert 'email' not in records[0]
             assert KEY not in csv_text
 
-            exports.get_by_label('Include public contacts').check()
+            exports.get_by_label('Include contact details').check()
             xlsx = _download(page, exports, 'Export Excel', '.xlsx')
             rows = _workbook_rows(xlsx)
             assert len(rows) == 2
@@ -282,7 +284,8 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             expect(page.get_by_text(NAME, exact=True).first).to_be_visible()
             assert api.get('/api/companies', params={'q': NAME}).json()['total'] == 1
             stored_exports = page.get_by_role('group', name='Export displayed businesses', exact=True)
-            stored_exports.get_by_label('Include public contacts').check()
+            stored_exports.get_by_role('button',name='Export',exact=True).click()
+            stored_exports.get_by_label('Include contact details').check()
             stored_xlsx = _download(page, stored_exports, 'Export Excel', '.xlsx')
             saved_values = dict(zip(*_workbook_rows(stored_xlsx)))
             assert saved_values['business_name'] == NAME and saved_values['email'] == EMAIL

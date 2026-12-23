@@ -217,8 +217,12 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
     {unified&&!result&&!running&&!error&&<div className="live-empty-state"><Icon name="discover"/><h3>Find businesses on the web</h3><p>Enter an industry or business type and a location. Review sources, then save or export the leads you need.</p></div>}
     {result&&<div className="live-results">
       <div className="live-results-heading"><h3>Results for “{result.query}”</h3>{result.provider&&<small title={result.model??undefined}>Via {providerLabel(result.provider)}</small>}</div>
-      <p role="status">{result.leads.length?filters.length?visibleLeads.length+' of '+result.leads.length+' leads shown':result.leads.length+(result.leads.length===1?' lead with source evidence':' leads with source evidence'):'No leads with source evidence found. Try a broader location or industry.'}</p>
-      {result.requestedCount!==null&&result.leads.length<result.requestedCount&&<p className="live-target-note">{result.leads.length} of {result.requestedCount} requested leads found. Only results supported by sources are shown.</p>}
+      <p role="status">{result.leads.length===0?'No leads with source evidence found. Try a broader location or industry.':<>
+        {result.requestedCount!==null&&result.leads.length<result.requestedCount
+          ?result.leads.length+' of '+result.requestedCount+' requested leads verified.'
+          :result.leads.length+(result.leads.length===1?' verified lead.':' verified leads.')}
+        {filters.length>0&&' '+visibleLeads.length+' match your filters.'}
+      </>}</p>
       {result.requestedCount!==null&&result.leads.length<result.requestedCount&&result.metrics&&<details className="live-partial-info"><summary>Why fewer leads?</summary><p>{[
         result.metrics.proposedCount!==null?result.metrics.proposedCount+' proposed by the model':null,
         result.metrics.verifiedCount!==null?result.metrics.verifiedCount+' supported by sources':null,
@@ -230,14 +234,13 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
         {saved.size>0&&<div className="live-saved-notice"><span>{saved.size} {saved.size===1?'lead saved':'leads saved'} to stored businesses.</span>{savedCompanyIds.length===1&&onOpenStored&&<button type="button" className="secondary" onClick={()=>onOpenStored(savedCompanyIds[0])}>Open saved business</button>}{onBrowseStored&&<button type="button" className="secondary" onClick={onBrowseStored}>Browse stored businesses</button>}</div>}
       {visibleLeads.length>0&&<>
         <div className="live-result-actions">
-          <label className="live-sort" title="Research readiness orders by available website, location, contact, role and social details; not estimated sales potential.">Order by <select value={sort} onChange={e=>setSort(e.target.value==='readiness'?'readiness':'search')}><option value="search">Search order</option><option value="readiness">Research readiness</option></select></label>
+          <label className="live-sort">Order by <select value={sort} onChange={e=>setSort(e.target.value==='readiness'?'readiness':'search')}><option value="search">Search order</option><option value="readiness">Most details first</option></select></label>
           {unsaved.length>0&&<><label className="live-select-all"><input type="checkbox" checked={selectedIds.length===unsaved.length} disabled={saving||running} onChange={e=>{const checked=e.target.checked;setSelected(old=>{const next=new Set(old);for(const id of unsaved)checked?next.add(id):next.delete(id);return next;});}}/>Select all visible unsaved</label><button type="button" disabled={saving||running||!selectedIds.length} onClick={()=>void saveSelected()}>{saving?'Saving…':'Save selected ('+selectedIds.length+')'}</button></>}
           <LiveResultExport leads={selectedForExport.length?selectedForExport:visibleLeads} query={result.query} selection={selectedForExport.length>0}/>
         </div>
         {saveError&&<p role="alert" className="live-error">{saveError}</p>}
-        {sort==='readiness'&&<p className="live-sort-help">More available business details first; not a sales score.</p>}
         <div className="live-results-layout" data-inspected={explicitlyInspected}>
-          <section className="live-card-panel" aria-label="Web search results"><div className="live-card-panel-head"><strong>Businesses</strong><span>{visibleLeads.length} shown</span></div><div className="discover-rail live-card-rail" tabIndex={0} aria-label="Scrollable web results"><ul className="cards live-result-cards">{visibleLeads.map(lead=><LeadCard key={leadKey(lead)} lead={lead} active={inspected===lead} selectable={Boolean(result.runId&&lead.lead_id)} checked={Boolean(lead.lead_id&&(selected.has(lead.lead_id)||saved.has(lead.lead_id)))} saved={Boolean(lead.lead_id&&saved.has(lead.lead_id))} locked={saving||running} onToggle={()=>{if(lead.lead_id&&!saving&&!running)toggle(lead.lead_id);}} onInspect={button=>inspect(lead,button)}/>)}</ul></div></section>
+          <section className="live-card-panel" aria-label="Web search results"><div className="live-card-panel-head"><strong>Businesses</strong></div><div className="discover-rail live-card-rail" tabIndex={0} aria-label="Scrollable web results"><ul className="cards live-result-cards">{visibleLeads.map(lead=><LeadCard key={leadKey(lead)} lead={lead} active={inspected===lead} selectable={Boolean(result.runId&&lead.lead_id)} checked={Boolean(lead.lead_id&&(selected.has(lead.lead_id)||saved.has(lead.lead_id)))} saved={Boolean(lead.lead_id&&saved.has(lead.lead_id))} locked={saving||running} onToggle={()=>{if(lead.lead_id&&!saving&&!running)toggle(lead.lead_id);}} onInspect={button=>inspect(lead,button)}/>)}</ul></div></section>
           {inspected&&<LeadDetails lead={inspected} heading={detailHeading} onBack={closeDetail}/>}
         </div>
       </>}
