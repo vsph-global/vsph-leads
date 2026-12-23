@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {page, type Opportunity, type Outcome} from '../qualification/api';
 import './export.css';
+import {notify} from '../ui/ToastHost';
 
 type Disposition = 'pending' | 'approved' | 'rejected' | 'deferred';
 type Format = 'csv' | 'xlsx' | 'json';
@@ -83,7 +84,6 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
   const [preview,setPreview] = useState<Preview|null>(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
-  const [notice,setNotice] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const previewHeading = useRef<HTMLHeadingElement>(null);
@@ -108,7 +108,7 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
   },[open,companyId]);
   useEffect(()=>()=>active.current?.abort(),[]);
   useEffect(()=>{if(preview)previewHeading.current?.focus();},[preview]);
-  function invalidate(){setPreview(null);setError('');setNotice('');}
+  function invalidate(){setPreview(null);setError('');}
   function close(){active.current?.abort();active.current=null;setBusy(false);setLoading(false);invalidate();setOpen(false);trigger.current?.focus();}
   function selection():Selection {return {schema_version:1,selection_mode:mode,opportunity_ids:mode==='selected'?selected:[],
     filters:mode==='filtered'?{company_id:allCompanies?null:companyId,outcome,human_review:review,saved}:null,format,include_contacts:contacts};}
@@ -124,7 +124,7 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
   }
   async function generate(){
     if(active.current)return;
-    const controller=new AbortController();active.current=controller;setBusy(true);setError('');setNotice('');
+    const controller=new AbortController();active.current=controller;setBusy(true);setError('');
     const spec=selection();
     try {
       // Honor an explicit preview as shown. Direct downloads need just one
@@ -144,7 +144,7 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
       const url=URL.createObjectURL(blob);
       try{const a=document.createElement('a');a.href=url;a.download='vsph-opportunities.'+spec.format;document.body.appendChild(a);try{a.click();}finally{a.remove();}}
       finally{window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
-      setNotice(spec.format.toUpperCase()+' prepared for download.');
+      notify({title:(spec.format==='xlsx'?'Excel workbook':spec.format.toUpperCase())+' prepared',detail:'Your browser was asked to download the file.',tone:'success'});
     }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Export failed.');}
     finally{if(active.current===controller){active.current=null;setBusy(false);}}
   }
@@ -189,7 +189,6 @@ function ExportPanelScope({companyId, selectedOpportunityIds}: {companyId: strin
         </details>)}
         {preview.csv_columns&&<details><summary>Spreadsheet columns</summary><p>{preview.csv_columns.join(', ')}</p></details>}
       </div>}
-      {notice&&<p role="status">{notice}</p>}
       <button type="button" className="secondary" onClick={close}>Close export panel</button>
     </div>}
   </section>;

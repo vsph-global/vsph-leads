@@ -9,6 +9,7 @@ import type {ResearchSkill} from '../company-profile/intelligence';
 import './overview.css';
 import {makePreviewData, previewScenario} from './previewData';
 import {Icon} from '../ui/Icon';
+import {ToastHost} from '../ui/ToastHost';
 import {makeDiscoverPreview} from '../discovery/previewData';
 import {readWorkspace,workspaceUrl} from '../company-profile/profile';
 import {installHistoryEvents,subscribeNavigation} from './historyEvents';
@@ -155,5 +156,6 @@ export function WorkspaceApp() {
       {(previewData||discoverPreview)&&previewSelection&&<aside className="ov-preview-inspector" role="status"><div><strong>Preview selection</strong><p>{previewSelection}</p><small>Example only. No live record was opened.</small></div><button className="secondary" onClick={()=>setPreviewSelection(null)}>Close</button></aside>}
       </div>
     </div>
+    {!previewData&&!discoverPreview&&<ToastHost/>}
   </div>;
 }

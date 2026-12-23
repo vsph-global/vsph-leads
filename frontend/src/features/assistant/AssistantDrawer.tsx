@@ -3,6 +3,7 @@ import {assistantTurn,companyName,type TurnResponse} from './api';
 import {searchCompanies} from '../../discovery/api';
 import type {ResearchSkill} from '../../company-profile/intelligence';
 import './assistant.css';
+import {ThinkingLoader} from '../../ui/vendor/affectui/ThinkingLoader';
 
 export interface AskAiContext {surface:string;companyId:string|null;}
 type Entry = {role:'user'|'assistant';text:string;scope:string;companyId:string|null;response?:TurnResponse};
@@ -136,7 +137,7 @@ export function AssistantDrawer({open,onClose,context,onCompany,onResearch}:{ope
               {response&&response.status!=='ok'?<p className="ws-ai-status" role="status">Choose a business, or try another question.</p>:null}
             </div>;
         })}
-        {loading&&<p className="ws-ai-pending" role="status">Reading stored evidence…</p>}
+        {loading&&<div className="ws-ai-pending"><ThinkingLoader phases={['Checking saved records…']} phase={0} variant="plain"/></div>}
       </div>
       {error&&<p className="ws-ai-error" role="alert">{error}</p>}
       <form className="ws-ai-composer" onSubmit={event=>{event.preventDefault();void send(input);}}>

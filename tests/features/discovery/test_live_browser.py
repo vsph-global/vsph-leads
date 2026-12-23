@@ -2,7 +2,7 @@
 from contextlib import contextmanager
 import os
 import socket
-from threading import Thread
+from threading import Event, Thread
 import time
 
 from playwright.sync_api import expect, sync_playwright
@@ -44,12 +44,14 @@ def test_live_research_browser(tmp_path, monkeypatch):
     monkeypatch.setattr('vsph_leads.agent_runtime.live._env', lambda: server_env)
     searches = []
     provider_calls = []
+    finish_request=Event()
 
     class FixtureProvider:
         model = 'fixture-model'
         searched = False
 
         def complete(self, request):
+            assert finish_request.wait(20), 'Fixture request was not released'
             if len(provider_calls) > 1:
                 raise ProviderError('HTTP 429: placeholder provider detail')
             if not self.searched:
@@ -74,7 +76,7 @@ def test_live_research_browser(tmp_path, monkeypatch):
     with local_workspace(tmp_path / 'ui.sqlite') as base, sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
         try:
-            page = browser.new_page()
+            page = browser.new_page(reduced_motion='reduce')
             posts = []
             page.on('request', lambda req: posts.append(req) if req.method == 'POST' and req.url == base + '/api/discovery/live' else None)
             page.goto(base + '/?view=discover')
@@ -114,7 +116,16 @@ def test_live_research_browser(tmp_path, monkeypatch):
             run = live.get_by_role('button', name='Find leads', exact=True)
             prompt.fill(query)
             run.click()
+            pending=live.locator('.ui-tlc')
+            expect(pending).to_be_visible()
+            expect(pending).to_have_attribute('role','status')
+            expect(pending).to_contain_text('Searching public sources…')
+            expect(pending).to_have_css('display','inline-flex')
+            expect(pending.locator('.ui-tlc__spinner line').first).to_have_css('animation-iteration-count','1')
+            page.wait_for_function("getComputedStyle(document.querySelector('.ui-tlc__shine'),'::after').display==='none'")
+            finish_request.set()
             expect(page.get_by_text(name, exact=True)).to_be_visible()
+            expect(pending).to_have_count(0)
             expect(live.get_by_role('link', name='Source: north-loop.example.test for '+name+' (opens in new tab)', exact=True)).to_have_attribute('href', url)
             expect(page.get_by_text('Unsupported lead', exact=True)).to_have_count(0)
             live.locator('summary').filter(has_text='Business details').click()
@@ -129,8 +140,10 @@ def test_live_research_browser(tmp_path, monkeypatch):
             stored = page.request.get(base + '/api/companies', params={'q': name})
             assert stored.ok and stored.json()['total'] == 0
             # Only an explicit save imports the verified result. It is then available in stored lookup.
+            expect(page.get_by_text('Business saved', exact=True)).to_have_count(0)
             live.get_by_role('button', name='Save selected (1)', exact=True).click()
             expect(live.get_by_text('1 lead saved to stored businesses.', exact=True)).to_be_visible(timeout=30_000)
+            expect(page.get_by_text('Business saved',exact=True)).to_be_visible()
             stored = page.request.get(base + '/api/companies', params={'q': name})
             assert stored.ok and stored.json()['total'] == 1
             # Provider settings are separate; going back retains the in-memory current result.
@@ -145,11 +158,16 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(live.get_by_role('heading', name='Results for “'+query+'”', exact=True)).to_be_visible()
             expect(live.get_by_role('heading', name=name, exact=False)).to_be_visible()
             assert len(posts) == 1
+            finish_request.clear()
             run.click()
+            expect(pending).to_be_visible()
+            expect(pending).to_contain_text('Searching public sources…')
+            finish_request.set()
             expect(live.get_by_role('alert')).to_have_text('The provider rate limit was reached. Try again later.')
             expect(live.get_by_role('heading', name=name, exact=False)).to_be_visible()
             expect(live.get_by_role('heading', name='Results for “'+query+'”', exact=True)).to_be_visible()
             expect(live.get_by_role('link').first).to_have_attribute('href',url)
+            expect(pending).to_have_count(0)
             assert len(posts) == 2 and len(provider_calls) == 2
             assert 'offline-test-key' not in page.content()
             assert 'placeholder provider detail' not in page.content()
@@ -158,7 +176,12 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(page.locator('.profile-location')).to_have_text('Sample City')
             expect(page.get_by_role('link',name='Location source',exact=True)).to_have_attribute('href',url)
 
-            page.reload()
+            page.goto(base+'/preview?view=discover&scenario=loading&q=fixture')
+            shimmer=page.locator('.discover-skeleton .ui-shm')
+            expect(shimmer.first).to_be_visible()
+            expect(shimmer.first).to_have_attribute('aria-hidden','true')
+            assert shimmer.first.evaluate("el=>getComputedStyle(el).animationName")=='none'
+            page.goto(base+'/?view=discover')
             page.get_by_role('button', name='New research', exact=True).click()
             page.get_by_role('button', name='Recorded discovery', exact=True).click()
             page.get_by_role('button', name='Preview recording').click()

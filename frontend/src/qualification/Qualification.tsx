@@ -2,6 +2,7 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {choices, evaluate, page, type Choices, type Opportunity, type Outcome, type Page, outcomes, outcomeLabel} from './api';
 import {BusinessAvatar} from '../ui/BusinessAvatar';
 import {Icon} from '../ui/Icon';
+import {Skeleton} from '../ui/vendor/affectui/ShimmerLoader';
 import {defaultFilters,filterKeys,MAX_SEARCH_OFFSET,type Filters} from '../search-compare/api';
 import './qualification.css';
 import {ScoreInterval} from './ScoreInterval';
@@ -83,7 +84,7 @@ export function RankedOpportunities({refresh,onOpen,register,compact=false,onBro
     {!compact&&<><h3>Ranked recorded assessments</h3><p>Qualified opportunities are ranked by conservative lower bound.</p>
       <div className="ranked-toolbar"><label htmlFor={id}>Qualification outcome</label><select id={id} value={filter} onChange={e=>setLocalOutcome(outcomes.find(o=>o===e.target.value)??'')}><option value="">All outcomes</option>{outcomes.map(o=><option key={o} value={o}>{outcomeLabel(o)}</option>)}</select></div></>}
     {error&&<div className="discover-empty ranked-empty"><p role="alert">{error}</p><button className="secondary" onClick={()=>setRetry(n=>n+1)}>Retry opportunities</button></div>}
-    {!error&&!current&&<div className="discover-skeleton" role="status" aria-label="Loading stored opportunities">{Array.from({length:3},(_,i)=><div key={i}><span/><span/><span/></div>)}</div>}
+    {!error&&!current&&<div className="discover-skeleton" role="status" aria-label="Loading stored opportunities">{Array.from({length:3},(_,i)=><div key={i}><Skeleton width="85%" height={10}/><Skeleton width="60%" height={10}/><Skeleton width="45%" height={10}/></div>)}</div>}
     {current&&<><p className={compact?'discover-sr-only':undefined} role="status">{current.total} current opportunity assessments</p><p className="assessment-scope">Recorded test assessments only. Live leads are not scored.</p>
       {previewItems===undefined&&current.items.length>0&&<RankedResultExport opportunities={current.items} query={query}/>}
       {!current.items.length&&<div className="discover-empty ranked-empty"><h3>{filter||query||filterKeys.some(k=>filters[k]!==null)?'No matching assessments':'No opportunities assessed'}</h3>{onBrowse&&<button className="secondary" onClick={onBrowse}>Browse businesses</button>}</div>}

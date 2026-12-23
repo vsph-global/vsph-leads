@@ -1,5 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Icon} from '../ui/Icon';
+import {ThinkingLoader} from '../ui/vendor/affectui/ThinkingLoader';
+import {notify} from '../ui/ToastHost';
 import {LiveResultExport} from '../review-export/ResultExport';
 import {busy, liveStatus, rateLimited, runFailed, searchUnavailable, searchLive, setupRequired, saveLive, saveFailed, saveExpired, webUrl, type LiveStatus, type LiveLead, type LiveSearchResult} from './liveApi';
 
@@ -110,6 +112,7 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
         setSaved(old=>new Set([...old,...ids]));
         setSavedCompanyIds(old=>[...new Set([...old,...response.companyIds])]);
         onPersisted?.();
+        notify({title:response.saved===1?'Business saved':response.saved+' businesses saved',detail:'Available in stored businesses.',tone:'success'});
       }
     }catch(reason){
       if(!controller.signal.aborted)setSaveError(reason instanceof Error&&reason.message===saveExpired?saveExpired:saveFailed);
@@ -134,7 +137,7 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
       {!preview&&readiness==='error'&&<button type="button" className="secondary live-retry" onClick={()=>setCheck(v=>v+1)}>Retry connection</button>}
       {!preview&&readiness==='ready'&&!status?.enabled&&<button type="button" className="secondary live-retry" onClick={()=>setCheck(v=>v+1)}>Retry connection</button>}
     </div>
-    {running&&<p className="live-progress" role="status">Searching public sources for “{term}”…{result?' Previous results remain available.':''}</p>}
+    {running&&<div className="live-progress"><ThinkingLoader phases={['Searching public sources…']} phase={0} variant="plain"/>{result&&<p>Previous results remain available.</p>}</div>}
     {error&&<p role="alert" className="live-error">{error}</p>}
     {result&&<div className="live-results">
       <div className="live-results-heading"><h3>Results for “{result.query}”</h3>{result.provider&&<small title={result.model??undefined}>Via {providerLabel(result.provider)}</small>}</div>
@@ -146,7 +149,7 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
           <LiveResultExport leads={selectedForExport.length?selectedForExport:visibleLeads} query={result.query} selection={selectedForExport.length>0}/>
         </div>
         {saveError&&<p role="alert" className="live-error">{saveError}</p>}
-        {saved.size>0&&<div className="live-saved-notice" role="status"><span>{saved.size} {saved.size===1?'lead saved':'leads saved'} to stored businesses.</span>{savedCompanyIds.length===1&&onOpenStored&&<button type="button" className="secondary" onClick={()=>onOpenStored(savedCompanyIds[0])}>Open saved business</button>}{onBrowseStored&&<button type="button" className="secondary" onClick={onBrowseStored}>Browse stored businesses</button>}</div>}
+        {saved.size>0&&<div className="live-saved-notice"><span>{saved.size} {saved.size===1?'lead saved':'leads saved'} to stored businesses.</span>{savedCompanyIds.length===1&&onOpenStored&&<button type="button" className="secondary" onClick={()=>onOpenStored(savedCompanyIds[0])}>Open saved business</button>}{onBrowseStored&&<button type="button" className="secondary" onClick={onBrowseStored}>Browse stored businesses</button>}</div>}
         {sort==='readiness'&&<p className="live-sort-help">More available business details first; not a sales score.</p>}
         <ul className="live-lead-list">{visibleLeads.map((lead,index)=><LeadRow key={lead.lead_id??lead.source_url+'/'+index} lead={lead} selectable={Boolean(result.runId&&lead.lead_id)} checked={Boolean(lead.lead_id&&(selected.has(lead.lead_id)||saved.has(lead.lead_id)))} saved={Boolean(lead.lead_id&&saved.has(lead.lead_id))} locked={saving||running} onToggle={()=>{if(lead.lead_id&&!saving&&!running)toggle(lead.lead_id);}}/>)}</ul>
       </>}

@@ -87,3 +87,5 @@
  .live-discovery .live-result-actions{align-items:flex-start}
  .live-discovery .live-field-source{min-height:44px}
 }
+
+.live-progress>p{margin:6px 0 0;font-size:13px;color:var(--ov-muted)}

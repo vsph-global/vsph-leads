@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadStatus, mutate, type Mode, type Provider, type Source, type Status } from './api';
 import './provider-settings.css';
+import {notify,updateToast,dismissToast} from '../ui/ToastHost';
 
 const endpoint = 'http://127.0.0.1:11434';
 const providers: Record<Provider, {label:string; example:string}> = {
@@ -36,19 +37,32 @@ export function ProviderSettings({onChanged}:{onChanged?:()=>void} = {}) {
   async function perform(steps:Step[], keyAttempt = false) {
     if (busy) return;
     const controller = new AbortController(); active.current = controller; setBusy(true); setError('');
+    const modelStep=steps.find(([path])=>path==='/model');
+    const notice=keyAttempt?notify({title:'Saving API key',tone:'pending'}):modelStep?notify({title:'Saving model',tone:'pending'}):null;
+    let result:Status|null=null;
     try {
       for (const [path,method,body] of steps) {
-        const result = await mutate(path,method,body,controller.signal);
+        result = await mutate(path,method,body,controller.signal);
         if(controller.signal.aborted) return;
         apply(result);
         onChanged?.();
       }
+      if(notice&&result){
+        const success=result.provider===provider&&(keyAttempt?result.credential_status==='present':result.selected_model===modelStep?.[2].model_id);
+        if(success)updateToast(notice,{title:keyAttempt?'API key saved':'Model saved',detail:keyAttempt?'Stored locally; no connection test was run.':'You can run research or test the connection.',tone:'success',
+          ...(keyAttempt&&!result.selected_model?{action:{label:'Choose model',run:()=>document.getElementById('provider-model')?.focus()}}:{})});
+        else {
+          updateToast(notice,{title:keyAttempt?'Key not saved':'Model not saved',tone:'error'});
+          setError('The change was not confirmed. Review the provider settings and try again.');
+        }
+      }
     } catch {
       if(!controller.signal.aborted) {
+        if(notice)updateToast(notice,{title:keyAttempt?'Key not saved':'Model not saved',tone:'error'});
         setError(keyAttempt?'Could not save the API key. Check your key and try again.':'Operation failed. Check the provider and try again.');
         if(keyAttempt&&remember) {setRemember(false);setError('Could not remember the key on this device. You can paste it again to save for this session instead.');}
       }
-    } finally { if(!controller.signal.aborted)setBusy(false); }
+    } finally { if(controller.signal.aborted){if(notice)dismissToast(notice);}else setBusy(false); }
   }
   const action = (...step:Step) => perform([step]);
   const cloud=provider!=='ollama';

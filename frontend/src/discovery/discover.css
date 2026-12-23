@@ -163,8 +163,6 @@
 .discover-v3 .profile-uncertainty{color:var(--ov-amber)}
 .discover-skeleton{display:grid;gap:0}
 .discover-skeleton>div{display:grid;gap:8px;padding:16px;border-bottom:1px solid var(--ov-line)}
-.discover-skeleton span{height:10px;border-radius:3px;width:85%;background:var(--ov-line)}
-.discover-skeleton span:nth-child(2){width:60%}.discover-skeleton span:nth-child(3){width:45%}
 .discover-v3 button,.discover-v3 summary,.discover-v3 input,.discover-v3 select{transition:background-color var(--discover-feedback) ease,border-color var(--discover-feedback) ease,color var(--discover-feedback) ease,box-shadow var(--discover-feedback) ease;touch-action:manipulation}
 .discover-v3 button:active:not(:disabled,.company-card,.discover-sort-options button){box-shadow:inset 0 0 0 2px rgba(0,37,90,.18)}
 .discover-v3 button:disabled{cursor:not-allowed;opacity:.65}

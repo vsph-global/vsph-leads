@@ -2,6 +2,8 @@ import {useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSPropertie
 
 import {GlidingControl} from '../ui/GlidingControl';
 import {Icon} from '../ui/Icon';
+import {Skeleton} from '../ui/vendor/affectui/ShimmerLoader';
+import '../ui/vendor/affectui/loader-static.css';
 import {SearchBox} from './SearchBox';
 import {facetSuggestions} from './searchHistory';
 import './discover.css';
@@ -344,7 +346,7 @@ export function Discover({compareOpen, setCompareOpen, preview, askAi, researchL
         </div>
         <div className="discover-rail" ref={rail} tabIndex={0} aria-label={resultView==='ranked'?'Scrollable assessments':'Scrollable business results'}>
           <div hidden={resultView!=='businesses'}>
-            {loading&&!matches&&<div className="discover-skeleton" aria-hidden="true">{Array.from({length:4},(_,i)=><div key={i}><span/><span/><span/></div>)}</div>}
+            {loading&&!matches&&<div className="discover-skeleton" aria-hidden="true">{Array.from({length:4},(_,i)=><div key={i}><Skeleton width="85%" height={10}/><Skeleton width="60%" height={10}/><Skeleton width="45%" height={10}/></div>)}</div>}
             {empty&&<div className="discover-empty discover-no-results"><Icon name="discover"/><h3>No matching businesses</h3><p>Try a broader search, adjust your filters, or find new leads on the web.</p>{activeFilterKeys.length>0&&<button className="secondary" onClick={()=>changeFilters(defaultFilters)}>Clear filters</button>}{!preview&&<button type="button" onClick={()=>openResearch('live',undefined,undefined,query)}>Research this query on the web</button>}</div>}
             <ul className="cards">{items.map(c=><li key={c.id} className="result-row" data-selected={companyId===c.id}>
               <label className="discover-compare-toggle"><input type="checkbox" className="compare-select" checked={selectedIds.includes(c.id)} aria-label={`Select ${name(c)} for comparison`} onChange={()=>toggle(c.id)}/><span className="discover-check-shape" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" focusable="false"><path d="M3.5 8.1l3 3 6-6" pathLength="1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span></label>

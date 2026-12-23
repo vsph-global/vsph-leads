@@ -5,6 +5,7 @@ import type {CompanySummary} from '../search-compare/api';
 import type {Opportunity} from '../qualification/api';
 import {companyRows, liveRows, rankedRows, serializeResults, type ExportFormat, type ResultScope} from './resultData';
 import './export.css';
+import {notify} from '../ui/ToastHost';
 
 type Props = {scope: 'live_public_results'; data: readonly LiveLead[]; query?: string;selection?:boolean}
   | {scope: 'stored_businesses'; data: readonly CompanySummary[]; query?: string;selection?:boolean}
@@ -18,7 +19,6 @@ const names: Record<ResultScope, string> = {
 
 function ResultExport(props: Props) {
   const [includeContacts,setIncludeContacts] = useState(false);
-  const [notice,setNotice] = useState('');
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const active=useRef<AbortController|null>(null);
@@ -29,7 +29,7 @@ function ResultExport(props: Props) {
     if(active.current)return;
     const controller=new AbortController();
     active.current=controller;setBusy(true);
-    setError('');setNotice('');
+    setError('');
     try {
       const rows = props.scope === 'live_public_results' ? liveRows(props.data,contacts)
         : props.scope === 'stored_businesses' ? companyRows(props.data,
@@ -44,7 +44,7 @@ function ResultExport(props: Props) {
         document.body.appendChild(link);
         try {link.click();} finally {link.remove();}
       } finally {window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
-      setNotice((format==='xlsx'?'Excel workbook':format.toUpperCase())+' prepared for download.');
+      notify({title:(format==='xlsx'?'Excel workbook':format.toUpperCase())+' prepared',detail:'Your browser was asked to download the file.',tone:'success'});
     } catch (e) {
       if(!controller.signal.aborted)setError(e instanceof Error&&e.message.endsWith('Export CSV instead.')?e.message:'Download could not be prepared. Try again.');
     } finally {
@@ -55,12 +55,12 @@ function ResultExport(props: Props) {
   return <div className="result-export" role="group" aria-label={'Export '+label}>
     <div className="result-export-actions">
       <span className="result-export-count">{props.data.length} {label}</span>
-      {props.scope!=='ranked_snapshot'&&<label className="result-export-contact"><input type="checkbox" disabled={busy} checked={includeContacts} onChange={e=>{setIncludeContacts(e.target.checked);setNotice('');}}/> Include public contacts</label>}
+      {props.scope!=='ranked_snapshot'&&<label className="result-export-contact"><input type="checkbox" disabled={busy} checked={includeContacts} onChange={e=>{setIncludeContacts(e.target.checked);}}/> Include public contacts</label>}
       <button type="button" className="secondary" disabled={busy} onClick={()=>download('csv')}>Export CSV</button>
       <button type="button" className="secondary" disabled={busy} onClick={()=>download('xlsx')}>Export Excel</button>
     </div>
     {props.scope==='ranked_snapshot'&&<small>Assessment snapshot only. Current human review and contact values can be exported from the business's Review section.</small>}
-    {busy&&<small role="status">Preparing download…</small>}{notice&&<small role="status">{notice}</small>}{error&&<small role="alert">{error}</small>}
+    {busy&&<small role="status">Preparing download…</small>}{error&&<small role="alert">{error}</small>}
   </div>;
 }
 

@@ -1,0 +1,15 @@
+/* Independent, non-blocking notification list. No proprietary animation or sound. */
+.app-toast-region{position:fixed;z-index:70;right:20px;bottom:20px;display:grid;gap:8px;width:min(360px,calc(100vw - 40px));max-height:60dvh;overflow-y:auto;overscroll-behavior:contain;pointer-events:none}
+.app-toast{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px;color:var(--ov-ink,#182230);background:#fff;border:1px solid var(--ov-line,#e4e7ec);border-radius:8px;box-shadow:0 4px 14px #18223012;pointer-events:auto;animation:app-toast-enter 140ms ease-out}
+.app-toast-content{min-width:0;overflow-wrap:anywhere}.app-toast-content strong{font-weight:600;font-size:.875rem;line-height:1.4}.app-toast-content p{font-size:.8125rem;line-height:1.45;color:var(--ov-muted,#435c7d);margin:3px 0 0}
+.app-toast-mark{display:grid;place-items:center;width:20px;height:20px;font-size:.875rem;font-weight:600;border-radius:50%;color:var(--blue,#0069c8);background:var(--ov-blue-100,#e5f0fa)}
+.app-toast-mark svg{width:14px;height:14px}.app-toast[data-tone=success] .app-toast-mark{color:var(--ov-green,#176b50);background:var(--ov-green-tint,#e7f5ee)}
+.app-toast[data-tone=error] .app-toast-mark{color:var(--ov-rose,#9b2942);background:var(--ov-rose-tint,#fceef1)}
+.app-toast .app-toast-dismiss{display:grid;place-items:center;background:transparent;color:var(--ov-muted,#435c7d);border:0;padding:4px;border-radius:6px;min-width:32px;min-height:32px;cursor:pointer}
+.app-toast-dismiss svg{width:18px;height:18px}.app-toast .app-toast-dismiss:hover{background:var(--ov-surface,#f7f8fa);color:var(--navy,#00255a)}
+.app-toast .app-toast-action{padding:6px 0;margin-top:4px;border:0;background:transparent;color:var(--blue,#0069c8);font-size:.8125rem;font-weight:600;text-align:start;text-decoration:underline;text-underline-offset:3px}
+.app-toast :is(button):focus-visible{outline:2px solid var(--blue,#0069c8);outline-offset:2px}
+.app-toast-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@keyframes app-toast-enter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:720px){.app-toast-region{right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:min(360px,calc(100vw - 24px))}.app-toast .app-toast-dismiss,.app-toast .app-toast-action{min-height:44px;min-width:44px}}
+@media(prefers-reduced-motion:reduce){.app-toast{animation:none}}
