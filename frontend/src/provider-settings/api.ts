@@ -25,8 +25,15 @@ export function parseStatus(value: unknown): Status {
   if (value.preflight !== null && (!object(value.preflight) || typeof value.preflight.model_id !== 'string' || !['structured_output','tool_calling','vision'].every(k=>capability((value.preflight as Record<string, unknown>)[k])) || !(value.preflight.context_tokens === null || Number.isInteger(value.preflight.context_tokens)) || ![null,'mocked','actual'].includes(value.preflight.context_evidence as string | null))) throw Error('Invalid capability status.');
   return value as unknown as Status;
 }
+export class SettingsError extends Error {
+  constructor(readonly code:string) { super('Provider settings request failed.'); }
+}
 async function read(response: Response): Promise<Status> {
-  if (!response.ok) throw Error(`Provider settings request failed (${response.status}).`);
+  if (!response.ok) {
+    const payload:unknown=await response.json().catch(()=>null);
+    const code=object(payload)&&object(payload.error)&&typeof payload.error.code==='string'&&/^[a-z_]{1,64}$/.test(payload.error.code)?payload.error.code:'provider_error';
+    throw new SettingsError(code);
+  }
   return parseStatus(await response.json());
 }
 export async function loadStatus(signal: AbortSignal): Promise<Status> {

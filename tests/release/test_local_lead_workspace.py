@@ -187,10 +187,10 @@ def test_local_byok_discovery_save_and_spreadsheet_exports(tmp_path, monkeypatch
             panel.get_by_label('API key', exact=True).fill(KEY)
             panel.get_by_role('button', name='Save API key', exact=True).click()
             expect(panel.get_by_text('API key saved.', exact=True)).to_be_visible()
-            expect(panel.get_by_label('API key', exact=True)).to_have_value('')
+            expect(panel.get_by_label('API key', exact=True)).not_to_be_visible()
             panel.get_by_label('Model ID', exact=True).fill(MODEL)
             panel.get_by_role('button', name='Save model', exact=True).click()
-            expect(panel.get_by_text('Provider and model saved. Ready to run research.', exact=True)).to_be_visible()
+            expect(panel.get_by_text('Provider and model saved. Connection not tested.', exact=True)).to_be_visible()
             settings = api.get('/api/provider-settings')
             assert settings.is_success and KEY not in settings.text
             assert not providers and not searches

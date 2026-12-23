@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from .adapters import Adapter, Capability, CLOUD_PROVIDERS, ENDPOINT, ErrorCode, Evidence, Model, MODEL_ID, Preflight, Provider, ProviderFailure, Transport, validate_endpoint
+from .adapters import Adapter, Capability, CLOUD_PROVIDERS, ENDPOINT, ErrorCode, Evidence, Model, valid_model_id, Preflight, Provider, ProviderFailure, Transport, validate_endpoint
 from .credentials import CredentialStore, WindowsCredentialStore, environment_key, validate_key
 from .native import NativeTransport
 
@@ -330,8 +330,10 @@ class SettingsService:
     def select_model(self, model_id: str) -> Status:
         with self._locked():
             settings = self._read()
-            if not settings.provider or not isinstance(model_id, str) or not MODEL_ID.fullmatch(model_id) or '://' in model_id or '..' in model_id:
+            if not settings.provider:
                 raise ProviderFailure('request_rejected')
+            if not valid_model_id(settings.provider, model_id):
+                raise ProviderFailure('invalid_model_id')
             model = next((m for m in settings.models if m.model_id == model_id), None)
             # Manual cloud model IDs support providers with no public model catalog.
             # Local Ollama still requires a known local install; do not suggest a cloud daemon tag.

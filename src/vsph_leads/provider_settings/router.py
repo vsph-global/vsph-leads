@@ -24,7 +24,7 @@ class SafeRoute(APIRoute):
             except RequestValidationError:
                 return failure(422, 'invalid_input')
             except ProviderFailure as exc:
-                status = {'request_rejected': 422, 'local_policy': 403, 'execution_denied': 403,
+                status = {'request_rejected': 422, 'invalid_model_id': 422, 'local_policy': 403, 'execution_denied': 403,
                           'model_not_found': 404, 'credential_store_unavailable': 503,
                           'service_unavailable': 503}.get(exc.code, 409)
                 return failure(status, exc.code)

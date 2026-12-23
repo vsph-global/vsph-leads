@@ -11,7 +11,8 @@ type Result = {query:string}&LiveSearchResult;
 const resultFilters = ['website','phone','email','linkedin'] as const;
 type ResultFilter = typeof resultFilters[number];
 type LeadLimit = 10|25|50;
-type LiveResume = {query:string;limit:LeadLimit;inspectionKey:string|null;result:Result|null;sort:'search'|'readiness';filters:ResultFilter[];selected:Set<string>;saved:Set<string>;savedCompanyIds:string[]};
+type SearchAttempt={query:string;status:'running'|'failed'|'cancelled'};
+type LiveResume = {query:string;limit:LeadLimit;inspectionKey:string|null;result:Result|null;attempt:SearchAttempt|null;sort:'search'|'readiness';filters:ResultFilter[];selected:Set<string>;saved:Set<string>;savedCompanyIds:string[]};
 // Resume only after opening provider Settings from this screen. No storage, keys, or automatic requests.
 let liveResume:LiveResume|null=null;
 export const hasLiveResume=()=>liveResume!==null;
@@ -72,6 +73,7 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
   const [error,setError]=useState('');
   const [saveError,setSaveError]=useState('');
   const [result,setResult]=useState<Result|null>(resume?.result??null);
+  const [attempt,setAttempt]=useState<SearchAttempt|null>(resume?.attempt??null);
   const [sort,setSort]=useState<'search'|'readiness'>(resume?.sort??'search');
   const [filters,setFilters]=useState<ResultFilter[]>(resume?.filters??[]);
   const [selected,setSelected]=useState<Set<string>>(resume?.selected??new Set());
@@ -85,7 +87,7 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
   const detailHeading=useRef<HTMLHeadingElement>(null);
   const lastCard=useRef<HTMLButtonElement|null>(null);
   const resumeSnapshot=useRef<LiveResume|null>(null);
-  resumeSnapshot.current=visible&&!preview&&!running&&!saving?{query,limit,inspectionKey,result,sort,filters,selected,saved,savedCompanyIds}:null;
+  resumeSnapshot.current=visible&&!preview&&!running&&!saving?{query,limit,inspectionKey,result,attempt,sort,filters,selected,saved,savedCompanyIds}:null;
   useEffect(()=>()=>{
     // The normal workspace Settings navigation also preserves a completed result/draft.
     const view=new URL(window.location.href).searchParams.get('view');
@@ -93,7 +95,7 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
   },[]);
   function openSettings(){
     if(!onProviderSettings)return;
-    liveResume={query,limit,inspectionKey,result,sort,filters,selected,saved,savedCompanyIds};onProviderSettings();
+    liveResume={query,limit,inspectionKey,result,attempt,sort,filters,selected,saved,savedCompanyIds};onProviderSettings();
   }
 
   useEffect(()=>{
@@ -113,6 +115,8 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
   useEffect(()=>()=>{activeRequest.current=null;pending.current?.abort();},[]);
 
   const term=query.trim();
+  const previousResults=Boolean(result&&(attempt||term!==result.query));
+  const previousReason=attempt?attempt.status==='running'?`Searching for “${attempt.query}”.`:attempt.status==='failed'?`Search for “${attempt.query}” did not finish.`:`Search for “${attempt.query}” was cancelled.`:'Your search query has changed.';
   const canSubmit=!preview&&readiness!=='checking'&&!running&&!saving&&term.length>=3&&term.length<=240;
   const providerFailed=Boolean(status?.enabled&&needsProviderSettings(error));
   const showSetup=preview||!status?.enabled||readiness==='error'||providerFailed;
@@ -131,21 +135,22 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
 
   async function run() {
     if(!canSubmit||pending.current)return;
-    if(readiness!=='ready'||!status?.enabled){setError(readiness==='error'?preflightCheckFailed:providerDescription(status));return;}
+    if(readiness!=='ready'||!status?.enabled){setAttempt({query:term,status:'failed'});setError(readiness==='error'?preflightCheckFailed:providerDescription(status));return;}
     const controller=new AbortController();
     pending.current=controller;
     const requestId=crypto.randomUUID();activeRequest.current=requestId;
-    setRunning(true);setError('');setSearchNotice('');setCancelError('');setCancelState('idle');
+    setAttempt({query:term,status:'running'});setRunning(true);setError('');setSearchNotice('');setCancelError('');setCancelState('idle');
     try{
       const response=await searchLive(term,controller.signal,limit,requestId);
       if(!controller.signal.aborted){
         setResult({query:term,...response,requestedCount:response.requestedCount??limit,provider:response.provider??status?.provider??null,model:response.model??status?.model??null});
+        setAttempt(null);
         setInspectionKey(null);
         setSelected(new Set(response.leads.flatMap(lead=>lead.lead_id?[lead.lead_id]:[])));
         setSaved(new Set());setSavedCompanyIds([]);setSaveError('');
       }
     }catch(reason){
-      if(!controller.signal.aborted){if(reason instanceof LiveSearchCancelled)setSearchNotice(result?'Search cancelled. Previous results are still available.':'Search cancelled.');else setError(reason instanceof LiveSearchError?reason.message:runFailed);}
+      if(!controller.signal.aborted){if(reason instanceof LiveSearchCancelled){setAttempt({query:term,status:'cancelled'});setSearchNotice(result?'Search cancelled. Previous results are still available.':'Search cancelled.');}else{setAttempt({query:term,status:'failed'});setError(reason instanceof LiveSearchError?reason.message:runFailed);}}
     }finally{
       activeRequest.current=null;cancelPending.current?.abort();cancelPending.current=null;
       if(!controller.signal.aborted){setRunning(false);setCancelState('idle');setCancelError('');}
@@ -214,10 +219,11 @@ export function LiveDiscovery({preview,visible,seed,onPersisted,onBrowseStored,o
     {cancelError&&<p role="alert" className="live-error">{cancelError}</p>}
     {searchNotice&&<p role="status" className="live-target-note">{searchNotice}</p>}
     {error&&<p role="alert" className="live-error">{error}</p>}
-    {unified&&!result&&!running&&!error&&<div className="live-empty-state"><Icon name="discover"/><h3>Find businesses on the web</h3><p>Enter an industry or business type and a location. Review sources, then save or export the leads you need.</p></div>}
+    {unified&&!result&&!running&&!error&&<div className="live-empty-state"><Icon name="discover"/><h3>Find businesses on the web</h3><p>Describe which businesses, hiring needs, or other leads you’re looking for. Add a location if relevant, then review the sources.</p></div>}
     {result&&<div className="live-results">
+      {previousResults&&<div role="status" aria-label="Previous results" className="live-prior-banner"><strong>Previous results</strong><p>{previousReason} Showing the earlier search for “{result.query}”. Save and export apply only to these earlier results.</p></div>}
       <div className="live-results-heading"><h3>Results for “{result.query}”</h3>{result.provider&&<small title={result.model??undefined}>Via {providerLabel(result.provider)}</small>}</div>
-      <p role="status">{result.leads.length===0?'No leads with source evidence found. Try a broader location or industry.':<>
+      <p role="status">{result.leads.length===0?'No matching leads were verified in this run. Try different keywords or more specific requirements.':<>
         {result.requestedCount!==null&&result.leads.length<result.requestedCount
           ?result.leads.length+' of '+result.requestedCount+' requested leads verified.'
           :result.leads.length+(result.leads.length===1?' verified lead.':' verified leads.')}

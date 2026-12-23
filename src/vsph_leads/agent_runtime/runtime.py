@@ -102,6 +102,9 @@ class AgentRuntime:
         evidence: list[Evidence] = []
         events: list[dict[str, Any]] = []
         steps = tool_calls = no_progress = 0
+        source_signatures: set[tuple[str,str,str,str]] = set()
+        empty_searches = 0
+        usable_searches = 0
         # Tool definitions are immutable within this run; don't regenerate the
         # expensive Pydantic schemas every provider turn.
         specs = [t.spec for t in self.tools.values()]
@@ -134,6 +137,9 @@ class AgentRuntime:
                 return finish('cancelled', 'cancelled')
             events.append({'type': 'MODEL_COMPLETED', 'step': step, 'actions': [a.tool for a in response.actions]})
             if response.final is not None:
+                if (empty_searches and not usable_searches and not evidence
+                        and isinstance(response.final.get('leads'), list) and not response.final['leads']):
+                    return finish('failed','search_no_results')
                 return finish('completed', None, response.final)
             if not response.actions:
                 return finish('failed', 'no_action')
@@ -155,12 +161,27 @@ class AgentRuntime:
                     return finish('failed', 'search_unavailable')
                 if denied is None:
                     tool_calls += 1
-                    if observation['evidence']:
+                    # IDs and artifact IDs change on repeated calls. Count
+                    # distinct observed source text rather than fresh UUIDs.
+                    signatures = {(e.get('tool',''), e.get('source_url') or '',
+                                   e.get('excerpt') or '', str(e.get('payload',{}).get('title') or ''))
+                                  for e in observation['evidence'] if e.get('source_url')}
+                    new_signatures = signatures-source_signatures
+                    source_signatures.update(signatures)
+                    if action.tool=='search_public' and observation['status']=='ok':
+                        results = observation.get('data',{}).get('results')
+                        if isinstance(results,list):
+                            if observation['evidence']:
+                                usable_searches += 1
+                            elif not results:
+                                empty_searches += 1
+                    if new_signatures:
                         no_progress = 0
                     else:
                         no_progress += 1
                     if no_progress >= self.limits.max_no_progress:
-                        return finish('failed', 'no_progress')
+                        reason = 'search_no_results' if empty_searches and not usable_searches and not evidence else 'no_progress'
+                        return finish('failed', reason)
                 messages.append({
                     'role': 'tool', 'tool': action.tool, 'call_id': f'call_{step}_{i}', **observation,
                 })

@@ -209,7 +209,7 @@ def _execute_live(request, query, env, provider, model, mode, limit, control):
             if reason.startswith('provider_error: '):
                 reason = provider_failure_reason(reason)
             elif reason not in PROVIDER_FAILURE_REASONS | {
-                    'search_unavailable', 'step_budget', 'tool_budget', 'no_progress', 'no_action', 'invalid_final'}:
+                    'search_unavailable', 'search_no_results', 'hiring_evidence_missing', 'step_budget', 'tool_budget', 'no_progress', 'no_action', 'invalid_final'}:
                 reason = 'live_search_failed'
             return finish({'status': 'failed', 'reason': reason, 'leads': []})
         leads = []

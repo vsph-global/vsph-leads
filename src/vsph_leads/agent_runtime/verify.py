@@ -245,3 +245,114 @@ def verify_leads(final: dict | None, evidence: list[Evidence], limit: int = MAX_
                 else:
                     setattr(lead, field, None)
     return _deduplicate(leads)[:limit], rejected
+
+
+# An explicit hiring-intent query is different from a business-directory query.
+# Keep the contact role field's meaning unchanged; the source link identifies
+# the advertised job evidence, not a claim the position is currently open.
+_HIRING_QUERY = re.compile(r"\b(?:hiring|recruiting)(?:\s+for)?\s+(.+)$", re.I)
+_POSTING_MARKER = re.compile(r"\b(?:hiring|recruiting|vacanc(?:y|ies)|job openings?|job postings?|"
+                             r"open positions?|positions? available|apply (?:now|for)|"
+                             r"looking for|join our team)\b", re.I)
+_DIRECTORY_MARKER = re.compile(r"\b(?:browse jobs|browse .{1,35} jobs|search .{1,35} jobs|"
+                              r"thousands of jobs|companies hiring|jobs from .{1,35} companies)\b",re.I)
+_CLOSED_MARKER = re.compile(r"\b(?:no longer accepting|not accepting applications|"
+                            r"job (?:closed|expired)|position (?:closed|filled)|"
+                            r"no longer hiring|applications closed)\b", re.I)
+
+
+def hiring_role_for_query(query: str) -> str | None:
+    """Recognize an explicit hiring role request, not generic business leads."""
+    match = _HIRING_QUERY.search(query.strip())
+    if not match:
+        return None
+    role = re.split(r"\s+(?:in|near|across|at)\s+", match.group(1), maxsplit=1, flags=re.I)[0]
+    role = re.sub(r"^(?:a|an|some)\s+", "", role.strip(" .?!:"), flags=re.I)
+    if not role or not _norm(role) or len(role)>80:
+        return None
+    words = role.casefold().split()
+    if words[0] in ('in','near','across','at') or (len(words)==1 and words[0] in
+            ('services','agencies','software','platforms')):
+        return None
+    return role
+
+
+def _role_pattern(role: str) -> re.Pattern:
+    normalized = _norm(role)
+    # Explicitly support the common developer/engineer spelling variation
+    # for this specific occupation. Do not fuzzy-match unrelated titles.
+    if normalized in ('software developer','software developers','software engineer','software engineers',
+                      'software development engineer','software development engineers'):
+        return re.compile(r"\bsoftware (?:developers?|engineers?|development engineers?)\b")
+    words = normalized.split()
+    if words and words[-1].endswith('s') and not words[-1].endswith(('ss','us','is')):
+        words[-1] = words[-1][:-1]
+    last = re.escape(words[-1]) + 's?' if words else ''
+    return re.compile(r"\b" + " ".join([*(re.escape(w) for w in words[:-1]), last]) + r"\b")
+
+
+def _hiring_text(item: Evidence) -> str:
+    # A URL path, arbitrary link, or fetch receipt alone must not establish a
+    # job posting. Use observed result titles, descriptions and page text.
+    return _norm(' '.join([item.excerpt, *(str(item.payload.get(key) or '')
+        for key in ('title','description','snippet') if isinstance(item.payload.get(key), str))]))
+
+
+def filter_hiring_sources(leads: list[Lead], evidence: list[Evidence], role: str) -> tuple[list[Lead], int]:
+    """Keep only employers with role/posting evidence anchored to their source."""
+    by_url: dict[str,list[Evidence]] = {}
+    names: dict[str,set[str]] = {}
+    for item in evidence:
+        if item.source_url:
+            by_url.setdefault(item.source_url, []).append(item)
+    for lead in leads:
+        names.setdefault(lead.source_url,set()).add(_norm(lead.name))
+    pattern = _role_pattern(role)
+    kept = []
+    for lead in leads:
+        items = [(item,_hiring_text(item)) for item in by_url.get(lead.source_url,[])]
+        # A single result record can prove both facts. For a business-specific
+        # page, a title naming the employer can anchor a separate observation
+        # of the advertised role on that exact same page.
+        one_employer = len(names[lead.source_url])==1
+        title_anchor = one_employer and any(_name_supported(lead.name,str(item.payload.get('title') or ''))
+                                            and not _CLOSED_MARKER.search(text)
+                                            and not _DIRECTORY_MARKER.search(text) for item,text in items)
+        proof = []
+        for item,text in items:
+            if not pattern.search(text) or _CLOSED_MARKER.search(text):
+                continue
+            own_name = _name_supported(lead.name,text)
+            marker = _POSTING_MARKER.search(text)
+            title = _norm(str(item.payload.get('title') or ''))
+            title_posting = bool(own_name and pattern.search(title) and
+                _name_supported(lead.name,title) and re.search(r"\bcareers\b",title))
+            if _DIRECTORY_MARKER.search(text):
+                # The job board's own name in a generic results page is not
+                # proof that it is the hiring employer.
+                name = re.escape(_norm(lead.name))
+                employer_anchor = re.search(r"\b(?:at|with|employer|company) " + name + r"\b",text)
+                employer_hiring = re.search(r"\b" + name + r" (?:is )?(?:hiring|recruiting)\b",text)
+                if not (employer_anchor or employer_hiring):
+                    continue
+            if (marker or title_posting) and (own_name or title_anchor):
+                # Ambiguous directory rows mentioning multiple proposed
+                # employers cannot prove which one advertised the opening.
+                if len(names[lead.source_url])>1 and sum(
+                        _text_supported(name,text) for name in names[lead.source_url])>1:
+                    continue
+                proof.append(item.id)
+        # Explicit closure on the employer's role source outweighs a snippet
+        # claiming a vacancy. Historical listings never prove current hiring.
+        closed = any(pattern.search(text) and _CLOSED_MARKER.search(text) and
+                     (_name_supported(lead.name,text) or title_anchor) for _,text in items)
+        if not proof or closed:
+            continue
+        lead.field_evidence['source_url'] = list(dict.fromkeys(
+            lead.field_evidence['name'] + proof))
+        # The optional role describes a known contact, not a job advertisement.
+        if not lead.person or not (set(lead.field_evidence.get('person',[])) & set(lead.field_evidence.get('role',[]))):
+            lead.role = None
+            lead.field_evidence.pop('role',None)
+        kept.append(lead)
+    return kept,len(leads)-len(kept)

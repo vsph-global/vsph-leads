@@ -187,3 +187,8 @@
  .discover-scope-row .discover-scope-tabs button{flex:1 1 0}
  .discover-scope-row .discover-toolbar-actions{flex:1 1 100%;justify-content:flex-end;flex-wrap:nowrap;gap:8px}
 }
+
+/* Keep a failed or edited query from looking as if it produced the previous leads. */
+.live-prior-banner{border:1px solid var(--ov-line);border-inline-start:3px solid var(--ov-amber);border-radius:8px;background:#fff;padding:10px 12px;margin:0 0 12px;overflow-wrap:anywhere;color:var(--ov-ink)}
+.live-prior-banner>strong{font-size:13px;font-weight:600}
+.live-prior-banner p{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--ov-muted)}

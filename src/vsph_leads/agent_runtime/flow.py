@@ -26,11 +26,11 @@ SYSTEM = (
     'Return fewer when available tool evidence cannot support the target; '
     'never invent, guess, duplicate, or pad leads.\n\n'
     'WORKFLOW\n'
-    '1. Search the exact requested business type and location. Collect distinct, evidence-backed '
+    '1. Search the exact user intent. If a location is specified, respect it; otherwise do not invent one. Collect distinct, evidence-backed '
     'business names and source URLs before researching optional details. Search snippets may support '
     'a business identity and location when they actually state those facts.\n'
     '2. For larger targets, use multiple relevant search_public pages (page=2, page=3, etc.) '
-    'or diverse bounded queries with accurate business type and location. Search distinct sources '
+    'or diverse bounded queries respecting the actual business type, intent and any stated location. Search distinct sources '
     'rather than repeatedly visiting the same results. Prioritize breadth before deep investigation.\n'
     '3. If the source is unclear, open or fetch individual pages to establish identity. When the '
     'budget allows, enrich a subset with independently supported official websites and public '
@@ -131,9 +131,20 @@ def run_discovery(
         provider, model, tools, limits=limits or RunLimits(max_steps=32, max_tool_calls=40),
         store=store, run_id=run_id,
     )
+    from .verify import hiring_role_for_query, filter_hiring_sources
+    hiring_role = hiring_role_for_query(query)
+    intent = ''
+    if hiring_role:
+        intent = ('\nHiring-intent research: find employers that advertise the requested role in a public job listing '
+                  'or careers page. Search actual job title plus hiring, careers, job opening or vacancy, not a generic '
+                  'business directory. If no region was specified, do not assume one. After a search without results, '
+                  'try a distinct role/posting search wording, not the same query. Include the exact posting source URL '
+                  'anchoring employer and role. Exclude closed/expired listings; never claim a posting is currently '
+                  'open merely because a search result exists. The role field is a verified contact title only, not '
+                  'the advertised opening. Return fewer if employer and posting evidence cannot be established.')
     started = time.perf_counter()
     result: RunResult = runtime.run(
-        f'{SYSTEM}\n\nUser query: {query}\nRequested count: {limit}. Aim for {limit} distinct verified businesses, honor a smaller explicit query count, and return fewer if evidence is insufficient.',
+        f'{SYSTEM}\n\nUser query: {query}\nRequested count: {limit}. Aim for {limit} distinct verified businesses, honor a smaller explicit query count, and return fewer if evidence is insufficient.{intent}',
         cancel=cancel,
     )
     if result.status == 'cancelled' or (cancel and cancel()):
@@ -142,7 +153,12 @@ def run_discovery(
             elapsed_ms=round((time.perf_counter()-started)*1000))
     proposed = result.final.get('leads') if isinstance(result.final, dict) else None
     proposed_count = len(proposed) if isinstance(proposed, list) else None
-    leads, rejected = validate_leads(result.final, result.evidence, limit=limit)
+    leads, rejected = validate_leads(result.final, result.evidence,
+                                    limit=MAX_LIVE_LEADS if hiring_role else limit)
+    if hiring_role:
+        leads, hiring_rejected = filter_hiring_sources(leads, result.evidence, hiring_role)
+        rejected += hiring_rejected
+        leads = leads[:limit]
     if cancel and cancel():
         return FlowResult(status='cancelled',reason='cancelled',provider=provider_name,model=model,
             requested_count=limit,steps=result.steps,tool_calls=result.tool_calls,
@@ -150,6 +166,9 @@ def run_discovery(
     status, reason = result.status, result.reason
     if status == 'completed' and (not isinstance(result.final, dict) or not isinstance(result.final.get('leads'), list)):
         status, reason = 'failed', 'invalid_final'
+    elif status == 'completed' and hiring_role and not leads:
+        # No asserted hiring status or raw search snippets become a lead.
+        status, reason = 'failed', 'hiring_evidence_missing'
     return FlowResult(
         status=status, reason=reason, provider=provider_name, model=model,
         leads=leads, requested_count=limit, proposed_count=proposed_count, rejected_leads=rejected, evidence=result.evidence,

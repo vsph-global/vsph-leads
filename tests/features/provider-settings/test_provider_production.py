@@ -123,3 +123,48 @@ def test_connection_probe_classifies_failures_without_raw_provider_details(tmp_p
     complete.assert_called_once()
     for content in (status.model_dump_json(), svc.path.read_text()):
         assert secret not in content and 'private provider diagnostic' not in content
+
+
+def test_openrouter_alias_selected_from_catalog_is_sent_verbatim(tmp_path, monkeypatch):
+    """Use the real HTTP endpoints and runtime adapter; replace only outbound transport."""
+    alias = '~z-ai/glm-latest:free'
+    regular = 'z-ai/glm-5.3:free'
+    outbound = []
+    def catalog(self, provider, method, path, **kwargs):
+        assert (provider, method, path) == ('openrouter', 'GET', '/api/v1/models')
+        return {'data': [{'id': alias}, {'id': regular}]}
+    def post(url, headers, body, timeout):
+        assert url == 'https://openrouter.ai/api/v1/chat/completions'
+        outbound.append(body['model'])
+        return {'choices':[{'finish_reason':'tool_calls','message':{'tool_calls':[
+            {'id':'call-1','type':'function','function':{'name':'check','arguments':'{"ok":true}'}}]}}]}
+    monkeypatch.setattr('vsph_leads.provider_settings.native.NativeTransport.request', catalog)
+    monkeypatch.setattr('vsph_leads.agent_runtime.providers._post_json', post)
+    db = tmp_path / 'alias.db'
+    initialize(db)
+    base = 'http://127.0.0.1:8765'
+    prefix = '/api/provider-settings'
+    with TestClient(create_app(db), base_url=base) as client:
+        h = {'Origin':base, 'X-CSRF-Token':client.get('/api/session').json()['csrf_token']}
+        assert client.put(prefix, json={'provider':'openrouter','credential_source':'session'},headers=h).is_success
+        assert client.put(prefix+'/credential',json={'key':'synthetic-alias-key'},headers=h).is_success
+        found=client.post(prefix+'/discover',json={'confirmed':True},headers=h).json()
+        assert found['discovery_status']=='ok'
+        assert [m['model_id'] for m in found['models']]==[alias,regular]
+        assert client.put(prefix+'/model',json={'model_id':alias},headers=h).json()['selected_model']==alias
+        assert not outbound  # Changing choices never performs paid inference.
+        check=client.post(prefix+'/preflight',json={'confirmed':True},headers=h).json()
+        assert check['preflight']['tool_calling']['status']=='supported'
+        assert outbound==[alias]
+        assert client.put(prefix,json={'provider':'groq','credential_source':'session'},headers=h).is_success
+        rejected=client.put(prefix+'/model',json={'model_id':alias},headers=h)
+        assert rejected.status_code==422 and rejected.json()['error']['code']=='invalid_model_id'
+
+
+@pytest.mark.parametrize('bad',['~','~vendor','~~vendor/model','~vendor/','~foo/../bar','~vendor/http://x','~vendor/model?debug','a'*201])
+def test_malformed_alias_is_not_a_model(bad):
+    from vsph_leads.agent_runtime.providers import build_provider
+    from vsph_leads.provider_settings.adapters import valid_model_id
+    assert not valid_model_id('openrouter',bad)
+    with pytest.raises(ValueError,match='valid model ID'):
+        build_provider('openrouter',{'OPEN_ROUTER_API_KEY':'synthetic-key'},model=bad)

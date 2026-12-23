@@ -286,3 +286,31 @@ def test_cancel_during_tool_prevents_other_tools_and_new_model_request():
     assert result.status=='cancelled' and result.final is None
     assert not result.evidence and called==['search']
     assert len(provider.requests)==1
+
+
+def test_search_no_results_distinct_from_no_progress():
+    from vsph_leads.agent_runtime.search import search_tool
+    class EmptySearch:
+        def search(self,query,limit=15):
+            return []
+    provider=ScriptedProvider([
+        ModelResponse(actions=[ActionProposal(tool='search_public',args={'query':'software developer hiring'})]),
+        ModelResponse(actions=[ActionProposal(tool='search_public',args={'query':'software engineer careers'})]),
+    ])
+    result=AgentRuntime(provider,'fixture',[search_tool(EmptySearch())]).run('Hiring for software developers')
+    assert result.status=='failed' and result.reason=='search_no_results'
+    assert not result.evidence and len(provider.requests)==2
+
+
+def test_repeated_identical_public_search_evidence_does_not_reset_progress():
+    from vsph_leads.agent_runtime.search import search_tool
+    class RepeatedSearch:
+        def search(self,query,limit=15,page=1):
+            return [{'url':'https://example.test/a','title':'Example Dental','snippet':'Example Dental','rank':page}]
+    provider=ScriptedProvider([
+        ModelResponse(actions=[ActionProposal(tool='search_public',args={'query':'dental clinics','page':page})])
+        for page in (1,2,3)
+    ])
+    result=AgentRuntime(provider,'fixture',[search_tool(RepeatedSearch())]).run('Find dentists')
+    assert result.status=='failed' and result.reason=='no_progress'
+    assert len(provider.requests)==3

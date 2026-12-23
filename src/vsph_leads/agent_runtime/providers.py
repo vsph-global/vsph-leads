@@ -394,8 +394,8 @@ def build_provider(
     if key.lower().startswith(('your-', 'your_')) or 'placeholder' in key.lower():
         raise ValueError(f'{cfg["key_env"]} is a placeholder; set a real key in .env')
     model = model or cfg['model']
-    from ..provider_settings.adapters import MODEL_ID
-    if not model or not MODEL_ID.fullmatch(model) or '://' in model or '..' in model:
+    from ..provider_settings.adapters import valid_model_id
+    if not valid_model_id(name, model):
         raise ValueError('A valid model ID is required.')
     if cfg['kind'] == 'gemini':
         return GeminiProvider(model, cfg['url'], key, mode=mode, system=system)

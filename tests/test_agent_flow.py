@@ -337,3 +337,64 @@ def test_stripped_website_does_not_borrow_details_from_separate_same_url_evidenc
     # The source remains independently supported without attributing beta's fields to alpha.
     assert lead[0].field_evidence['name']==['alpha']
     assert all(key not in lead[0].field_evidence for key in ('location','phone','email','website'))
+
+
+def test_explicit_hiring_query_requires_source_anchored_employer_and_posting():
+    query = 'Hiring for Software Developers'
+    rows = [
+        {'rank':1,'title':'Acme Careers — Software Engineer','url':'https://acme.test/jobs/engineer','snippet':'Acme job opening. Apply now for Software Engineer.'},
+        {'rank':2,'title':'Beta Corp Careers','url':'https://beta.test/careers','snippet':'Beta Corp Software Developer vacancy — apply now.'},
+        {'rank':3,'title':'Gamma Consulting','url':'https://gamma.test/','snippet':'Gamma Consulting develops software and employs developers.'},
+        {'rank':4,'title':'Delta Software Developer job opening','url':'https://delta.test/jobs/old','snippet':'Delta job opening: Software Developer. This position filled; no longer accepting applications.'},
+        {'rank':5,'title':'Browse software developer jobs | Job Board','url':'https://board.test/jobs','snippet':'Companies hiring software developers; search thousands of jobs on Job Board.'},
+    ]
+    class HiringSearch:
+        def search(self, q, limit=15):
+            assert q=='software developer openings'
+            return rows[:limit]
+    provider=ScriptedProvider([
+        ModelResponse(actions=[ActionProposal(tool='search_public',args={'query':'software developer openings'})]),
+        ModelResponse(final={'leads':[
+            {'name':'Acme','source_url':rows[0]['url'],'role':'Software Engineer'},
+            {'name':'Beta Corp','source_url':rows[1]['url'],'role':'Software Developer'},
+            {'name':'Gamma Consulting','source_url':rows[2]['url']},
+            {'name':'Delta','source_url':rows[3]['url']},
+            {'name':'Job Board','source_url':rows[4]['url']},
+        ]}),
+    ])
+    original=provider.complete
+    prompts=[]
+    def complete(request):
+        prompts.append(request.messages[0]['content'])
+        return original(request)
+    provider.complete=complete
+    result=run_discovery(query,provider,'fixture','model',HiringSearch(),limit=25)
+    assert result.status=='completed' and result.proposed_count==5 and result.rejected_leads==3
+    assert [lead.name for lead in result.leads]==['Acme','Beta Corp']
+    assert all(lead.role is None and 'role' not in lead.field_evidence for lead in result.leads)
+    assert all(lead.field_evidence['source_url'] for lead in result.leads)
+    assert 'If no region was specified, do not assume one' in prompts[0]
+
+
+def test_hiring_evidence_can_use_two_observations_anchored_to_exact_employer_page():
+    from vsph_leads.agent_runtime.verify import filter_hiring_sources
+    now=datetime.now(timezone.utc);url='https://employer.test/careers'
+    title=Evidence(id='title',tool='search_public',source_url=url,observed_at=now,
+                   excerpt='Employer careers',payload={'title':'Employer Careers'})
+    page=Evidence(id='page',tool='extract_page',source_url=url,observed_at=now,
+                  excerpt='Software Development Engineer job opening; apply now.')
+    candidates,rejected=validate_leads({'leads':[{'name':'Employer','source_url':url}]},[title,page])
+    assert rejected==0
+    matched,unmatched=filter_hiring_sources(candidates,[title,page],'Software Developers')
+    assert unmatched==0 and len(matched)==1
+    assert matched[0].field_evidence['source_url']==['title','page']
+
+
+def test_hiring_intent_with_unverified_postings_returns_actionable_stop():
+    provider=ScriptedProvider([
+        ModelResponse(actions=[ActionProposal(tool='search_public',args={'query':'software developer openings'})]),
+        ModelResponse(final={'leads':[{'name':'Example Dental','source_url':'https://example.test/a'}]}),
+    ])
+    result=run_discovery('Hiring for Software Developers',provider,'fixture','model',FakeSearch())
+    assert result.status=='failed' and result.reason=='hiring_evidence_missing'
+    assert not result.leads and result.rejected_leads==1 and result.proposed_count==1

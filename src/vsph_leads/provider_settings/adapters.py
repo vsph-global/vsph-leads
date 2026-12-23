@@ -13,11 +13,22 @@ MODEL_LIST_PATHS = {
 Evidence = Literal['mocked', 'actual']
 Status = Literal['supported', 'unsupported', 'unknown', 'unavailable']
 ErrorCode = Literal['credential_unavailable', 'credential_store_unavailable', 'local_policy',
-                    'authentication_failed', 'permission_denied', 'model_not_found',
+                    'authentication_failed', 'permission_denied', 'model_not_found', 'invalid_model_id',
                     'unsupported_operation', 'timeout', 'rate_limited', 'service_unavailable',
                     'malformed_response', 'request_rejected', 'execution_denied', 'provider_error']
 ENDPOINT = 'http://127.0.0.1:11434'
 MODEL_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}\Z')
+
+# OpenRouter represents floating aliases as ~organization/model[:variant].
+# A leading tilde is not part of the ID syntax for other providers.
+_OPENROUTER_ALIAS = re.compile(r'~[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._:-]*\Z')
+
+
+def valid_model_id(provider: str, value: object) -> bool:
+    if not isinstance(value, str) or len(value) > 200 or '://' in value or '..' in value:
+        return False
+    return bool(MODEL_ID.fullmatch(value) or
+                (provider == 'openrouter' and _OPENROUTER_ALIAS.fullmatch(value)))
 
 
 class ProviderFailure(Exception):
@@ -148,8 +159,8 @@ class Adapter:
                 model_id = name.removeprefix('models/') if isinstance(name, str) else None
             else:
                 model_id = row.get('id' if cloud else 'model')
-            if (not isinstance(model_id, str) or not MODEL_ID.fullmatch(model_id)
-                    or '://' in model_id or (self._key and self._key in model_id)
+            if (not valid_model_id(self.provider, model_id)
+                    or (self._key and self._key in model_id)
                     or model_id in seen):
                 raise ProviderFailure('malformed_response')
             seen.add(model_id)

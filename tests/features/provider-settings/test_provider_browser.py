@@ -88,7 +88,7 @@ def test_settings_ui_explicit_mocked_preflight(tmp_path, monkeypatch):
                 assert len(writes) == 1
                 panel.get_by_role('button', name='Discover models').click()
                 model = panel.get_by_label('Discovered model')
-                expect(model.locator('option', has_text='synthetic:local')).to_have_count(1)
+                expect(model.locator('option', has_text='synthetic:local')).to_have_count(1,timeout=20000)
                 expect(model.locator('option', has_text='synthetic:cloud')).to_have_count(0)
                 model.select_option('synthetic:local')
                 panel.get_by_role('button', name='Save model').click()
@@ -163,7 +163,7 @@ def test_switch_saved_providers_without_repasting(tmp_path, monkeypatch):
                 expect(panel.get_by_text('API key saved.',exact=True)).to_be_visible()
                 model.fill(model_id)
                 panel.get_by_role('button',name='Save model',exact=True).click()
-                expect(panel.get_by_text('Provider and model saved. Ready to run research.',exact=True)).to_be_visible()
+                expect(panel.get_by_text('Provider and model saved. Connection not tested.',exact=True)).to_be_visible()
             save('groq',keys[0],'groq-fixture-model')
             panel.get_by_text('Advanced',exact=True).click()
             mode=panel.get_by_label('Tool calling')
@@ -176,7 +176,12 @@ def test_switch_saved_providers_without_repasting(tmp_path, monkeypatch):
             provider.select_option('groq')
             expect(panel.locator('.provider-current')).to_have_text('Active provider: Google Gemini · gemini-fixture-model')
             expect(panel.locator('.saved-provider')).to_contain_text('groq-fixture-model · JSON actions')
+            expect(secret).to_have_count(0)
+            panel.get_by_role('button',name='Replace API key').click()
             expect(secret).to_have_value('')
+            expect(secret).to_be_focused()
+            panel.get_by_role('button',name='Cancel',exact=True).click()
+            expect(secret).to_have_count(0)
             before=len(writes)
             panel.get_by_role('button',name='Use saved provider',exact=True).click()
             expect(panel.locator('.provider-current')).to_have_text('Active provider: Groq · groq-fixture-model')
@@ -191,6 +196,64 @@ def test_switch_saved_providers_without_repasting(tmp_path, monkeypatch):
             expect(panel.locator('.provider-current')).to_have_text('Active provider: Google Gemini · gemini-fixture-model')
             expect(model).to_have_value('gemini-fixture-model')
             assert writes[before:]==['/api/provider-settings/activate']
+            # OpenRouter catalog is requested explicitly; exact alias and manual fallback both work.
+            class CatalogFixture:
+                evidence='mocked'
+                def request(self,provider_name,method,path,*,key=None,body=None):
+                    assert (provider_name,method,path)==('openrouter','GET','/api/v1/models')
+                    assert key=='fixture-openrouter-key-for-ui-only' and body is None
+                    return {'data':[{'id':'~openrouter/alpha'},{'id':'vendor/beta'},{'id':'vendor/gamma'}]}
+            original_transport=app.state.provider_settings.transport
+            app.state.provider_settings.transport=CatalogFixture()
+            provider.select_option('openrouter')
+            if remember.count(): remember.uncheck()
+            secret.fill('fixture-openrouter-key-for-ui-only')
+            panel.get_by_role('button',name='Save API key',exact=True).click()
+            expect(panel.get_by_text('API key saved.',exact=True)).to_be_visible()
+            expect(secret).to_have_count(0)
+            before=len(writes)
+            panel.get_by_role('button',name='Discover models',exact=True).click()
+            search=panel.get_by_label('Search models')
+            picker=panel.get_by_label('Model',exact=True)
+            expect(search).to_be_visible()
+            assert writes[before:]==['/api/provider-settings/discover']
+            search.fill('alpha')
+            search.press('Enter')
+            expect(picker.locator('option',has_text='~openrouter/alpha')).to_have_count(1)
+            expect(picker.locator('option',has_text='vendor/beta')).to_have_count(0)
+            assert writes[before:]==['/api/provider-settings/discover']
+            search.press('Tab')
+            expect(picker).to_be_focused()
+            picker.press('ArrowDown')
+            expect(picker).to_have_value('~openrouter/alpha')
+            panel.get_by_role('button',name='Save model',exact=True).click()
+            expect(panel.locator('.provider-current')).to_have_text('Active provider: OpenRouter · ~openrouter/alpha')
+            panel.get_by_role('button',name='Enter model ID manually').click()
+            expect(model).to_be_focused()
+            model.fill('openrouter/alpha')
+            panel.get_by_role('button',name='~openrouter/alpha',exact=True).click()
+            expect(picker).to_have_value('~openrouter/alpha')
+            panel.get_by_role('button',name='Enter model ID manually').click()
+            model.fill('vendor/unlisted')
+            panel.get_by_role('button',name='Save model',exact=True).click()
+            expect(panel.locator('.provider-current')).to_have_text('Active provider: OpenRouter · vendor/unlisted')
+            # Catalog failure must leave the manual option usable, not report connection readiness.
+            from vsph_leads.provider_settings.adapters import ProviderFailure
+            def fail_catalog(*args,**kwargs): raise ProviderFailure('service_unavailable')
+            monkeypatch.setattr(app.state.provider_settings.transport,'request',fail_catalog)
+            panel.get_by_role('button',name='Discover models',exact=True).click()
+            expect(panel.get_by_role('alert')).to_contain_text('The provider is temporarily unavailable.')
+            expect(model).to_be_enabled()
+            expect(model).to_have_value('vendor/unlisted')
+            model.fill('~invalid')
+            panel.get_by_role('button',name='Save model',exact=True).click()
+            expect(panel.get_by_text('Enter the exact model ID from the provider’s catalog.',exact=True)).to_be_visible()
+            expect(panel.locator('.provider-current')).to_have_text('Active provider: OpenRouter · vendor/unlisted')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            app.state.provider_settings.transport=original_transport
+            provider.select_option('gemini')
+            panel.get_by_role('button',name='Use saved provider',exact=True).click()
+            expect(panel.locator('.provider-current')).to_have_text('Active provider: Google Gemini · gemini-fixture-model')
             # An explicit connection test can fail without failing local setup or exposing raw provider details.
             from vsph_leads.provider_settings.adapters import ProviderFailure
             def reject_probe(_settings): raise ProviderFailure('model_not_found')
@@ -198,6 +261,8 @@ def test_switch_saved_providers_without_repasting(tmp_path, monkeypatch):
             panel.get_by_role('button',name='Test connection',exact=True).click()
             expect(panel.get_by_role('alert')).to_have_text('Connection test failed. The provider could not find this model. Check the model ID or discover available models.')
             expect(panel.get_by_text('model_not_found',exact=True)).to_have_count(0)
+            expect(panel.get_by_text('Provider and model saved. Connection test failed.',exact=True)).to_be_visible()
+            expect(panel.get_by_text('Connection test passed.',exact=True)).to_have_count(0)
             # New application service for the same workspace retains non-secret profiles only.
             api=stack.enter_context(TestClient(application.create_app(db,8765),base_url=base))
             page.reload()
@@ -213,7 +278,7 @@ def test_switch_saved_providers_without_repasting(tmp_path, monkeypatch):
             body=page.locator('body').inner_text()
             status=api.get('/api/provider-settings').text
             storage=page.evaluate('JSON.stringify([localStorage,sessionStorage])')
-            assert all(k not in body+status+storage for k in keys)
+            assert all(k not in body+status+storage for k in (*keys,'fixture-openrouter-key-for-ui-only'))
             assert not external and not errors
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         finally:

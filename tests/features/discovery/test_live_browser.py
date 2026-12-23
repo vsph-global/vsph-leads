@@ -236,7 +236,11 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(live.get_by_text('Saved', exact=True)).to_be_visible()
             assert len(posts) == 1
             # Editing or a failed follow-up must not destroy a previous result.
-            prompt.fill('Other clinics in Sample City')
+            failed_query='Hiring for Software Developers'
+            prompt.fill(failed_query)
+            prior=live.get_by_role('status',name='Previous results',exact=True)
+            expect(prior).to_contain_text('Your search query has changed.')
+            expect(prior).to_contain_text('Showing the earlier search for “'+query+'”')
             expect(live.get_by_role('heading', name='Results for “'+query+'”', exact=True)).to_be_visible()
             expect(live.get_by_role('heading', name=name, exact=False)).to_be_visible()
             assert len(posts) == 1
@@ -246,6 +250,9 @@ def test_live_research_browser(tmp_path, monkeypatch):
             expect(pending).to_contain_text('Searching public sources…')
             finish_request.set()
             expect(live.get_by_role('alert')).to_have_text('The provider rate limit was reached. Try again later.')
+            expect(prior).to_contain_text('Search for “'+failed_query+'” did not finish.')
+            expect(prior).to_contain_text('Showing the earlier search for “'+query+'”')
+            expect(prior).to_contain_text('Save and export apply only to these earlier results.')
             expect(live.get_by_role('heading', name=name, exact=False)).to_be_visible()
             expect(live.get_by_role('heading', name='Results for “'+query+'”', exact=True)).to_be_visible()
             expect(live.get_by_role('link').first).to_have_attribute('href',url)
@@ -278,6 +285,7 @@ def test_live_research_browser(tmp_path, monkeypatch):
             assert len(cancels)==1 and cancels[0].post_data_json=={'request_id':posts[-1].post_data_json['request_id']}
             finish_request.set()
             expect(live.get_by_text('Search cancelled. Previous results are still available.',exact=True)).to_be_visible()
+            expect(prior).to_contain_text('Search for “'+failed_query+'” was cancelled.')
             expect(run).to_be_enabled()
             expect(live.get_by_role('heading',name='Results for “'+query+'”',exact=True)).to_be_visible()
             assert len(posts)==7

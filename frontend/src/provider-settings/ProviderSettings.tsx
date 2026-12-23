@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { loadStatus, mutate, type Mode, type Provider, type Source, type Status } from './api';
+import { useEffect, useRef, useState, useMemo } from 'react';
+import { loadStatus, mutate, SettingsError, type Mode, type Provider, type Source, type Status } from './api';
 import './provider-settings.css';
 import {notify,updateToast,dismissToast} from '../ui/ToastHost';
 
@@ -19,6 +19,7 @@ const providerErrors: Record<string,string> = {
   credential_store_unavailable:'The saved key is unavailable. Re-enter the key for this session.',
   authentication_failed:'The provider did not accept your API key. Check or replace it.',
   permission_denied:'Your key does not have access to this model or operation. Check your provider account.',
+  invalid_model_id:'Enter the exact model ID from the provider’s catalog.',
   model_not_found:'The provider could not find this model. Check the model ID or discover available models.',
   unsupported_operation:'This model does not support the requested operation. Try a different model or tool calling mode.',
   timeout:'The provider did not respond in time. Try the connection test again.',
@@ -36,16 +37,23 @@ export function ProviderSettings({onChanged}:{onChanged?:()=>void} = {}) {
   const [provider,setProvider] = useState<Provider>('groq');
   const [mode,setMode] = useState<Mode>('native');
   const [key,setKey] = useState('');
+  const [replaceKey,setReplaceKey] = useState(false);
+  const [manualModel,setManualModel] = useState(false);
+  const [modelSearch,setModelSearch] = useState('');
   const [model,setModel] = useState('');
   const [busy,setBusy] = useState(true);
   const [error,setError] = useState('');
   const [remember,setRemember] = useState(false);
   const active = useRef<AbortController|null>(null);
   function apply(s: Status) { setStatus(s); setModel(s.selected_model ?? ''); setMode(s.tool_mode); }
+  function resetModelPicker(s:Status) {
+    setModelSearch('');
+    setManualModel(Boolean(s.selected_model&&!s.models.some(m=>m.model_id===s.selected_model)));
+  }
   useEffect(()=>{
     const controller = new AbortController(); active.current = controller;
     loadStatus(controller.signal).then(s=>{ if (!controller.signal.aborted) {
-      apply(s); setProvider(s.provider ?? 'groq'); setMode(s.tool_mode);
+      apply(s); resetModelPicker(s); setProvider(s.provider ?? 'groq'); setMode(s.tool_mode);
       setRemember(s.credential_store_supported && s.credential_source!=='session');
     } }).catch(()=>{if(!controller.signal.aborted)setError('Unable to read provider settings.');}).finally(()=>{if(!controller.signal.aborted)setBusy(false);});
     return ()=>{active.current?.abort();};
@@ -62,23 +70,24 @@ export function ProviderSettings({onChanged}:{onChanged?:()=>void} = {}) {
         result = await mutate(path,method,body,controller.signal);
         if(controller.signal.aborted) return;
         apply(result);
-        if(path==='/activate')setRemember(result.credential_store_supported&&result.credential_source!=='session');
+        if(path==='/activate'){setRemember(result.credential_store_supported&&result.credential_source!=='session');setReplaceKey(false);}
+        if(path==='/activate'||path==='/discover'||path==='/clear'||path==='/credential')resetModelPicker(result);
         onChanged?.();
       }
       if(notice&&result){
         const success=result.provider===provider&&(keyAttempt?result.credential_status==='present':result.selected_model===modelStep?.[2].model_id);
-        if(success)updateToast(notice,{title:keyAttempt?'API key saved':'Model saved',detail:keyAttempt?'Stored locally; no connection test was run.':'You can run research or test the connection.',tone:'success',
-          ...(keyAttempt&&!result.selected_model?{action:{label:'Choose model',run:()=>document.getElementById('provider-model')?.focus()}}:{})});
+        if(success){if(keyAttempt)setReplaceKey(false);updateToast(notice,{title:keyAttempt?'API key saved':'Model saved',detail:keyAttempt?'Stored locally; no connection test was run.':'Saved; test the connection when needed.',tone:'success',
+          ...(keyAttempt&&!result.selected_model?{action:{label:'Choose model',run:()=>document.getElementById('provider-model')?.focus()}}:{})});}
         else {
           updateToast(notice,{title:keyAttempt?'Key not saved':'Model not saved',tone:'error'});
           setError('The change was not confirmed. Review the provider settings and try again.');
         }
       }
-    } catch {
+    } catch (failure) {
       if(!controller.signal.aborted) {
         if(notice)updateToast(notice,{title:keyAttempt?'Key not saved':'Model not saved',tone:'error'});
-        setError(keyAttempt?'Could not save the API key. Check your key and try again.':'Operation failed. Check the provider and try again.');
-        if(keyAttempt&&remember) {setRemember(false);setError('Could not remember the key on this device. You can paste it again to save for this session instead.');}
+        setError(failure instanceof SettingsError&&failure.code!=='provider_error'?errorMessage(failure.code):keyAttempt?'Could not save the API key. Check your key and try again.':'Operation failed. Check the provider and try again.');
+        if(keyAttempt&&remember&&failure instanceof SettingsError&&failure.code==='credential_store_unavailable') {setRemember(false);setError('Could not remember the key on this device. You can paste it again to save for this session instead.');}
       }
     } finally { if(controller.signal.aborted){if(notice)dismissToast(notice);}else setBusy(false); }
   }
@@ -88,11 +97,15 @@ export function ProviderSettings({onChanged}:{onChanged?:()=>void} = {}) {
   const profile = status?.saved_providers.find(p=>p.provider===provider);
   const keyPresent = profile?.credential_status==='present';
   const configured = saved && status?.configuration_state==='configured';
-  const usable = saved?(status?.models.filter(m=>cloud||m.locality==='reported_local') ?? []):[];
+  const usable = useMemo(()=>saved?(status?.models.filter(m=>cloud||m.locality==='reported_local') ?? []):[],[saved,cloud,status?.models]);
+  const catalogMode = !cloud||(!manualModel&&usable.length>0);
+  const filteredModels = useMemo(()=>usable.filter(m=>m.model_id===model||m.model_id.toLowerCase().includes(modelSearch.trim().toLowerCase())),[usable,model,modelSearch]);
+  const exactAlias = provider==='openrouter'&&!model.startsWith('~')&&model?usable.find(m=>m.model_id===`~${model.trim()}`)?.model_id:undefined;
   const preflight = saved?status?.preflight:null;
   const metadataSupported = !['freeai','kilo'].includes(provider);
   const sessionOnly = !remember || !status?.credential_store_supported;
   function saveKey() {
+    if(!key.trim()||busy)return;
     const secret=key;setKey('');
     const source:Source = sessionOnly?'session':'store';
     const steps:Step[]=[];
@@ -102,11 +115,11 @@ export function ProviderSettings({onChanged}:{onChanged?:()=>void} = {}) {
     void perform(steps,true);
   }
   const statusText=busy?'Working…':!saved?(profile?'Select Use saved provider to switch to this configuration.':cloud?'Choose a provider and save your API key.':'Connect to Ollama to choose an installed model.'):
-    configured?(status?.selected_model?'Provider and model saved. Ready to run research.':'Choose a model to start research.'):
+    configured?(status?.selected_model?(status.last_preflight&&status.error_code?'Provider and model saved. Connection test failed.':preflight?.tool_calling.status==='supported'?'Provider and model saved. Connection tested.':status.last_preflight?'Provider and model saved. Connection not confirmed.':'Provider and model saved. Connection not tested.'):'Choose a model to start research.'):
       'Enter your API key to connect this provider.';
   function chooseProvider(next:Provider) {
     const selected=status?.saved_providers.find(p=>p.provider===next);
-    setProvider(next);setKey('');setError('');
+    setProvider(next);setKey('');setError('');setReplaceKey(false);setModelSearch('');setManualModel(Boolean(selected?.selected_model&&!status?.models.some(m=>m.model_id===selected.selected_model)));
     setRemember(Boolean(status?.credential_store_supported&&selected?.credential_source!=='session'));
     setMode(selected?.tool_mode??'native');setModel(selected?.selected_model??'');
   }
@@ -115,7 +128,7 @@ export function ProviderSettings({onChanged}:{onChanged?:()=>void} = {}) {
     return label+(id===status?.provider?' · Active':!p?'':p.credential_status==='present'||id==='ollama'?' · Saved':' · Key required');
   }
   return <section className="provider-settings" aria-labelledby="provider-heading" aria-busy={busy}>
-    <header><h2 id="provider-heading">Model provider settings</h2><p>Choose the provider and model you want to use for live research.</p></header>
+    <header><h2 id="provider-heading">Model provider settings</h2><p>Choose a provider and model for live research.</p></header>
     <p className="provider-current"><strong>Active provider:</strong> {!status?'Loading…':status.provider?providers[status.provider].label:'None'}{status?.selected_model?` · ${status.selected_model}`:''}</p>
     <p role="status">{statusText}</p>
     {error && <p role="alert">{error}</p>}
@@ -127,23 +140,29 @@ export function ProviderSettings({onChanged}:{onChanged?:()=>void} = {}) {
         {cloud? <>
           {keyPresent&&(profile?.credential_source==='environment'?<p>A key is already managed outside the app. To manage it here, paste and save a new key.</p>:<p><strong>API key saved.</strong> {profile?.credential_source==='session'?'Available for this session.':'Remembered on this device.'}</p>)}
           {profile&&!keyPresent&&<p>{profile.credential_status==='unavailable'?'The saved key is unavailable. Paste a new key or choose another provider.':profile.credential_source==='session'?'Session key is not available. Paste it again to use this provider.':'No saved key is available. Paste your API key.'}</p>}
+          {keyPresent&&!replaceKey&&<button type="button" className="secondary" disabled={busy} onClick={()=>{setReplaceKey(true);requestAnimationFrame(()=>document.getElementById('provider-secret')?.focus());}}>Replace API key</button>}
+          {(!keyPresent||replaceKey)&&<>
           <label htmlFor="provider-secret">API key</label><input id="provider-secret" type="password" autoComplete="off" value={key} onChange={e=>setKey(e.target.value)} disabled={busy} required maxLength={2048} placeholder={keyPresent?'Enter a new key to replace it':'Paste your API key'}/>
           {status?.credential_store_supported&&<label className="provider-remember"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} disabled={busy}/>Remember key on this device</label>}
-          <p>{sessionOnly?'Your new key stays in this session only. Re-enter it after restarting the app.':'Your new key will be kept in secure device storage.'} It is never shown again.</p>
-          <button type="submit" disabled={busy||!key.trim()}>Save API key</button>
+          <p className="provider-help">{sessionOnly?'This key stays in this app session. Re-enter it after restarting.':'Stored in secure device storage.'}</p>
+          <div className="provider-actions"><button type="submit" disabled={busy||!key.trim()}>Save API key</button>{keyPresent&&<button type="button" className="secondary" disabled={busy} onClick={()=>{setReplaceKey(false);setKey('');}}>Cancel</button>}</div></>}
           {saved&&keyPresent&&status?.credential_source!=='environment'&&<button className="secondary" type="button" disabled={busy} onClick={()=>{setKey('');void action('/credential/remove','POST',{confirmed:true});}}>Remove key</button>}
-          <p>Live research sends search terms and relevant public evidence to your provider. Its charges and limits may apply.</p>
+          <p className="provider-help">Live research sends search terms and public evidence to the provider. Its charges and limits may apply.</p>
         </>:<><p>Run Ollama at <code>{endpoint}</code>. Only installed local models are available.</p>{!profile&&<button disabled={busy} type="submit">Connect Ollama</button>}</>}
       </form>
       {saved&&<button className="secondary" disabled={busy} onClick={()=>{setKey('');void action('/clear','POST',{confirmed:true});}}>Disconnect provider</button>}
     </div><div className="provider-panel"><h3>Model</h3>
-      {metadataSupported ? <button disabled={busy||!configured||!status?.metadata_requests_authorized} onClick={()=>void action('/discover','POST',{confirmed:true})}>Discover models</button> : <p>Enter the model ID from your provider account below.</p>}
+      {metadataSupported ? <button className="secondary" disabled={busy||!configured||!status?.metadata_requests_authorized} onClick={()=>void action('/discover','POST',{confirmed:true})}>Discover models</button> : <p className="provider-help">Enter the model ID from your provider account.</p>}
+      {saved&&status?.discovery_status==='empty'&&<p className="provider-help">No models returned. {cloud?'Enter a model ID manually.':'Install a local model and try again.'}</p>}
       <form onSubmit={e=>{e.preventDefault();void action('/model','PUT',{model_id:model.trim()});}}>
-        <label htmlFor="provider-model">{cloud?'Model ID':'Discovered model'}</label>
-        {cloud?<><input id="provider-model" list="provider-models" value={model} disabled={busy||!configured} onChange={e=>setModel(e.target.value)} required maxLength={200} placeholder={providers[provider].example}/><datalist id="provider-models">{usable.map(m=><option key={m.model_id} value={m.model_id}/>)}</datalist></>:<select id="provider-model" value={model} disabled={busy||!configured||!usable.length} onChange={e=>setModel(e.target.value)}><option value="">Select a model</option>{usable.map(m=><option key={m.model_id} value={m.model_id}>{m.model_id}</option>)}</select>}
-        <button type="submit" disabled={busy||!configured||!model.trim()}>Save model</button></form>
+        {catalogMode&&usable.length>0&&<><label htmlFor="provider-model-search">Search models</label><input id="provider-model-search" type="search" value={modelSearch} disabled={busy||!configured} onChange={e=>setModelSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault();}} placeholder="Filter available models"/><p className="provider-help" aria-live="polite">{filteredModels.length} of {usable.length} models</p></>}
+        <label htmlFor="provider-model">{catalogMode?(cloud?'Model':'Discovered model'):'Model ID'}</label>
+        {catalogMode?<select id="provider-model" value={usable.some(m=>m.model_id===model)?model:''} disabled={busy||!configured||!usable.length} onChange={e=>setModel(e.target.value)}><option value="">Select a model</option>{filteredModels.map(m=><option key={m.model_id} value={m.model_id}>{m.model_id}</option>)}</select>:<input id="provider-model" value={model} disabled={busy||!configured} onChange={e=>setModel(e.target.value)} required maxLength={200} placeholder={providers[provider].example}/>}
+        {cloud&&usable.length>0&&<button className="secondary provider-text-action" type="button" disabled={busy||!configured} onClick={()=>{setManualModel(catalogMode);setModelSearch('');if(!catalogMode&&!usable.some(m=>m.model_id===model))setModel('');requestAnimationFrame(()=>document.getElementById('provider-model')?.focus());}}>{catalogMode?'Enter model ID manually':'Use model catalog'}</button>}
+        {exactAlias&&!catalogMode&&<p className="provider-help">Catalog match: <button type="button" className="secondary provider-text-action" onClick={()=>{setModel(exactAlias);setManualModel(false);}} disabled={busy||!configured}>{exactAlias}</button></p>}
+        <button type="submit" disabled={busy||!configured||!model.trim()||(catalogMode&&!usable.some(m=>m.model_id===model))}>Save model</button></form>
       <button className="secondary" disabled={busy||!configured||!status?.selected_model} onClick={()=>void action('/preflight','POST',{confirmed:true})}>Test connection</button>
-      <p>Optional. Makes one small model request.</p>
+      <p className="provider-help">Optional. Makes one small model request.</p>
       {preflight&&<p>{preflight.tool_calling.status==='supported'?'Connection test passed.':preflight.tool_calling.error?`Tool calling was not confirmed. ${errorMessage(preflight.tool_calling.error)}`:'Tool calling was not confirmed. Check your model or try the connection test again.'}</p>}
       <details className="provider-advanced"><summary>Advanced</summary>
         <form onSubmit={e=>{e.preventDefault();if(saved)void action('','PUT',cloud?{provider,credential_source:status?.credential_source,tool_mode:mode}:{provider,endpoint,tool_mode:mode});}}>
